@@ -8,7 +8,7 @@ import { getPageType } from '@/lib/page'
 import { BookmarkItem } from '../bookmark/BookmarkItem'
 import { Segmented } from '../picker/Segmented'
 import { FlatList, Pressable, View } from 'react-native'
-import { clsx, isWeb } from '@/lib/utils'
+import { clsx, isWeb, nIf } from '@/lib/utils'
 import { MaterialButton, MaterialCommunityButton } from '../button/IconButtons'
 import { Folder, folders$, newFolder } from '@/states/folders'
 import { FolderItem } from '../folder/FolderItem'
@@ -22,6 +22,9 @@ import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { RowActionSheet } from '../row/RowActionSheet'
 import { showUndoToast } from '@/states/undo-toast'
 import { sortBookmarks, type LibrarySort } from '@/lib/library-sort'
+import { buildProgressIndex, countWatchStates, matchesWatchFilter, type WatchFilter } from '@/lib/library-watch'
+import { history$ } from '@/states/history'
+import { WatchChips } from '../library/WatchChips'
 import { settings$ } from '@/states/settings'
 
 const tabsYT = [
@@ -57,6 +60,9 @@ export const LibraryModal = () => {
 
   const [tabIndex, setTabIndex] = useState(0)
   const [query, setQuery] = useState('')
+  // Not persisted: a chip is a question asked of this list right now, not a
+  // setting. Opening the sheet always shows the whole library.
+  const [watchFilter, setWatchFilter] = useState<WatchFilter>('all')
   const [selected, setSelected] = useState<string[]>([])
   const [moveSheetOpen, setMoveSheetOpen] = useState(false)
 
@@ -66,7 +72,12 @@ export const LibraryModal = () => {
   const sort = useValue(settings$.librarySort) as LibrarySort
   const setSort = (value: LibrarySort) => settings$.librarySort.set(value)
   const currentFolderId = useValue(settings$.libraryFolderId)
-  const setCurrentFolder = (folder?: Folder) => settings$.libraryFolderId.set(folder?.id ?? null)
+  const setCurrentFolder = useCallback((folder?: Folder) => {
+    settings$.libraryFolderId.set(folder?.id ?? null)
+  }, [])
+
+  // Folder rows are memoised on `onPress`, so this cannot be rebuilt per render.
+  const handleOpenFolder = useCallback((folder: Folder) => setCurrentFolder(folder), [setCurrentFolder])
 
   const tabs = isYTMusic ? tabsYTMusic : tabsYT
   const currentTab = tabs[tabIndex]
@@ -84,7 +95,21 @@ export const LibraryModal = () => {
   // view back to the root instead of showing an empty pane.
   const selectedFolder = filteredFolders.find((x) => x.id === currentFolderId)
 
+  const historyBookmarks = useValue(history$.bookmarks)
+  const progressIndex = useMemo(() => buildProgressIndex(historyBookmarks), [historyBookmarks])
+  const watchCounts = useMemo(
+    () => countWatchStates(bookmarks.filter((x) => !x.json.deleted).map((x) => x.url), progressIndex),
+    [bookmarks, bookmarksUpdatedAt, progressIndex],
+  )
+
   const types = [['podcast', 'shorts', 'watch'], ['channel'], ['playlist']][tabIndex]
+  // A search hides folders: folders are a place to look, not a thing to find.
+  const searching = query.trim().length > 0
+  // The chips are the only thing that can set watchFilter, so when they are gone
+  // the filter has to go with them: opening a folder or typing a search while
+  // "In progress" was selected otherwise emptied the list with nothing on screen
+  // to explain why, or how to undo it.
+  const watchFilterActive = tabIndex === 0 && !selectedFolder && !searching
   const filteredBookmarks = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const inView = bookmarks.filter((x) => {
@@ -92,14 +117,20 @@ export const LibraryModal = () => {
         return false
       }
       const pageType = getPageType(x.url)
-      return pageType?.home === home && types.includes(pageType?.type) && matches(needle, x.title)
+      if (!pageType || pageType.home !== home || !types.includes(pageType.type) || !matches(needle, x.title)) {
+        return false
+      }
+      // Only the videos tab has a watch state; channels and playlists are kept
+      // whole, so the filter is inert there rather than silently empty.
+      return !watchFilterActive || matchesWatchFilter(x.url, watchFilter, progressIndex)
     })
     return sortBookmarks(inView, sort)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookmarks, bookmarksUpdatedAt, home, tabIndex, selectedFolder, query, sort])
+  }, [bookmarks, bookmarksUpdatedAt, home, tabIndex, selectedFolder, query, sort, watchFilter, watchFilterActive, progressIndex])
 
-  // A search hides folders: folders are a place to look, not a thing to find.
-  const searching = query.trim().length > 0
+  // Inside a folder the list is already a deliberate choice, and on the channels
+  // and playlists tabs there is no watch state to filter on.
+  const showWatchChips = watchFilterActive && watchCounts.watching + watchCounts.unwatched > 0
   const visibleItems = useMemo(
     () => [
       ...(searching ? [] : filteredFolders.map((folder) => ({ type: 'folder' as const, folder }))),
@@ -283,7 +314,7 @@ export const LibraryModal = () => {
                 selecting={selecting}
                 selected={selected.includes(item.url)}
                 onToggleSelect={toggle}
-                onRangeSelect={() => selectRangeTo(item.url)}
+                onRangeSelect={selectRangeTo}
               />
             )}
             initialNumToRender={15}
@@ -304,19 +335,20 @@ export const LibraryModal = () => {
       ) : (
         <>
           {showSearch ? <SearchField value={query} onChangeText={setQuery} /> : null}
+          {nIf(showWatchChips, <WatchChips value={watchFilter} onChange={setWatchFilter} counts={watchCounts} />)}
           <FlatList
             data={visibleItems}
             keyExtractor={(item) => (item.type === 'folder' ? `folder-${item.folder.id}` : `bookmark-${item.bookmark.url}`)}
             renderItem={({ item }) =>
               item.type === 'folder' ? (
-                <FolderItem folder={item.folder} onPress={() => setCurrentFolder(item.folder)} />
+                <FolderItem folder={item.folder} onPress={handleOpenFolder} />
               ) : (
                 <BookmarkItem
                   bookmark={item.bookmark}
                   selecting={selecting}
                   selected={selected.includes(item.bookmark.url)}
                   onToggleSelect={toggle}
-                  onRangeSelect={() => selectRangeTo(item.bookmark.url)}
+                  onRangeSelect={selectRangeTo}
                 />
               )
             }
@@ -332,6 +364,15 @@ export const LibraryModal = () => {
                   title={t('empty.search', { query: query.trim() })}
                   actionLabel={t('empty.clearSearch')}
                   onAction={() => setQuery('')}
+                />
+              ) : watchFilterActive && watchFilter !== 'all' ? (
+                /* A chip with nothing behind it would leave a blank sheet; the
+                   way out is on the screen rather than in the closing gesture. */
+                <EmptyState
+                  icon="done-all"
+                  title={t(watchFilter === 'watching' ? 'empty.libraryFilterWatching' : 'empty.libraryFilterUnwatched')}
+                  actionLabel={t('empty.showAllVideos')}
+                  onAction={() => setWatchFilter('all')}
                 />
               ) : (
                 <EmptyState

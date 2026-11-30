@@ -91,12 +91,12 @@ export const SettingsChangelogContent = () => {
                     </View>
                   ) : null}
                 </View>
-                <NouText className="mt-1 text-sm text-zinc-500">{formatReleaseDate(entry.updatedAt)}</NouText>
+                <NouText className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{formatReleaseDate(entry.updatedAt)}</NouText>
                 <View className="mt-4 gap-2">
                   {entry.items.length ? (
                     entry.items.map((item) => (
                       <View className="flex-row gap-2" key={`${entry.url}-${item}`}>
-                        <NouText className="text-sm leading-6 text-zinc-500">{'\u2022'}</NouText>
+                        <NouText className="text-sm leading-6 text-zinc-500 dark:text-zinc-400">{'\u2022'}</NouText>
                         <NouText className="flex-1 text-sm leading-6 text-zinc-800 dark:text-zinc-200">{item}</NouText>
                       </View>
                     ))

@@ -17,8 +17,12 @@ import { library$ } from '@/states/library'
 import { getBookmarkKey, normalizeUrl } from '@/lib/url'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { t } from 'i18next'
-import { hasSleepTimerNativeSupport } from '@/lib/sleep-timer-native'
-import { useSleepTimerStatus } from '@/lib/sleep-timer'
+import { hasSleepTimerNativeSupport, setNativeSleepTimer } from '@/lib/sleep-timer-native'
+import { formatSleepTimerRemaining, useSleepTimerStatus } from '@/lib/sleep-timer'
+import { sleepTimer$ } from '@/states/sleep-timer'
+import { showToast } from '@/lib/toast'
+import { feeds$ } from '@/states/feeds'
+import { unreadFeedBadge, unreadFeedCount } from '@/lib/feed-unread'
 import { NouText } from '../NouText'
 import { formatPlaybackRate, playbackRatesWith } from '@/lib/playback-rate'
 import { formatPlaybackQuality, playbackQualities } from '@/lib/playback-quality'
@@ -125,12 +129,24 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
   const starred = activePageUrl ? allStarred.has(getBookmarkKey(activePageUrl)) : false
   const bookmark = useValue(bookmarks$.getBookmarkByUrl(normalizedActivePageUrl))
   const queueSize = useValue(queue$.size)
-  const downloads = useValue(downloads$)
+  // Selected one fact at a time: reading the whole record meant a header render for
+  // every progress line yt-dlp printed, and each render rebuilds this toolbar.
+  const hasDownloads = useValue(() => Object.keys(downloads$.get()).length > 0)
   const customScripts = useValue(userStyles$.customScripts)
-  const hasDownloads = Object.keys(downloads).length > 0
-  const isDownloading = Object.values(downloads).some((d) => d.phase === 'downloading')
+  // Feeds refresh in the background with nothing on screen to say so.
+  const feedSeenAt = useValue(feeds$.seenAt)
+  const feedBookmarks = useValue(feeds$.bookmarks)
+  const feedBadge = unreadFeedBadge(unreadFeedCount(feedBookmarks, feedSeenAt))
+  // The bar under the header answers "is it nearly done?" without opening a
+  // sheet; the toolbar icon only ever said "something is downloading". Whole
+  // percents: a tenth of a percent of a bar is not worth a re-render.
+  const downloadProgress = useValue(() => {
+    const active = Object.values(downloads$.get()).find((d) => d.phase === 'downloading')
+    return active ? Math.min(100, Math.max(0, Math.round(Number(active.progress) || 0))) : null
+  })
+  const isDownloading = useValue(() => Object.values(downloads$.get()).some((d) => d.phase === 'downloading'))
   const sleepTimerSupported = hasSleepTimerNativeSupport()
-  const { active: sleepTimerActive } = useSleepTimerStatus(sleepTimerSupported)
+  const { active: sleepTimerActive, remainingMs: sleepTimerRemainingMs } = useSleepTimerStatus(sleepTimerSupported)
   const [canGoBack, setCanGoBack] = useState(false)
   const [canGoForward, setCanGoForward] = useState(false)
   // Which ends of the leading buttons are scrolled out of view.
@@ -307,6 +323,19 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
     }
   }
 
+  // Holding the sleep timer adds a quarter of an hour: the moment people want
+  // more is the moment the episode is still going, and a sheet is in the way.
+  const extendSleepTimer = () => {
+    const next = (sleepTimerRemainingMs ?? 0) + 15 * 60 * 1000
+    hapticPress()
+    setNativeSleepTimer(next)
+      .then(() => {
+        sleepTimer$.setRemainingMs(next)
+        showToast(t('sleepTimer.extended', { value: 15 }))
+      })
+      .catch((error) => console.error('setSleepTimer failed', error))
+  }
+
   // Without onPress the pill is a dropdown trigger: render a plain View so the
   // Radix trigger stays the only focus target and keyboard activation works.
   const renderPill = (label: string, onPress?: () => void) => {
@@ -365,15 +394,38 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
       ) : (
         renderPill(playbackQualityLabel, () => ui$.playbackQualityModalOpen.set(true))
       ),
-    'sleep-timer': () => (
-      <MaterialButton
-        name="bedtime"
-        color={sleepTimerActive ? tw('blue-400') : headerControlColor}
-        accessibilityRole="button"
-        accessibilityLabel={getToolbarButtonLabel('sleep-timer')}
-        onPress={() => ui$.sleepTimerModalOpen.set(true)}
-      />
-    ),
+    'sleep-timer': () => {
+      const open = () => ui$.sleepTimerModalOpen.set(true)
+      const label = getToolbarButtonLabel('sleep-timer')
+      if (!sleepTimerActive) {
+        return (
+          <MaterialButton
+            name="bedtime"
+            color={headerControlColor}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={open}
+          />
+        )
+      }
+      // A blue moon said "some timer is running" for three minutes and for an
+      // hour alike. The countdown is the thing worth knowing, and holding it
+      // adds a quarter of an hour without opening anything.
+      return (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label}, ${formatSleepTimerRemaining(sleepTimerRemainingMs)}`}
+          onPress={open}
+          onLongPress={extendSleepTimer}
+          className="flex-row items-center rounded-full px-2 py-1"
+        >
+          <MaterialIcons name="bedtime" size={16} color={tw('blue-400')} />
+          <NouText className="pl-1 text-xs font-medium" style={{ color: tw('blue-400') }}>
+            {formatSleepTimerRemaining(sleepTimerRemainingMs)}
+          </NouText>
+        </Pressable>
+      )
+    },
     queue: () => (
       <MaterialButton
         color={headerControlColor}
@@ -419,6 +471,22 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
       )}
     >
       {nIf(!isWeb, <GlassBackdrop variant="bar" />)}
+      {/* One hairline for the download in flight: enough to see it move at a
+          glance, and it opens the sheet on a tap. Hidden on the web sidebar,
+          where the header is a column and a bottom edge means nothing. */}
+      {nIf(
+        downloadProgress !== null && (!isWeb || !isSidebarLayout),
+        <Pressable
+          className="absolute bottom-0 left-0 right-0"
+          style={{ height: 3 }}
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('downloadProgress.show')}
+          accessibilityValue={{ min: 0, max: 100, now: Math.round(downloadProgress ?? 0) }}
+          onPress={() => ui$.toolsModalOpen.set(true)}
+        >
+          <View className="h-full bg-accent-600" style={{ width: `${Math.max(3, downloadProgress ?? 0)}%` }} />
+        </Pressable>,
+      )}
       {/* Holding the bar edits the bar. The toolbar is configurable but there
           is nothing on screen to say so, and the editor it opens is the
           appearance page, which is where the button list lives. */}
@@ -456,6 +524,24 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
               return <Fragment key={id}>{playbackButtons[id]()}</Fragment>
             }
             const button = leadingButtons[id]!
+            if (id === 'feed' && feedBadge) {
+              // The RSS button says how much arrived while the app was idle; it
+              // used to look the same with one new upload and with thirty.
+              return (
+                <Pressable
+                  key={id}
+                  className="h-11 w-11 items-center justify-center rounded-full active:bg-black/[0.08] dark:active:bg-white/[0.12]"
+                  accessibilityRole="button"
+                  accessibilityLabel={`${getToolbarButtonLabel(id)}, ${feedBadge} new`}
+                  onPress={button.onPress}
+                >
+                  <MaterialIcons name={button.icon} size={24} color={button.color ?? headerControlColor} />
+                  <View className="absolute right-0.5 top-0.5 min-w-[16px] items-center justify-center rounded-full bg-accent-600 px-1">
+                    <NouText className="text-[10px] font-semibold leading-4 text-white">{feedBadge}</NouText>
+                  </View>
+                </Pressable>
+              )
+            }
             return (
               <MaterialButton
                 key={id}

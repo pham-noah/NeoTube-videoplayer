@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useValue, useObserveEffect } from '@legendapp/state/react'
 import { ui$, updateUrl } from '@/states/ui'
 import { tabs$, type Tab } from '@/states/tabs'
@@ -39,6 +39,8 @@ import { openPastedUrl } from '@/lib/paste-url'
 import { usePasteUrl } from '@/lib/hooks/usePasteUrl'
 import { useWebviewFocusReturn } from '@/lib/hooks/useWebviewFocusReturn'
 import { history$ } from '@/states/history'
+import { toWatchMarks } from '@/lib/watch-marks'
+import { watchMarksScript } from './content-bridge'
 import { buildUserScriptSources, userScriptsInvalidationSource } from '@/lib/user-styles'
 import { getUserStylesSnapshot, userStyles$ } from '@/states/user-styles'
 import { blocklist$, getBlocklistSnapshot } from '@/states/blocklist'
@@ -51,6 +53,10 @@ import { SettingsModal } from '../modal/SettingsModal'
 import { PlayerFrame } from './PlayerFrame'
 import { GoogleLoginNotice } from './GoogleLoginNotice'
 import { FeedGateNotice } from './FeedGateNotice'
+import { KeepWatchingShelf } from './KeepWatchingShelf'
+import { RowActionSheet } from '../row/RowActionSheet'
+import type { Item } from '../menu/NouMenu'
+import { share } from '@/lib/share'
 import {
   closePlayer,
   isSplitWatchEnabled,
@@ -76,6 +82,7 @@ import {
   splitRolePrelude,
 } from './content-bridge'
 import { DesktopTabView } from './desktop-tab-view'
+import { progressWrite } from '@/lib/download-progress-merge'
 
 const logger = createLogger('sync')
 // Coming back to the app syncs at most this often.
@@ -151,12 +158,20 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
     browse: null,
     player: null,
   })
+  // A long press on a feed row (content/video-context.ts). The sheet offers what
+  // the row's own menu does, because the thumbnail is the bigger target.
+  const [videoContext, setVideoContext] = useState<{ url: string; title: string } | null>(null)
   const setLoadError = useCallback(
     (view: 'browse' | 'player', error: LoadError | null) =>
       setLoadErrors((current) => (current[view] === error ? current : { ...current, [view]: error })),
     [],
   )
   const loadError = (splitWatchView && playerFull ? loadErrors.player : loadErrors.browse) ?? null
+  const historyBookmarks = useValue(history$.bookmarks)
+  // What the feed will be allowed to draw. Rebuilt only when history moves, and
+  // sent to the page below, because finishing a video in one tab should not need
+  // a reload before the browse page stops offering it.
+  const watchMarks = useMemo(() => toWatchMarks(historyBookmarks), [historyBookmarks])
   const buildPrelude = () =>
     `window.NouTubeInitialSettings = ${JSON.stringify(getContentSettingsSnapshot())};` +
     `window.NouTubeHideShorts = ${settings$.hideShorts.get() ? 'true' : 'false'};` +
@@ -181,7 +196,16 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
     `window.NouTubeClickbaitThumbnail = ${JSON.stringify(clickbaitThumbnail)};` +
     `window.NouTubeUserStyles = ${JSON.stringify(getUserStylesSnapshot())};` +
     `window.NouTubeBlocklist = ${JSON.stringify(getBlocklistSnapshot(blocklistState))};` +
-    `window.NouTubeDownloads = ${isIos ? 'false' : 'true'};`
+    `window.NouTubeDownloads = ${isIos ? 'false' : 'true'};` +
+    // What the page already knows about your watching, so the first paint of the
+    // feed carries the ticks instead of correcting itself a moment later.
+    `window.NouTubeWatchMarks = ${JSON.stringify(watchMarks)};` +
+    // The content bundle is compiled once and cannot translate itself, so its
+    // two sentences arrive from here.
+    `window.NouTubeStrings = ${JSON.stringify({
+      swipeUp: t('gestures.swipeUp'),
+      swipeDown: t('gestures.swipeDown'),
+    })};`
   const { userId, me } = useMe()
   useAccountChoicePrompt()
   const userAgent = resolveUserAgent(
@@ -232,8 +256,8 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
       const current = downloads$[payload.url].get()
       if (!current) return
 
-      if (payload.line) downloads$[payload.url].progressLine.set(payload.line)
-      if (typeof payload.progress === 'number') downloads$[payload.url].progress.set(payload.progress)
+      const next = progressWrite(current, payload)
+      if (next) downloads$[payload.url].assign(next)
       if (payload.done) {
         if (payload.error) {
           console.error('download error', payload)
@@ -256,6 +280,18 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
   // Both native webviews are live at once in the split watch view, so every
   // setting has to reach the player as well as the browsing page.
   const nativeViews = useCallback(() => [nativeRef.current, playerRef.current].filter(Boolean) as any[], [])
+
+  // Pushed rather than left to the next load: a video watched to the end while
+  // the browse page sits behind it would otherwise carry on being offered as
+  // unwatched until that page happened to reload.
+  useEffect(() => {
+    const script = watchMarksScript(watchMarks)
+    for (const ref of nativeViews()) {
+      executeQuietly(ref, script)
+    }
+    // nativeViews is rebuilt on every render by design; the marks are the signal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchMarks])
 
   const toggleShorts = useCallback(
     (hide?: boolean) => {
@@ -532,6 +568,14 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
         case 'embed':
           ui$.embedVideoId.set(data)
           break
+        case 'video-context': {
+          // Emitted by content/video-context.ts after a long press on a row.
+          if (typeof data?.url !== 'string' || !data.url) {
+            break
+          }
+          setVideoContext({ url: String(data.url), title: typeof data.title === 'string' ? data.title : '' })
+          break
+        }
         case 'download':
           ui$.toolsModalUrl.set(data.url)
           ui$.toolsModalOpen.set(true)
@@ -954,6 +998,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
                 executeQuietly(nativeRef.current as unknown as Parameters<typeof executeQuietly>[0], `window.NouTube?.chooseConsent?.('${choice}')`)
               }
             />
+            <KeepWatchingShelf />
             <View style={{ flex: 1 }} pointerEvents={playerFull ? 'none' : 'auto'}>
               <NouTubeView
                 ref={nativeRef}
@@ -1022,7 +1067,48 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
             onClose={() => ui$.embedVideoId.set('')}
           />,
         )}
+        <RowActionSheet
+          open={videoContext !== null}
+          onClose={() => setVideoContext(null)}
+          title={videoContext?.title}
+          items={videoContext ? buildVideoContextItems(videoContext) : []}
+        />
       </View>
     </>
   )
+}
+
+/*
+ * What a long press on a feed row offers. Each action already existed behind
+ * the row's kebab button; this is the same list under the bigger target.
+ */
+function buildVideoContextItems(video: { url: string; title: string }): Item[] {
+  const asBookmark = () => newBookmark({ url: video.url, title: video.title })
+  return [
+    {
+      label: t('menus.download', 'Download'),
+      handler: () => {
+        ui$.toolsModalUrl.set(video.url)
+        ui$.toolsModalOpen.set(true)
+      },
+    },
+    {
+      label: t('menus.addToQueue', 'Add to queue'),
+      handler: () => {
+        queue$.addBookmark(asBookmark())
+        showToast(t('menus.addedToQueue', 'Added to queue'))
+      },
+    },
+    {
+      label: t('menus.star', 'Star'),
+      handler: () => {
+        bookmarks$.addBookmark(asBookmark())
+        showToast(t('menus.savedToBookmarks', 'Saved to bookmarks'))
+      },
+    },
+    {
+      label: t('menus.share', 'Share'),
+      handler: () => share(video.url),
+    },
+  ]
 }

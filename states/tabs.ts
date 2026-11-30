@@ -2,7 +2,8 @@ import { observable, syncState, type Observable, when } from '@legendapp/state'
 import { syncObservable } from '@legendapp/state/sync'
 import { ObservablePersistMMKV } from '@legendapp/state/persist-plugins/mmkv'
 import { genId } from '@/lib/utils'
-import { getLastPlaying, getVideoIdFromUrl, withResumeTime } from '@/lib/last-playing'
+import { getLastPlaying, getVideoIdFromUrl } from '@/lib/last-playing'
+import { resumeUrl } from '@/lib/watch-progress'
 import { history$ } from './history'
 import { settings$ } from './settings'
 
@@ -272,7 +273,7 @@ export function resumeLastPlayingTab() {
   }
   const tabs = tabs$.tabs.get()
   const activeIndex = tabs$.activeTabIndex.get()
-  const holdsVideo = (tab?: Tab) => !!tab && getVideoIdFromUrl(tab.pageUrl || tab.url) == lastPlaying.videoId
+  const holdsVideo = (tab?: Tab) => !!tab && getVideoIdFromUrl(tab.pageUrl || tab.url) === lastPlaying.videoId
 
   // Exactly one tab resumes: the active one when it holds the video, otherwise
   // the first tab that does. Duplicates of the same video are left alone.
@@ -285,7 +286,9 @@ export function resumeLastPlayingTab() {
   }
 
   const tab = tabs[index]
-  const resumed = withResumeTime(tab.pageUrl || tab.url, lastPlaying.current)
+  // The tab's own url keeps its playlist params; the position comes from the
+  // shared rule, so restoring a video rewinds like every other resume link.
+  const resumed = resumeUrl(tab.pageUrl || tab.url, lastPlaying)
   tabs$.tabs[index].assign({ url: resumed, pageUrl: resumed })
 }
 

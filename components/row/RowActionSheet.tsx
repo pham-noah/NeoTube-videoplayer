@@ -25,7 +25,7 @@ export const RowActionSheet: React.FC<{
     <BaseModal onClose={onClose} useNativeModal={!isWeb} presentation="bottom">
       <View className="px-4 pb-2 pt-3">
         <View className="mb-2 flex-row items-center justify-between">
-          <NouText className="flex-1 pr-3 text-xs uppercase tracking-[0.12em] text-zinc-500" numberOfLines={1}>
+          <NouText className="flex-1 pr-3 text-xs uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400" numberOfLines={1}>
             {title ?? ''}
           </NouText>
           <Pressable

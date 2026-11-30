@@ -59,7 +59,7 @@ export const QueueModal = () => {
       <View className="mt-3 mb-4 px-4 flex-row items-center justify-between">
         <View className="flex-row items-baseline">
           <NouText className="font-medium text-lg">{t('modals.queue')}</NouText>
-          {nIf(size > 0, <NouText className="text-sm text-gray-400 pl-4">
+          {nIf(size > 0, <NouText className="text-sm text-gray-400 dark:text-zinc-400 pl-4">
             {playingIndex + 1} / {size}
           </NouText>)}
         </View>
@@ -80,7 +80,7 @@ export const QueueModal = () => {
         </Pressable>)}
       </View>
       {nIf(clearArmed, <View className="mb-3 px-4">
-        <NouText className="text-xs leading-5 text-gray-400">{t('modals.clearQueueBody')}</NouText>
+        <NouText className="text-xs leading-5 text-gray-400 dark:text-zinc-400">{t('modals.clearQueueBody')}</NouText>
       </View>)}
       <FlatList
         ref={listRef}

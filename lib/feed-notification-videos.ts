@@ -1,6 +1,8 @@
 import type { Bookmark } from '@/states/bookmarks'
 import { getPageType } from './page-type'
 
+import { feedTimestamp } from '@/lib/feed-time'
+
 export interface FeedNotificationUpdate {
   channel: string
   count: number
@@ -21,11 +23,11 @@ export function getFeedNotificationVideos(
     if (hideShorts && getPageType(video.url)?.type === 'shorts') return false
     if (seen.has(video.url)) return false
     seen.add(video.url)
-    return new Date(video.created_at).valueOf() > cutoff
+    return feedTimestamp(video.created_at) > cutoff
   })
 }
 
 export function getLatestFeedPublishedAt(videos: Bookmark[], previous?: Date) {
-  const timestamps = videos.map((video) => new Date(video.created_at).valueOf()).filter(Number.isFinite)
+  const timestamps = videos.map((video) => feedTimestamp(video.created_at)).filter((time) => time > 0)
   return new Date(Math.max(new Date(previous ?? 0).valueOf(), ...timestamps))
 }

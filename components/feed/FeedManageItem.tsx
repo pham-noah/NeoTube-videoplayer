@@ -6,7 +6,7 @@ import { t } from 'i18next'
 import type { FeedManagementItem } from '@/lib/feed-management'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { useTwColor } from '@/lib/theme'
-import { clsx } from '@/lib/utils'
+import { clsx, nIf } from '@/lib/utils'
 
 const blurhash =
   '|rF?hV%2WCj[ayj[a|j[az_NaeWBj@ayfRayfQfQM{M|azj[azf6fQfQfQIpWXofj[ayj[j[fQayWCoeoeaya}j[ayfQa{oLj?j[WVj[ayayj[fQoff7azayj[ayj[j[ayofayayayj[fQj[ayayj[ayfjj[j[ayjuayj['
@@ -26,7 +26,7 @@ export const FeedManageItem: React.FC<{
   item: FeedManagementItem
   isFirst?: boolean
   isLast?: boolean
-  onPress: () => void
+  onPress: (item: FeedManagementItem) => void
 }> = memo(({ item, isFirst = false, isLast = false, onPress }) => {
   const tw = useTwColor()
   const colorScheme = useColorScheme()
@@ -34,7 +34,7 @@ export const FeedManageItem: React.FC<{
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => onPress(item)}
       className={clsx(
         'mx-3 bg-white dark:bg-zinc-900 px-3 py-3 active:bg-zinc-200 dark:active:bg-zinc-800',
         isFirst && 'rounded-t-[24px]',
@@ -50,9 +50,21 @@ export const FeedManageItem: React.FC<{
         />
         <View className="flex-1">
           <View className="flex-row items-start gap-2">
-            <NouText className="flex-1 text-[15px] font-semibold" numberOfLines={2}>
-              {item.channel.title}
-            </NouText>
+            <View className="flex-1 flex-row items-center gap-2">
+              <NouText className="shrink text-[15px] font-semibold" numberOfLines={2}>
+                {item.channel.title}
+              </NouText>
+              {/* Why the bell has a number on it: this is the channel that
+                  posted since you last looked. */}
+              {nIf(
+                item.unreadCount > 0,
+                <View className="min-w-[18px] rounded-full bg-accent-600 px-1.5 py-0.5">
+                  <NouText className="text-center text-[10px] font-semibold text-white">
+                    {item.unreadCount > 99 ? '99+' : item.unreadCount}
+                  </NouText>
+                </View>,
+              )}
+            </View>
             <MaterialIcons name="chevron-right" color={tw('zinc-500')} size={18} />
           </View>
           <View className="mt-2 flex-row flex-wrap items-center gap-2">

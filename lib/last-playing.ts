@@ -1,39 +1,13 @@
 import { history$ } from '@/states/history'
+import { withResumeTime, withoutResumeTime } from './resume-url'
+import { isUnfinished, resumeUrl } from './watch-progress'
 
-// Anything shorter is not worth resuming, and a video watched to (nearly) the
-// end should start over instead.
-const MIN_RESUME_SECONDS = 5
-const END_MARGIN_SECONDS = 10
+export { withResumeTime, withoutResumeTime }
 
 // lib/page's getVideoId would drag states/ui, and with it a states/tabs import
-// cycle, into this module.
-export function getVideoIdFromUrl(url: string) {
-  try {
-    return new URL(url).searchParams.get('v') || ''
-  } catch {
-    return ''
-  }
-}
-
-export function withResumeTime(url: string, current: number) {
-  try {
-    const next = new URL(url)
-    next.searchParams.set('t', `${Math.floor(current)}s`)
-    return next.href
-  } catch {
-    return url
-  }
-}
-
-export function withoutResumeTime(url: string) {
-  try {
-    const next = new URL(url)
-    next.searchParams.delete('t')
-    return next.href
-  } catch {
-    return url
-  }
-}
+// cycle, into this module; lib/video-id exists so the content script can use the
+// same rule without pulling in a store at all.
+export { getVideoIdFromUrl } from './video-id'
 
 /** The last played video with its position baked into the url, when resuming it makes sense. */
 export function getLastPlaying() {
@@ -41,13 +15,17 @@ export function getLastPlaying() {
   if (!last?.videoId || !last.url) {
     return undefined
   }
-  const current = Number(last.current) || 0
-  const duration = Number(last.duration) || 0
-  if (current < MIN_RESUME_SECONDS) {
+  // The same rule the history row and the shelf use: a video watched to the end
+  // is restarted, not resumed.
+  if (!isUnfinished(last)) {
     return undefined
   }
-  if (duration > 0 && current > duration - END_MARGIN_SECONDS) {
-    return undefined
+  return {
+    videoId: last.videoId,
+    url: resumeUrl(last.url, last),
+    current: Number(last.current) || 0,
+    // Carried so a caller holding the tab's own url (with its playlist params)
+    // can apply the same rule to it instead of inventing a second one.
+    duration: Number(last.duration) || 0,
   }
-  return { videoId: last.videoId, url: withResumeTime(last.url, current), current }
 }

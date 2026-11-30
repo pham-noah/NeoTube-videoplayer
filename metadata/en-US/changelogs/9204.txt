@@ -1,0 +1,29 @@
+0.3.2
+
+Faster where it counts, and a sheet that no longer crashes
+- Opening a glass sheet could throw and leave the app on a blank one. Fixed.
+- The downloads sheet no longer redraws itself, and every other row with it,
+  once per progress line; a line also no longer paints twice, once without its
+  percentage.
+- The library, channel list and feeds sheet stop rebuilding rows nobody can
+  see, and stop re-parsing every saved url on each keystroke.
+
+Library and history
+- Sort the library by what you have not seen, and filter it to All /
+  Not watched / In progress.
+- A history row says when you watched it and how much is left, and the sheet
+  opens on the video you actually stopped in.
+- History is grouped by calendar day, with the day you are watching today
+  first.
+- Resume now follows one rule everywhere: the row, the library filter and the
+  shelf no longer disagree about whether a video is finished.
+
+Feeds
+- A channel shows how many of its videos you have not opened, and there is
+  Mark all read over the list.
+- The feeds sheet names the channel that posted each item, and stays usable
+  while it is filtered.
+- The gesture hint appears over the picture once the feed has videos, and only
+  twice.
+- YouTube's own feed rows now carry what the app knows: a tick and grey for
+  finished, a red bar for in progress.

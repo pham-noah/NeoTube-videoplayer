@@ -107,16 +107,19 @@ describe('feed management selectors', () => {
       {
         channel: makeChannel({ id: 'a', title: 'Alpha' }),
         videosPerDay30d: 0.2,
+        unreadCount: 0,
         lastVideoAt: new Date('2026-03-12T00:00:00.000Z'),
       },
       {
         channel: makeChannel({ id: 'b', title: 'Beta' }),
         videosPerDay30d: 0.5,
+        unreadCount: 0,
         lastVideoAt: new Date('2026-03-10T00:00:00.000Z'),
       },
       {
         channel: makeChannel({ id: 'c', title: 'Gamma' }),
         videosPerDay30d: 0.5,
+        unreadCount: 0,
         lastVideoAt: new Date('2026-03-16T00:00:00.000Z'),
       },
     ]
@@ -137,11 +140,13 @@ describe('feed management selectors', () => {
       {
         channel: makeChannel({ id: 'a', title: 'Alpha' }),
         videosPerDay30d: 0.2,
+        unreadCount: 0,
         lastVideoAt: new Date('2026-03-12T00:00:00.000Z'),
       },
       {
         channel: makeChannel({ id: 'b', title: 'Beta' }),
         videosPerDay30d: 0.5,
+        unreadCount: 0,
         lastVideoAt: new Date('2026-03-10T00:00:00.000Z'),
       },
     ]
@@ -178,5 +183,79 @@ describe('feed management selectors', () => {
 
     expect(filtered).toHaveLength(1)
     expect(filtered[0].channel.title).toBe('Beta')
+  })
+})
+
+describe('unread counts per channel', () => {
+  const seenAt = new Date('2026-03-16T00:00:00.000Z')
+
+  it('counts only what arrived after the sheet was last opened', () => {
+    const items = buildFeedManagementItems({
+      channels: [makeChannel({ json: { id: 'channel-1' } })],
+      feedBookmarks: [
+        makeFeedVideo({ id: 'old', created_at: new Date('2026-03-10T00:00:00.000Z') }),
+        makeFeedVideo({ id: 'new-1', created_at: new Date('2026-03-17T00:00:00.000Z') }),
+        makeFeedVideo({ id: 'new-2', created_at: new Date('2026-03-18T00:00:00.000Z') }),
+      ],
+      folders: [],
+      now: new Date('2026-03-19T00:00:00.000Z'),
+      seenAt,
+    })
+    expect(items[0].unreadCount).toBe(2)
+  })
+
+  it('a channel with nothing new reports zero, not undefined', () => {
+    const items = buildFeedManagementItems({
+      channels: [makeChannel({ json: { id: 'channel-1' } })],
+      feedBookmarks: [makeFeedVideo({ created_at: new Date('2026-03-10T00:00:00.000Z') })],
+      folders: [],
+      now: new Date('2026-03-19T00:00:00.000Z'),
+      seenAt,
+    })
+    expect(items[0].unreadCount).toBe(0)
+  })
+
+  it('still counts after the store has been reloaded and dates came back as text', () => {
+    // Persisted JSON turns every Date into a string; read back as text, the raw
+    // `created_at.valueOf()` comparison answered "no" for all of them and the
+    // per-channel badges went empty on the first launch of the day while the
+    // header badge kept counting.
+    const items = buildFeedManagementItems({
+      channels: [makeChannel({ json: { id: 'channel-1' } })],
+      feedBookmarks: [
+        makeFeedVideo({ id: 'old', created_at: '2026-03-10T00:00:00.000Z' as unknown as Date }),
+        makeFeedVideo({ id: 'new-1', created_at: '2026-03-17T00:00:00.000Z' as unknown as Date }),
+        makeFeedVideo({ id: 'new-2', created_at: '2026-03-18T00:00:00.000Z' as unknown as Date }),
+      ],
+      folders: [],
+      now: new Date('2026-03-19T00:00:00.000Z'),
+      seenAt,
+    })
+    expect(items[0].unreadCount).toBe(2)
+  })
+
+  it('never opened means no baseline, so nothing is claimed as new', () => {
+    const items = buildFeedManagementItems({
+      channels: [makeChannel({ json: { id: 'channel-1' } })],
+      feedBookmarks: [makeFeedVideo({ created_at: new Date('2026-03-18T00:00:00.000Z') })],
+      folders: [],
+      now: new Date('2026-03-19T00:00:00.000Z'),
+    })
+    expect(items[0].unreadCount).toBe(0)
+  })
+
+  it('counts posts too when the caller only feeds videos into the frequency maths', () => {
+    const items = buildFeedManagementItems({
+      channels: [makeChannel({ json: { id: 'channel-1' } })],
+      feedBookmarks: [],
+      unreadBookmarks: [
+        makeFeedVideo({ id: 'post', created_at: new Date('2026-03-18T00:00:00.000Z') }),
+        makeFeedVideo({ id: 'deleted', created_at: new Date('2026-03-18T00:00:00.000Z'), json: { id: 'channel-1', deleted: true } }),
+      ],
+      folders: [],
+      now: new Date('2026-03-19T00:00:00.000Z'),
+      seenAt,
+    })
+    expect(items[0].unreadCount).toBe(1)
   })
 })

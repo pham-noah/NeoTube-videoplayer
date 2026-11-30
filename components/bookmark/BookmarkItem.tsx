@@ -37,7 +37,7 @@ export const BookmarkItem: React.FC<{
   selected?: boolean
   onToggleSelect?: (url: string) => void
   /** Long press while selecting: take everything between here and the first pick. */
-  onRangeSelect?: () => void
+  onRangeSelect?: (url: string) => void
 }> = memo(({ bookmark, selecting, selected, onToggleSelect, onRangeSelect }) => {
   const tw = useTwColor()
   const colorScheme = useColorScheme()
@@ -58,7 +58,7 @@ export const BookmarkItem: React.FC<{
   // opens the old action sheet, so nothing became unreachable.
   const onLongPress = () => {
     if (selecting && onRangeSelect) {
-      onRangeSelect()
+      onRangeSelect(bookmark.url)
       return
     }
     if (onToggleSelect) {

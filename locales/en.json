@@ -67,7 +67,10 @@
     "playlists": "Playlists",
     "songs": "Songs",
     "artists": "Artists",
-    "newFolder": "New folder"
+    "newFolder": "New folder",
+    "all": "All",
+    "notWatched": "Not watched",
+    "inProgress": "In progress"
   },
   "menus": {
     "openInNewTab": "Open in New Tab",
@@ -81,6 +84,9 @@
     "reload": "Reload",
     "share": "Share",
     "pip": "Picture-in-Picture",
+    "addToQueue": "Add to queue",
+    "addedToQueue": "Added to queue",
+    "savedToBookmarks": "Saved to bookmarks",
     "duplicateTab": "Duplicate Tab",
     "close": "Close",
     "tools": "Tools",
@@ -101,11 +107,17 @@
     "removed": "Folder {{name}} removed"
   },
   "history": {
+    "all": "All",
+    "watching": "Watching",
+    "continueWatching": "Continue watching",
+    "resume": "Resume",
+    "cardMeta": "{{position}} of {{total}} · {{minutes}} min left",
     "today": "Today",
     "yesterday": "Yesterday",
     "thisWeek": "This week",
     "older": "Earlier",
     "cleared": "History cleared",
+    "finished": "Finished",
     "removed": "Removed from history"
   },
   "modals": {
@@ -191,6 +203,7 @@
     "customPlaceholder": "Custom minutes",
     "set": "Set timer",
     "cancel": "Cancel timer",
+    "extended": "Added {{value}} minutes",
     "replace": "Replace",
     "validation": {
       "minutes": "Enter a whole number of minutes from 1 to 1440"
@@ -240,7 +253,9 @@
     "emptyTitleWaiting": "Waiting for feed updates",
     "emptyBodyWaiting": "Your saved channels are ready. Keep the app open for a bit or reopen later, and recent uploads will appear here.",
     "removeTitle": "Remove {{title}}?",
-    "removeMessage": "This removes the channel from Library and clears its feed videos."
+    "removeMessage": "This removes the channel from Library and clears its feed videos.",
+    "newSince": "{{count}} new since you last looked",
+    "markAllRead": "Mark all read"
   },
   "settings": {
     "resetAll": "Reset settings",
@@ -623,6 +638,7 @@
     "home": "Home",
     "more": "More actions",
     "rowActions": "Actions",
+    "resumeVideo": "Resume {{title}}",
     "selectAll": "Select all",
     "deselectAll": "Deselect all",
     "reorder": "Reorder"
@@ -644,7 +660,11 @@
     "historyHint": "Videos you watch show up here.",
     "queue": "The queue is empty",
     "queueHint": "Add videos to the queue from the player.",
-    "search": "Nothing matches “{{query}}”"
+    "search": "Nothing matches “{{query}}”",
+    "libraryFilter": "Nothing here yet",
+    "libraryFilterWatching": "Nothing in progress",
+    "libraryFilterUnwatched": "Everything here has been watched",
+    "showAllVideos": "Show all videos"
   },
   "search": {
     "placeholder": "Search"
@@ -680,11 +700,26 @@
   },
   "feedGate": {
     "consentTitle": "YouTube is asking about cookies",
-    "consentBody": "The feed stays empty until this is answered. Rejecting is enough — it just means no personalisation.",
+    "consentBody": "The feed stays empty until this is answered. Rejecting is allowed, but it leaves this page without suggestions — accepting is what fills it.",
     "reject": "Reject all",
     "accept": "Accept all",
     "emptyTitle": "Nothing to watch yet",
-    "emptyBody": "YouTube has no recommendations to show. Turning watch history on is what fills this page.",
-    "openHistory": "Open watch history"
+    "emptyBody": "YouTube says watch history is off for this session, so it has nothing to recommend. If history is already on, answering YouTube's cookie sheet with Reject is what empties this page.",
+    "signedOutTitle": "YouTube isn't signed in",
+    "signedOutBody": "This page has no Google account, and YouTube only recommends from the one it is signed into. Sign in here, or inject cookies from a browser that already is.",
+    "blankTitle": "Nothing loaded",
+    "blankBody": "YouTube returned an empty page. Pull down to reload it.",
+    "openHistory": "Open watch history",
+    "shelfTitle": "Keep watching",
+    "shelfHint": "From this app's own history",
+    "shelfMinutesLeft": "{{value}} min left"
+  },
+  "downloadProgress": {
+    "started": "Downloading {{title}}",
+    "show": "Show download progress"
+  },
+  "gestures": {
+    "swipeUp": "Swipe up for fullscreen",
+    "swipeDown": "Swipe down to leave fullscreen"
   }
 }

@@ -16,7 +16,10 @@ interface Feed {
 interface Store {
   feeds: Feed[]
   bookmarks: Bookmark[]
+  /* When the feed sheet was last opened, in ms. 0 until the first open. */
+  seenAt: number
   urls: () => Set<string>
+  markSeen: () => void
   ensureFeed: (id: string) => void
   setFeeds: (ids: string[]) => void
   saveFeed: (feed: Feed) => void
@@ -28,6 +31,12 @@ interface Store {
 export const feeds$ = observable<Store>({
   feeds: [],
   bookmarks: [],
+  seenAt: 0,
+  // Opening the sheet is reading it: the badge exists to say "there is
+  // something you have not looked at", and looking is what clears it.
+  markSeen: () => {
+    feeds$.seenAt.set(Date.now())
+  },
   urls: (): Set<string> => {
     return new Set(feeds$.bookmarks.get().map((x) => x.url))
   },

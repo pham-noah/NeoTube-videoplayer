@@ -338,7 +338,7 @@ export const SettingsTree = forwardRef<
     if (!query.trim()) {
       return (
         <View className="pt-6">
-          <NouText className="text-center text-sm leading-6 text-zinc-500">{t('settings.searchHint')}</NouText>
+          <NouText className="text-center text-sm leading-6 text-zinc-500 dark:text-zinc-400">{t('settings.searchHint')}</NouText>
         </View>
       )
     }
@@ -367,7 +367,7 @@ export const SettingsTree = forwardRef<
           >
             <View className="flex-1">
               <NouText className="font-medium">{t(entry.labelKey)}</NouText>
-              <NouText className="mt-0.5 text-xs uppercase tracking-[0.14em] text-zinc-500" numberOfLines={1}>
+              <NouText className="mt-0.5 text-xs uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400" numberOfLines={1}>
                 {entry.sectionKey && t(entry.sectionKey) !== pageMeta[entry.page].title
                   ? `${pageMeta[entry.page].title} · ${t(entry.sectionKey)}`
                   : pageMeta[entry.page].title}

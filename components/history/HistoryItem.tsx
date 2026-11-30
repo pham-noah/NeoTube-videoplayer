@@ -15,7 +15,9 @@ import { t } from 'i18next'
 import { MaterialButton } from '../button/IconButtons'
 import { share } from '@/lib/share'
 import { RetryImage } from '../image/RetryImage'
-import { withResumeTime, withoutResumeTime } from '@/lib/last-playing'
+import { withoutResumeTime } from '@/lib/last-playing'
+import { remainingSeconds, isUnfinished, resumeUrl, formatTime } from '@/lib/watch-progress'
+import { whenOptions, whenShape, type WhenShape } from '@/lib/history-when'
 import { useTwColor } from '@/lib/theme'
 import { RowActionSheet } from '../row/RowActionSheet'
 import { SwipeRow } from '../row/SwipeRow'
@@ -24,29 +26,48 @@ import { showUndoToast } from '@/states/undo-toast'
 const blurhash =
   '|rF?hV%2WCj[ayj[a|j[az_NaeWBj@ayfRayfQfQM{M|azj[azf6fQfQfQIpWXofj[ayj[j[fQayWCoeoeaya}j[ayfQa{oLj?j[WVj[ayayj[fQoff7azayj[ayj[j[ayofayayayj[fQj[ayayj[ayfjj[j[ayjuayj['
 
-// Rewinding a little picks the video up where attention was lost rather than
-// where playback stopped; a video watched to the end starts over.
-const REWIND_SECONDS = 5
-const END_MARGIN_SECONDS = 15
-
 // The saved position, not the url: the url comes from player.getVideoUrl(),
 // which carries no t param of its own, and the one YouTube does write is
 // suffixed ('123s'), so reading it back as a number never worked.
+//
+// How far in counts as unfinished is lib/watch-progress's rule, shared with the
+// shelf on the home page and the "Watching" filter, so a video cannot be
+// resumable in one place and finished in another.
 function getHistoryUrl({ url, current, duration }: History) {
-  const t = Number(current) || 0
-  const total = Number(duration) || 0
-  const nextT = total > 0 && total - t < END_MARGIN_SECONDS ? 0 : Math.max(t - REWIND_SECONDS, 0)
-  return nextT > 0 ? withResumeTime(url, nextT) : withoutResumeTime(url)
+  return resumeUrl(url, { current, duration })
 }
 
 function formatDuration(seconds: number) {
-  const total = Math.round(seconds)
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const secs = total % 60
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-    : `${minutes}:${String(secs).padStart(2, '0')}`
+  return formatTime(seconds)
+}
+
+// One formatter per shape, built once: a history list can be a hundred rows.
+const whenFormatters = new Map<WhenShape, Intl.DateTimeFormat>()
+
+function formatWhen(timestamp: number) {
+  const shape = whenShape(timestamp)
+  try {
+    let formatter = whenFormatters.get(shape)
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat(undefined, whenOptions(shape))
+      whenFormatters.set(shape, formatter)
+    }
+    return formatter.format(timestamp)
+  } catch {
+    return ''
+  }
+}
+
+// What the row can say about itself: how much is left, or that there is nothing
+// left. A video opened and abandoned in the first seconds is neither.
+function formatLeft({ current, duration }: History) {
+  if (!duration) {
+    return ''
+  }
+  if (isUnfinished({ current, duration })) {
+    return t('feedGate.shelfMinutesLeft', { value: Math.max(1, Math.round(remainingSeconds({ current, duration }) / 60)) })
+  }
+  return current > 0 ? t('history.finished') : ''
 }
 
 export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) => {
@@ -115,6 +136,8 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
   ]
 
   const progress = bookmark.duration > 0 ? Math.min(100, Math.max(0, (bookmark.current / bookmark.duration) * 100)) : 0
+  // Same rule as the shelf on the home page and the "Watching" filter.
+  const watching = isUnfinished(bookmark)
 
   return (
     <SwipeRow label={t('menus.remove')} onSwipe={remove}>
@@ -161,6 +184,24 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
           <NouText className="leading-6" numberOfLines={3} ellipsizeMode="tail">
             {bookmark.title}
           </NouText>
+          {/* The half-watched rows say so where the eye already is, instead of
+              leaving it to be worked out from a thin red line on the picture.
+              Beside it: when this was watched (the section header only gives the
+              day) and what is left, so the row answers both questions without
+              opening anything. */}
+          <View className="mt-1 flex-row flex-wrap items-center gap-x-2">
+            {nIf(
+              watching,
+              <View className="rounded-full bg-accent-600 px-2 py-0.5">
+                <NouText className="text-[10px] font-semibold uppercase tracking-[0.08em] text-white">
+                  {t('history.watching')}
+                </NouText>
+              </View>,
+            )}
+            <NouText className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              {[formatWhen(bookmark.updatedAt), formatLeft(bookmark)].filter(Boolean).join(' · ')}
+            </NouText>
+          </View>
         </Pressable>
         <View>
           <NouMenu

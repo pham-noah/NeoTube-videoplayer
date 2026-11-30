@@ -2,10 +2,31 @@ const starrableTypes = ['channel', 'playlist', 'podcast', 'shorts', 'watch']
 const nonChannelSingleSegmentTypes = ['results']
 const legacyChannelTypes = ['c', 'user']
 
-export function getPageType(url: string) {
+export type PageType = { home: string; type: string; canStar: boolean }
+
+// `new URL()` allocates, and the feeds sheet asks about every saved url again on
+// each render -- hundreds of parses per keystroke. A url always means the same
+// page, so the answer can be remembered. The map is cleared rather than evicted,
+// which bounds it at a library-sized size instead of letting it creep.
+const cache = new Map<string, PageType | undefined>()
+const CACHE_LIMIT = 1024
+
+export function getPageType(url: string): PageType | undefined {
   if (!url) {
     return
   }
+  if (cache.has(url)) {
+    return cache.get(url)
+  }
+  const value = computePageType(url)
+  if (cache.size >= CACHE_LIMIT) {
+    cache.clear()
+  }
+  cache.set(url, value)
+  return value
+}
+
+function computePageType(url: string): PageType | undefined {
   let host, pathname
   try {
     ;({ host, pathname } = new URL(url))

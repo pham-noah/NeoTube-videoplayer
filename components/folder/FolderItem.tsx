@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { View, Pressable, useColorScheme } from 'react-native'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { Folder, removeFolder } from '@/states/folders'
@@ -10,10 +11,14 @@ import { MaterialButton } from '../button/IconButtons'
 import { t } from 'i18next'
 import { useTwColor } from '@/lib/theme'
 
-export const FolderItem: React.FC<{ folder: Folder; readOnly?: boolean; onPress: () => void }> = ({
+const FolderItemRow = ({
   folder,
   readOnly,
   onPress,
+}: {
+  folder: Folder
+  readOnly?: boolean
+  onPress: (folder: Folder) => void
 }) => {
   const tw = useTwColor()
   const colorScheme = useColorScheme()
@@ -21,7 +26,7 @@ export const FolderItem: React.FC<{ folder: Folder; readOnly?: boolean; onPress:
 
   return (
     <View className="flex-row items-center min-h-[56px] px-2">
-      <Pressable className="flex-1 flex-row items-center gap-3 py-2" onPress={onPress}>
+      <Pressable className="flex-1 flex-row items-center gap-3 py-2" onPress={() => onPress(folder)}>
         <MaterialIcons name="folder" color={isDark ? tw(colors.icon) : tw(colors.iconLight)} size={24} />
         <NouText className="flex-1 leading-5" numberOfLines={2} ellipsizeMode="tail">
           {folder.name}
@@ -61,3 +66,5 @@ export const FolderItem: React.FC<{ folder: Folder; readOnly?: boolean; onPress:
     </View>
   )
 }
+
+export const FolderItem = memo(FolderItemRow)

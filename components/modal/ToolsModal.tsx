@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View, useColorScheme } from 'react-native'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useValue } from '@legendapp/state/react'
 import { ui$ } from '@/states/ui'
 import { settings$ } from '@/states/settings'
@@ -22,6 +22,144 @@ import { onAccent, statusColor } from '@/lib/colors'
 
 type Phase = 'idle' | 'loading' | 'choosing' | 'error'
 
+const deleteStagedFile = (savedPath: string) => {
+  if (!isIos || !savedPath) return
+  try {
+    new File(savedPath).delete()
+  } catch {
+    // Ignore missing or already-removed staged files.
+  }
+}
+
+const clearDownloadEntry = (dUrl: string) => {
+  const entry = downloads$[dUrl].peek()
+  if (entry?.savedPath) deleteStagedFile(entry.savedPath)
+  downloads$[dUrl].delete()
+}
+
+const openSavedFile = (savedPath: string) => {
+  const open = isIos ? Sharing.shareAsync(`file://${encodeURI(savedPath)}`, { UTI: 'public.mpeg-4' }) : mainClient.openFile(savedPath)
+  Promise.resolve(open).catch((err: any) => {
+    console.error('failed to open file', err)
+  })
+}
+
+const getProgressValue = (value: number) => Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0))
+
+// Each row watches only its own entry: a yt-dlp progress line arrives many times a second and
+// used to re-render the whole sheet — format picker, path fields and every other row with it.
+const DownloadRow = memo(function DownloadRow({ url }: { url: string }) {
+  const d = useValue(() => downloads$.get()[url])
+  const isDark = useColorScheme() === 'dark'
+  const tw = useTwColor()
+  if (!d) return null
+    return (
+      <View
+                className={
+          d.phase === 'done'
+            ? 'rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900 p-4 gap-2'
+            : d.phase === 'error'
+              ? 'rounded-xl border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 gap-2'
+              : 'rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/30 p-4 gap-2'
+        }
+      >
+        <View className="flex-row items-start justify-between gap-3">
+          <Pressable
+            className="flex-1 gap-1"
+            disabled={d.phase !== 'done' || !d.savedPath}
+            onPress={() => openSavedFile(d.savedPath)}
+          >
+            <NouText className="text-sm font-semibold text-zinc-900 dark:text-zinc-100" numberOfLines={2}>
+              {d.title || url}
+            </NouText>
+          </Pressable>
+          {nIf(
+            d.phase === 'error',
+            <MaterialIcons name="error-outline" size={18} color={statusColor('danger', isDark)} />,
+          )}
+          {nIf(
+            d.phase === 'downloading',
+            <ActivityIndicator size="small" color={isDark ? tw('sky-300') : tw('sky-600')} />,
+          )}
+        </View>
+        {d.phase === 'downloading' && (
+          <View className="h-2 overflow-hidden rounded-full bg-sky-100 dark:bg-sky-950">
+            <View
+              className="h-full rounded-full bg-sky-500 dark:bg-sky-400"
+              style={{ width: `${Math.max(2, getProgressValue(d.progress))}%` }}
+            />
+          </View>
+        )}
+        {d.phase === 'downloading' && (
+          <NouText className="text-sm text-sky-700 dark:text-sky-200 font-mono" numberOfLines={2}>
+            {d.progressLine || t('modals.starting')}
+          </NouText>
+        )}
+        {d.phase === 'done' && (
+          <View className="gap-2">
+            <View className="mt-1 flex-row items-center gap-2">
+              <View className="flex-1 shrink flex-row items-center gap-2 mr-auto">
+                <MaterialIcons name="check-circle" size={18} color={statusColor('success', isDark)} />
+                <NouText className="flex-1 text-xs text-zinc-500 dark:text-zinc-400" numberOfLines={2}>
+                  {isAndroid ? 'Saved to the Downloads folder' : t('modals.downloadComplete')}
+                </NouText>
+              </View>
+              {!!d.savedPath && (
+                <Pressable
+                  onPress={() => openSavedFile(d.savedPath)}
+                  className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+                >
+                  <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    {isIos ? t('modals.exportDownload') : t('buttons.open')}
+                  </NouText>
+                </Pressable>
+              )}
+              {nIf(!!d.savedPath && !isAndroid && !isIos,
+                <Pressable
+                  onPress={() => mainClient.openFolder(d.savedPath)}
+                  className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+                >
+                  <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    {t('buttons.show')}
+                  </NouText>
+                </Pressable>,
+              )}
+              <Pressable
+                onPress={() => {
+                  clearDownloadEntry(url)
+                }}
+                className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+              >
+                <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                  {t('buttons.clear')}
+                </NouText>
+              </Pressable>
+            </View>
+          </View>
+        )}
+        {d.phase === 'error' && (
+          <View className="gap-2">
+            <NouText className="text-sm text-red-700 dark:text-red-300 font-medium">
+              {d.errorMsg || t('modals.downloadFailed')}
+            </NouText>
+            <View className="flex-row justify-end mt-1">
+              <Pressable
+                onPress={() => {
+                  clearDownloadEntry(url)
+                }}
+                className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+              >
+                <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                  {t('buttons.clear')}
+                </NouText>
+              </Pressable>
+            </View>
+          </View>
+        )}
+      </View>
+    )
+})
+
 export const ToolsModal = () => {
   const tw = useTwColor()
   const toolsModalOpen = useValue(ui$.toolsModalOpen)
@@ -40,7 +178,15 @@ export const ToolsModal = () => {
   const [folderError, setFolderError] = useState('')
   const [isPickingFolder, setIsPickingFolder] = useState(false)
   const [showAllFormats, setShowAllFormats] = useState(false)
-  const activeDownloads = useValue(downloads$)
+  // The sheet only needs to know which rows exist; the bytes moving through them arrive
+  // far more often than that and belong to the rows themselves.
+  const downloadRowKeys = useValue(() => Object.keys(downloads$.get()).join('\n'))
+  const activeDownloadUrls = useMemo(() => (downloadRowKeys ? downloadRowKeys.split('\n') : []).reverse(), [downloadRowKeys])
+
+  // Downloads are tracked per URL, so a second format of the same video would take over the
+  // progress of the running one — one at a time per video.
+  const isDownloadingCurrent = useValue(() => downloads$.get()[loadedUrl]?.phase === 'downloading')
+  const isTypedUrlDownloading = useValue(() => downloads$.get()[url.trim()]?.phase === 'downloading')
   const loadingUrlRef = useRef('')
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null)
   const downloadsSectionYRef = useRef(0)
@@ -101,30 +247,6 @@ export const ToolsModal = () => {
     setFormats([])
   }, [isOpen, toolsModalUrl, loadFormats])
 
-  const deleteStagedFile = (savedPath: string) => {
-    if (!isIos || !savedPath) return
-    try {
-      new File(savedPath).delete()
-    } catch {
-      // Ignore missing or already-removed staged files.
-    }
-  }
-
-  const clearDownloadEntry = (dUrl: string) => {
-    const entry = downloads$[dUrl].peek()
-    if (entry?.savedPath) deleteStagedFile(entry.savedPath)
-    downloads$[dUrl].delete()
-  }
-
-  const openSavedFile = (savedPath: string) => {
-    const open = isIos
-      ? Sharing.shareAsync(`file://${encodeURI(savedPath)}`, { UTI: 'public.mpeg-4' })
-      : mainClient.openFile(savedPath)
-    Promise.resolve(open).catch((err: any) => {
-      console.error('failed to open file', err)
-    })
-  }
-
   // The format list stays up after a download starts, so another format of the same video can
   // be grabbed without resolving the URL again.
   const handleDownload = (formatId: string) => {
@@ -177,14 +299,11 @@ export const ToolsModal = () => {
 
   // Downloads are tracked per URL, so a second format of the same video would take over the
   // progress of the running one — one at a time per video.
-  const isDownloadingCurrent = activeDownloads[loadedUrl]?.phase === 'downloading'
 
   const togglePin = (opt: FormatOption) => {
     settings$.downloadPresets.set(togglePinnedFormat(presets, opt, pinnedByFormatId.get(opt.formatId)))
   }
 
-  const activeDownloadUrls = Object.keys(activeDownloads).reverse()
-  const getProgressValue = (value: number) => Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0))
 
   return (
     <BaseModal onClose={onClose}>
@@ -284,7 +403,7 @@ export const ToolsModal = () => {
               {t('modals.downloadIosHint')}
             </NouText>
             <NouButton
-              disabled={!url.trim() || activeDownloads[url.trim()]?.phase === 'downloading'}
+              disabled={!url.trim() || isTypedUrlDownloading}
               onPress={() => handleDownload('mp4')}
             >
               {t('modals.downloadVideo')}
@@ -313,131 +432,24 @@ export const ToolsModal = () => {
             }}
           >
             <View className="flex-row items-center justify-between">
-              <NouText className="text-sm font-bold uppercase tracking-widest text-zinc-500">
+              <NouText className="text-sm font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
                 {t('modals.downloadHistory')}
               </NouText>
               <Pressable
                 onPress={() => {
-                  for (const dUrl of activeDownloadUrls) {
-                    if (activeDownloads[dUrl]?.phase !== 'downloading') {
-                      clearDownloadEntry(dUrl)
-                    }
+                  const entries = downloads$.peek()
+                  for (const dUrl of Object.keys(entries)) {
+                    if (entries[dUrl]?.phase !== 'downloading') clearDownloadEntry(dUrl)
                   }
                 }}
                 className="px-2 py-1 rounded-md active:bg-zinc-200 dark:active:bg-zinc-800"
               >
-                <NouText className="text-xs text-zinc-500 font-medium">{t('buttons.clearAll')}</NouText>
+                <NouText className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{t('buttons.clearAll')}</NouText>
               </Pressable>
             </View>
-            {activeDownloadUrls.map((dUrl) => {
-              const d = activeDownloads[dUrl]
-              return (
-                <View
-                  key={dUrl}
-                  className={
-                    d.phase === 'done'
-                      ? 'rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900 p-4 gap-2'
-                      : d.phase === 'error'
-                        ? 'rounded-xl border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 gap-2'
-                        : 'rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/30 p-4 gap-2'
-                  }
-                >
-                  <View className="flex-row items-start justify-between gap-3">
-                    <Pressable
-                      className="flex-1 gap-1"
-                      disabled={d.phase !== 'done' || !d.savedPath}
-                      onPress={() => openSavedFile(d.savedPath)}
-                    >
-                      <NouText className="text-sm font-semibold text-zinc-900 dark:text-zinc-100" numberOfLines={2}>
-                        {d.title || dUrl}
-                      </NouText>
-                    </Pressable>
-                    {nIf(
-                      d.phase === 'error',
-                      <MaterialIcons name="error-outline" size={18} color={statusColor('danger', isDark)} />,
-                    )}
-                    {nIf(
-                      d.phase === 'downloading',
-                      <ActivityIndicator size="small" color={isDark ? tw('sky-300') : tw('sky-600')} />,
-                    )}
-                  </View>
-                  {d.phase === 'downloading' && (
-                    <View className="h-2 overflow-hidden rounded-full bg-sky-100 dark:bg-sky-950">
-                      <View
-                        className="h-full rounded-full bg-sky-500 dark:bg-sky-400"
-                        style={{ width: `${Math.max(2, getProgressValue(d.progress))}%` }}
-                      />
-                    </View>
-                  )}
-                  {d.phase === 'downloading' && (
-                    <NouText className="text-sm text-sky-700 dark:text-sky-200 font-mono" numberOfLines={2}>
-                      {d.progressLine || t('modals.starting')}
-                    </NouText>
-                  )}
-                  {d.phase === 'done' && (
-                    <View className="gap-2">
-                      <View className="mt-1 flex-row items-center gap-2">
-                        <View className="flex-1 shrink flex-row items-center gap-2 mr-auto">
-                          <MaterialIcons name="check-circle" size={18} color={statusColor('success', isDark)} />
-                          <NouText className="flex-1 text-xs text-zinc-500 dark:text-zinc-400" numberOfLines={2}>
-                            {isAndroid ? 'Saved to the Downloads folder' : t('modals.downloadComplete')}
-                          </NouText>
-                        </View>
-                        {!!d.savedPath && (
-                          <Pressable
-                            onPress={() => openSavedFile(d.savedPath)}
-                            className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
-                          >
-                            <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                              {isIos ? t('modals.exportDownload') : t('buttons.open')}
-                            </NouText>
-                          </Pressable>
-                        )}
-                        {nIf(!!d.savedPath && !isAndroid && !isIos,
-                          <Pressable
-                            onPress={() => mainClient.openFolder(d.savedPath)}
-                            className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
-                          >
-                            <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                              {t('buttons.show')}
-                            </NouText>
-                          </Pressable>,
-                        )}
-                        <Pressable
-                          onPress={() => {
-                            clearDownloadEntry(dUrl)
-                          }}
-                          className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
-                        >
-                          <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                            {t('buttons.clear')}
-                          </NouText>
-                        </Pressable>
-                      </View>
-                    </View>
-                  )}
-                  {d.phase === 'error' && (
-                    <View className="gap-2">
-                      <NouText className="text-sm text-red-700 dark:text-red-300 font-medium">
-                        {d.errorMsg || t('modals.downloadFailed')}
-                      </NouText>
-                      <View className="flex-row justify-end mt-1">
-                        <Pressable
-                          onPress={() => {
-                            clearDownloadEntry(dUrl)
-                          }}
-                          className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
-                        >
-                          <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                            {t('buttons.clear')}
-                          </NouText>
-                        </Pressable>
-                      </View>
-                    </View>
-                  )}
-                </View>
-              )
-            })}
+            {activeDownloadUrls.map((dUrl) => (
+              <DownloadRow key={dUrl} url={dUrl} />
+            ))}
           </View>
         )}
         {phase === 'loading' && <ActivityIndicator color={isDark ? 'white' : tw('zinc-700')} />}

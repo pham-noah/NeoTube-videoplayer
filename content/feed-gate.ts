@@ -9,6 +9,12 @@ import { emit } from './utils'
  * leaves the home feed empty -- also indistinguishable, from the outside, from a
  * page that failed to load. Both look like "the app is broken", so the shell gets
  * a plain description of which one it is looking at.
+ *
+ * The third state is the one that used to be guessed at. A signed-out shell gets
+ * an empty home page carrying YouTube's own "your watch history is off" card, so
+ * a viewer with a full history sat in front of a note telling them to turn
+ * history on. Whether the page holds an account is decided here, from the page's
+ * own parts, and handed over with the emptiness.
  */
 
 const CONSENT_SELECTORS = [
@@ -25,6 +31,21 @@ const FEED_ITEM_SELECTORS = [
   'ytd-video-renderer',
   'ytm-rich-item-renderer',
 ]
+
+/* Proof that the page holds an account: the topbar menu is replaced by the
+ * viewer's avatar. Nothing else is taken as proof, so an unknown page reports
+ * unknown instead of guessing. */
+const SIGNED_IN_SELECTORS = ['#avatar-btn', 'ytm-mobile-topbar-renderer #avatar-btn', '.yt-spec-avatar-shape']
+
+/* Proof that it does not: the same topbar offers a way in. */
+const SIGNED_OUT_SELECTORS = [
+  'ytm-mobile-topbar-renderer a[href*="accounts.google.com"]',
+  'a[href*="accounts.google.com/ServiceLogin"]',
+  'a[href*="accounts.google.com/signin"]',
+]
+
+/* YouTube's own card above an empty home feed, saying history is off. */
+const HISTORY_NUDGE_SELECTORS = ['ytm-feed-nudge-renderer', 'ytd-feed-nudge-renderer']
 
 const ACCEPT_LABELS = /^(accept all|allow all|agree|i agree|accept the use of cookies and data|すべて同意|전체 동의)$/i
 const REJECT_LABELS = /^(reject all|decline all|no thanks|only necessary|necessary only|すべて拒否)$/i
@@ -45,6 +66,18 @@ const FEED_PREFIXES = ['/feed', '/results', '/@', '/channel', '/user', '/playlis
 const isFeedPage = () => location.pathname === '/' || FEED_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))
 
 const feedHasItems = () => FEED_ITEM_SELECTORS.some((selector) => document.querySelector(selector))
+
+const signedInState = (): boolean | null => {
+  if (SIGNED_IN_SELECTORS.some((selector) => document.querySelector(selector))) {
+    return true
+  }
+  if (SIGNED_OUT_SELECTORS.some((selector) => document.querySelector(selector))) {
+    return false
+  }
+  return null
+}
+
+const hasHistoryNudge = () => HISTORY_NUDGE_SELECTORS.some((selector) => document.querySelector(selector))
 
 /* YouTube ships the same two buttons under a dozen labels across locales; the
  * aria-label is the only stable handle, and on mobile it is the only text node
@@ -95,8 +128,14 @@ export function installFeedGate() {
     // YouTube paints the grid a beat after the page says it loaded, and an empty
     // feed that fills in a second later would flash a warning.
     const waiting = !consent && onFeed && !items && Date.now() - settledAt < 5000
-    const state = { consent, empty: onFeed && !consent && !items && !waiting }
-    const key = `${state.consent}:${state.empty}`
+    const empty = onFeed && !consent && !items && !waiting
+    const state = {
+      consent,
+      empty,
+      signedIn: empty ? signedInState() : null,
+      historyNudge: empty && hasHistoryNudge(),
+    }
+    const key = `${state.consent}:${state.empty}:${state.signedIn}:${state.historyNudge}`
     if (key !== last || Date.now() - lastEmitAt > 4000) {
       last = key
       lastEmitAt = Date.now()

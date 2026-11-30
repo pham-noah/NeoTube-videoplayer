@@ -410,7 +410,7 @@ export const SettingsPreferencesContent = () => {
                 )}
                 {nIf(
                   supportsProxy,
-                  <NouText className="px-4 pb-4 text-sm text-zinc-500">
+                  <NouText className="px-4 pb-4 text-sm text-zinc-500 dark:text-zinc-400">
                     {t(isIos ? 'settings.proxy.credentialsHintIos' : 'settings.proxy.credentialsHint')}
                   </NouText>,
                 )}

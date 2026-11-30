@@ -152,7 +152,7 @@ export const CookieModal = () => {
     <BaseCenterModal onClose={onClose}>
       <View className="p-5">
         <NouText className="text-lg font-semibold mb-4">{t('settings.injectCookieTitle')}</NouText>
-        <NouText className="mb-4 text-gray-400 text-sm leading-5">{t('settings.injectCookieHint')}</NouText>
+        <NouText className="mb-4 text-gray-400 dark:text-zinc-400 text-sm leading-5">{t('settings.injectCookieHint')}</NouText>
         <NouLink href={SIGN_IN_FAQ_URL} className="mb-4 text-sm text-blue-600 dark:text-blue-400 underline">
           {t('settings.cookieFaq')}
         </NouLink>

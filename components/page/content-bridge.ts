@@ -28,6 +28,12 @@ export const settingsSyncScript = (value: string) =>
 export const splitRolePrelude = (enabled: boolean, role: 'browse' | 'player', mini = false) =>
   enabled ? `window.NouTubeRole = ${JSON.stringify(role)};window.NouTubeNativeMini = ${mini};` : ''
 
+/* Hands the page NeoTube's watch state, for the marks drawn on YouTube's own
+ * feed (content/feed-marks.ts). Written as JSON rather than code so a video id
+ * can never become a statement. */
+export const watchMarksScript = (marks: Record<string, { current: number; duration: number }>) =>
+  `window.__neotubeApplyWatchMarks && window.__neotubeApplyWatchMarks(${JSON.stringify(marks)})`
+
 export const getContentSettingsSnapshot = () => {
   const {
     sponsorBlock,

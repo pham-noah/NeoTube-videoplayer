@@ -32,21 +32,21 @@ describe('resumeLastPlayingTab', () => {
     setTabs(['https://www.youtube.com/', `${VIDEO_URL}&list=PL1`], 1)
     resumeLastPlayingTab()
     expect(tabs$.tabs[0].url.get()).toBe('https://www.youtube.com/')
-    expect(tabs$.tabs[1].url.get()).toBe(`${VIDEO_URL}&list=PL1&t=120s`)
-    expect(tabs$.tabs[1].pageUrl.get()).toBe(`${VIDEO_URL}&list=PL1&t=120s`)
+    expect(tabs$.tabs[1].url.get()).toBe(`${VIDEO_URL}&list=PL1&t=115s`)
+    expect(tabs$.tabs[1].pageUrl.get()).toBe(`${VIDEO_URL}&list=PL1&t=115s`)
   })
 
   it('leaves duplicate tabs of the same video alone', () => {
     setTabs([VIDEO_URL, VIDEO_URL], 1)
     resumeLastPlayingTab()
     expect(tabs$.tabs[0].url.get()).toBe(VIDEO_URL)
-    expect(tabs$.tabs[1].url.get()).toBe(`${VIDEO_URL}&t=120s`)
+    expect(tabs$.tabs[1].url.get()).toBe(`${VIDEO_URL}&t=115s`)
   })
 
   it('falls back to the first tab holding the video', () => {
     setTabs([VIDEO_URL, 'https://www.youtube.com/feed/subscriptions'], 1)
     resumeLastPlayingTab()
-    expect(tabs$.tabs[0].url.get()).toBe(`${VIDEO_URL}&t=120s`)
+    expect(tabs$.tabs[0].url.get()).toBe(`${VIDEO_URL}&t=115s`)
     expect(tabs$.tabs[1].url.get()).toBe('https://www.youtube.com/feed/subscriptions')
   })
 
@@ -54,7 +54,8 @@ describe('resumeLastPlayingTab', () => {
     setTabs(['https://www.youtube.com/', 'https://music.youtube.com/'], 1)
     resumeLastPlayingTab()
     expect(tabs$.tabs[0].url.get()).toBe('https://www.youtube.com/')
-    expect(tabs$.tabs[1].url.get()).toBe(`${VIDEO_URL}&t=120s`)
+    // Five seconds before the stop, the same as every other resume link.
+    expect(tabs$.tabs[1].url.get()).toBe(`${VIDEO_URL}&t=115s`)
   })
 
   it('does nothing without a resumable video', () => {

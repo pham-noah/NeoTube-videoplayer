@@ -41,3 +41,49 @@ export function groupHistoryByDay(items: History[], now = new Date()): HistorySe
   // Empty headers for days with nothing in them are noise.
   return sections.filter((section) => section.data.length > 0)
 }
+
+export const HISTORY_FILTER_ALL = 'all'
+/* Not a day group: everything that was not finished, whenever it was watched. */
+export const HISTORY_FILTER_WATCHING = 'watching'
+export type HistoryFilter =
+  | typeof HISTORY_FILTER_ALL
+  | typeof HISTORY_FILTER_WATCHING
+  | 'today'
+  | 'yesterday'
+  | 'thisWeek'
+  | 'older'
+
+/*
+ * The tabs above the list: one per group, in the order the list shows them.
+ *
+ * Reaching "Earlier" used to mean scrolling past every entry of today, yesterday
+ * and this week. The groups are already known, so they are worth one tap each.
+ */
+export function filterHistorySections(sections: HistorySection[], filter: HistoryFilter): HistorySection[] {
+  if (filter === HISTORY_FILTER_ALL || filter === HISTORY_FILTER_WATCHING) {
+    return sections
+  }
+  return sections.filter((section) => section.key === filter)
+}
+
+/** Half-watched videos, in one group, so a Tuesday video is not buried under Thursday. */
+export function watchingSection(items: History[]): HistorySection {
+  return { key: HISTORY_FILTER_WATCHING, titleKey: 'history.watching', data: items }
+}
+
+/* A chosen group disappears the moment its last entry does (or the day rolls
+ * over). The list then falls back to everything instead of going blank under a
+ * tab that no longer exists. */
+export function resolveHistoryFilter(
+  sections: HistorySection[],
+  filter: HistoryFilter,
+  watchingCount = 0,
+): HistoryFilter {
+  if (filter === HISTORY_FILTER_ALL) {
+    return HISTORY_FILTER_ALL
+  }
+  if (filter === HISTORY_FILTER_WATCHING) {
+    return watchingCount > 0 ? HISTORY_FILTER_WATCHING : HISTORY_FILTER_ALL
+  }
+  return sections.some((section) => section.key === filter) ? filter : HISTORY_FILTER_ALL
+}

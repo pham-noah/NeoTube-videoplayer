@@ -316,7 +316,7 @@ export const SettingsUserStylesContent = () => {
                   )}
                 >
                   <View className="flex-1 pr-4">
-                    <NouText className={clsx('font-medium', !style.enabled && 'text-zinc-500')} numberOfLines={1}>
+                    <NouText className={clsx('font-medium', !style.enabled && 'text-zinc-500 dark:text-zinc-400')} numberOfLines={1}>
                       {style.name}
                     </NouText>
                   </View>
@@ -372,7 +372,7 @@ export const SettingsUserStylesContent = () => {
                   )}
                 >
                   <View className="flex-1 pr-4">
-                    <NouText className={clsx('font-medium', !script.enabled && 'text-zinc-500')} numberOfLines={1}>
+                    <NouText className={clsx('font-medium', !script.enabled && 'text-zinc-500 dark:text-zinc-400')} numberOfLines={1}>
                       {script.name}
                     </NouText>
                     {nIf(

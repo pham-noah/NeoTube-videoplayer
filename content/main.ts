@@ -23,6 +23,9 @@ import { guardMediaSessionHandlers, installBackgroundGuard } from './background-
 import { installSplitView, navigateWatch, setMuted, setNativeMini } from './split-view'
 import { installPlayerGestures } from './player-gestures'
 import { installFeedGate } from './feed-gate'
+import { installVideoContextMenu } from './video-context'
+import { installFeedMarks } from './feed-marks'
+import { installGestureHints } from './gesture-hints'
 
 try {
   if ((window as any).NouTubePreferH264) {
@@ -103,6 +106,9 @@ async function initObserver() {
   }
 
   installFeedGate()
+  installVideoContextMenu()
+  installFeedMarks()
+  installGestureHints()
 
   pinchToZoom()
 }

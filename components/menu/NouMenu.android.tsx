@@ -135,7 +135,7 @@ export const NouMenu: React.FC<{ trigger?: ReactNode; items: Item[]; triggerColo
                         {item.label}
                       </NouText>
                       {item.description ? (
-                        <NouText className="text-xs text-zinc-500" numberOfLines={1}>
+                        <NouText className="text-xs text-zinc-500 dark:text-zinc-400" numberOfLines={1}>
                           {item.description}
                         </NouText>
                       ) : null}

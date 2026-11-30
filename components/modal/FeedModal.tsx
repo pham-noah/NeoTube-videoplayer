@@ -1,6 +1,6 @@
 import { ActivityIndicator, BackHandler, FlatList, Pressable, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native'
 import { NouText } from '../NouText'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { clsx, isWeb, nIf } from '@/lib/utils'
 import { useValue } from '@legendapp/state/react'
 import { FeedItem } from '../feed/FeedItem'
@@ -23,6 +23,7 @@ import {
   parseFeedFilterKey,
   type FeedManageOrder,
   type FeedManageSort,
+  type FeedManagementItem,
 } from '@/lib/feed-management'
 import { FeedManageItem } from '../feed/FeedManageItem'
 import MaterialIcons, { type MaterialIconsIconName } from '@react-native-vector-icons/material-icons'
@@ -90,6 +91,21 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
   const mode = modeIndex === 0 ? 'updates' : 'manage'
   const sort: FeedManageSort = sortIndex === 0 ? 'lastVideo' : 'frequency'
 
+  // Rows are memoised on their props, so these have to keep one identity across
+  // renders or the memo compares two fresh closures and gives up.
+  const handlePressChannel = useCallback((channel: { id: string }) => {
+    setFilterKey(makeChannelFeedFilterKey(channel.id))
+  }, [])
+
+  const handleOpenFeed = useCallback((item: FeedManagementItem) => {
+    ui$.bookmarkModalBookmark.set(item.channel)
+    ui$.bookmarkModalMode.set('feed')
+  }, [])
+
+  // Read on close, not on open, so the badge and the list say the same thing
+  // while the sheet is up and the count clears once it has been looked at.
+  useEffect(() => () => feeds$.markSeen(), [])
+
   useEffect(() => {
     if (isWeb) {
       return
@@ -116,103 +132,150 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
     return () => subscription.remove()
   }, [activeMenu, bookmarkModalBookmark, mode, onClose])
 
-  const savedChannelBookmarks = bookmarks.filter((bookmark) => {
-    const pageType = getPageType(bookmark.url)
-    return !bookmark.json.deleted && pageType?.home === 'yt' && pageType.type === 'channel'
-  })
+  const seenAt = useValue(feeds$.seenAt)
 
-  const folderFilterOptions: FeedFilterOption[] = [
-    { key: ALL_FEED_FILTER_KEY, name: t('feeds.allFolders'), icon: 'view-list' },
-    { key: makeFolderFeedFilterKey(''), name: t('modals.noFolder'), icon: 'folder-open' },
-    ...sortBy(
-      folders.filter((x) => !x.json.deleted && x.json.tab === 'channel'),
-      ['name'],
-    ).map((folder) => ({ key: makeFolderFeedFilterKey(folder.id), name: folder.name, icon: 'folder-open' as const })),
-  ]
-  const channelFilterOptions: FeedFilterOption[] = [
-    ...sortBy(savedChannelBookmarks, ['title']).map((channel) => ({
-      key: makeChannelFeedFilterKey(channel.id),
-      name: channel.title,
-      icon: 'rss-feed' as const,
-      thumbnail: channel.json.thumbnail,
-    })),
-  ]
-  const filterOptions = mode === 'manage' ? folderFilterOptions : folderFilterOptions.concat(channelFilterOptions)
-  const parsedFilter = parseFeedFilterKey(filterKey)
+  // The sheet is a derived view of the library: every saved channel, every feed
+  // item, the folder tree. Building it inline meant a fresh pass over all of them
+  // on every render -- including a url parse per item -- so typing in the filter
+  // box paid the whole cost per keystroke. It is built when an input moves.
+  const {
+    savedChannelBookmarks,
+    filterOptions,
+    parsedFilter,
+    channelMap,
+    effectiveFilterKey,
+    managementItems,
+    visibleManagementItems,
+    unreadShown,
+    visibleFeedItems,
+    currentFilterIcon,
+    currentFilterLabel,
+    currentFilterThumbnail,
+    currentOrderLabel,
+    currentChannelBookmark,
+  } = useMemo(() => {
+    const savedChannelBookmarks = bookmarks.filter((bookmark) => {
+      const pageType = getPageType(bookmark.url)
+      return !bookmark.json.deleted && pageType?.home === 'yt' && pageType.type === 'channel'
+    })
 
-  const subscribedChannelIds = new Set(feedState.map((feed) => feed.id))
+    const folderFilterOptions: FeedFilterOption[] = [
+      { key: ALL_FEED_FILTER_KEY, name: t('feeds.allFolders'), icon: 'view-list' },
+      { key: makeFolderFeedFilterKey(''), name: t('modals.noFolder'), icon: 'folder-open' },
+      ...sortBy(
+        folders.filter((x) => !x.json.deleted && x.json.tab === 'channel'),
+        ['name'],
+      ).map((folder) => ({ key: makeFolderFeedFilterKey(folder.id), name: folder.name, icon: 'folder-open' as const })),
+    ]
+    const channelFilterOptions: FeedFilterOption[] = [
+      ...sortBy(savedChannelBookmarks, ['title']).map((channel) => ({
+        key: makeChannelFeedFilterKey(channel.id),
+        name: channel.title,
+        icon: 'rss-feed' as const,
+        thumbnail: channel.json.thumbnail,
+      })),
+    ]
+    const filterOptions = mode === 'manage' ? folderFilterOptions : folderFilterOptions.concat(channelFilterOptions)
+    // A channel can lose its bookmark while it is the active filter. Deriving the key
+    // means the list never paints a filter that no longer exists, and the filter is
+    // remembered if the channel comes back -- an effect that reset the state lost it.
+    const hasFilterOption = filterOptions.some((option) => option.key === filterKey)
+    const effectiveFilterKey = hasFilterOption ? filterKey : ALL_FEED_FILTER_KEY
+    const parsedFilter = parseFeedFilterKey(effectiveFilterKey)
 
-  const channelBookmarks = savedChannelBookmarks.filter((bookmark) => {
-    return !!bookmark.json.id && subscribedChannelIds.has(bookmark.json.id)
-  })
+    const subscribedChannelIds = new Set(feedState.map((feed) => feed.id))
 
-  const channelMap = new Map<string, (typeof channelBookmarks)[number]>()
-  for (const channel of channelBookmarks) {
-    if (channel.json.id) {
-      channelMap.set(channel.json.id, channel)
+    const channelBookmarks = savedChannelBookmarks.filter((bookmark) => {
+      return !!bookmark.json.id && subscribedChannelIds.has(bookmark.json.id)
+    })
+
+    const channelMap = new Map<string, (typeof channelBookmarks)[number]>()
+    for (const channel of channelBookmarks) {
+      if (channel.json.id) {
+        channelMap.set(channel.json.id, channel)
+      }
     }
-  }
-  const hasFilterOption = filterOptions.some((option) => option.key === filterKey)
+    const managementItems = buildFeedManagementItems({
+      channels: channelBookmarks,
+      // Last video and upload frequency are about videos only.
+      feedBookmarks: feedItems.filter((bookmark) => !isPostUrl(bookmark.url)),
+      folders,
+      seenAt: seenAt ? new Date(seenAt) : null,
+      // ...but "new since you last looked" has to count the same posts the badge
+      // in the header counts, or the sum of these rows will not add up.
+      unreadBookmarks: feedItems,
+    })
 
-  useEffect(() => {
-    if (!hasFilterOption) {
-      setFilterKey(ALL_FEED_FILTER_KEY)
+    const visibleManagementItems = filterFeedManagementItems({
+      items: managementItems,
+      search: '',
+      filterKey: effectiveFilterKey,
+      sort,
+      order,
+    })
+
+    // Counted over what this list is about to draw, so the bar cannot claim more
+    // than the screen can show.
+    const unreadShown = seenAt
+      ? feedItems.filter((bookmark) => bookmark.created_at.valueOf() > seenAt).length
+      : 0
+
+    const visibleFeedItems = feedItems.filter((bookmark) => {
+      const channel = bookmark.json.id ? channelMap.get(bookmark.json.id) : undefined
+      if (!channel) {
+        return false
+      }
+
+      if (hideShorts && getPageType(bookmark.url)?.type === 'shorts') {
+        return false
+      }
+
+      if (!showPosts && isPostUrl(bookmark.url)) {
+        return false
+      }
+
+      if (parsedFilter.kind === 'all') {
+        return true
+      }
+
+      if (parsedFilter.kind === 'folder') {
+        return (channel.json.folder || '') === parsedFilter.id
+      }
+
+      return channel.id === parsedFilter.id
+    })
+
+    const currentFilter = filterOptions.find((option) => option.key === effectiveFilterKey)
+    return {
+      savedChannelBookmarks,
+      folderFilterOptions,
+      channelFilterOptions,
+      filterOptions,
+      parsedFilter,
+      channelBookmarks,
+      channelMap,
+      hasFilterOption,
+      effectiveFilterKey,
+      managementItems,
+      visibleManagementItems,
+      unreadShown,
+      visibleFeedItems,
+      currentFilter,
+      currentFilterIcon: currentFilter?.icon || 'view-list',
+      currentFilterLabel: currentFilter?.name || t('feeds.allFolders'),
+      currentFilterThumbnail: currentFilter?.thumbnail,
+      currentOrderLabel: sort === 'lastVideo' ? t('feeds.sortLastVideo') : t('feeds.sortFrequency'),
+      currentChannelBookmark:
+        parsedFilter.kind === 'channel' ? savedChannelBookmarks.find((bookmark) => bookmark.id === parsedFilter.id) : undefined,
     }
-  }, [filterKey, hasFilterOption])
+  }, [bookmarks, folders, feedState, feedItems, seenAt, filterKey, mode, sort, order, hideShorts, showPosts])
 
-  useEffect(() => {
-    if (activeMenu !== 'folder') {
-      setFilterMenuQuery('')
-    }
-  }, [activeMenu])
-
-  const managementItems = buildFeedManagementItems({
-    channels: channelBookmarks,
-    // Last video and upload frequency are about videos only.
-    feedBookmarks: feedItems.filter((bookmark) => !isPostUrl(bookmark.url)),
-    folders,
-  })
-
-  const visibleManagementItems = filterFeedManagementItems({
-    items: managementItems,
-    search: '',
-    filterKey,
-    sort,
-    order,
-  })
-
-  const visibleFeedItems = feedItems.filter((bookmark) => {
-    const channel = bookmark.json.id ? channelMap.get(bookmark.json.id) : undefined
-    if (!channel) {
-      return false
-    }
-
-    if (hideShorts && getPageType(bookmark.url)?.type === 'shorts') {
-      return false
-    }
-
-    if (!showPosts && isPostUrl(bookmark.url)) {
-      return false
-    }
-
-    if (parsedFilter.kind === 'all') {
-      return true
-    }
-
-    if (parsedFilter.kind === 'folder') {
-      return (channel.json.folder || '') === parsedFilter.id
-    }
-
-    return channel.id === parsedFilter.id
-  })
-
-  const currentFilter = filterOptions.find((option) => option.key === filterKey)
-  const currentFilterLabel = currentFilter?.name || t('feeds.allFolders')
-  const currentFilterIcon = currentFilter?.icon || 'view-list'
-  const currentFilterThumbnail = currentFilter?.thumbnail
-  const currentOrderLabel = sort === 'lastVideo' ? t('feeds.sortLastVideo') : t('feeds.sortFrequency')
-  const currentChannelBookmark =
-    parsedFilter.kind === 'channel' ? savedChannelBookmarks.find((bookmark) => bookmark.id === parsedFilter.id) : undefined
+  // Opening a menu starts its search box empty. Resetting from an effect did the same
+  // thing a render later, and only ever for the folder menu.
+  const toggleMenu = useCallback((menu: 'folder' | 'sort') => {
+    setFilterMenuQuery('')
+    setActiveMenu((value) => (value === menu ? undefined : menu))
+  }, [])
 
   const handleRefreshCurrentChannel = async () => {
     if (!currentChannelBookmark || isRefreshingCurrentChannel) {
@@ -306,7 +369,7 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
           label: option.name,
           icon: option.icon,
           thumbnail: option.thumbnail,
-          selected: option.key === filterKey,
+          selected: option.key === effectiveFilterKey,
           onPress: () => {
             setFilterKey(option.key)
             setActiveMenu(undefined)
@@ -383,7 +446,7 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
           )}
           <NouText className="flex-1 text-lg font-semibold">{t('modals.feeds')}</NouText>
           <Pressable
-            onPress={() => setActiveMenu((value) => (value === 'folder' ? undefined : 'folder'))}
+            onPress={() => toggleMenu('folder')}
             className="max-w-[150px] flex-row items-center gap-2 rounded-full bg-zinc-200 dark:bg-zinc-900 px-3 py-2"
           >
             {renderFilterAvatar({ icon: currentFilterIcon, thumbnail: currentFilterThumbnail })}
@@ -394,7 +457,7 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
           </Pressable>
           {mode === 'manage' ? (
             <Pressable
-              onPress={() => setActiveMenu((value) => (value === 'sort' ? undefined : 'sort'))}
+              onPress={() => toggleMenu('sort')}
               className="max-w-[110px] flex-row items-center gap-2 rounded-full bg-zinc-200 dark:bg-zinc-900 px-3 py-2"
             >
               <MaterialIcons name="swap-vert" color={iconColor} size={16} />
@@ -418,13 +481,28 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
         <FlatList
           className="flex-1 pt-3"
           contentContainerStyle={{ width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }}
+          ListHeaderComponent={
+            /* The badge says there is something new; the sheet never said which
+               videos it meant or let you declare them read. */
+            unreadShown > 0 ? (
+              <View className="mx-3 mb-2 flex-row items-center justify-between rounded-2xl bg-zinc-200 px-3 py-2 dark:bg-zinc-900">
+                <View className="flex-row items-center gap-2">
+                  <MaterialIcons name="fiber-new" color={iconColor} size={16} />
+                  <NouText className="text-sm">{t('feeds.newSince', { count: unreadShown })}</NouText>
+                </View>
+                <Pressable onPress={() => feeds$.markSeen()} className="rounded-full bg-accent-600 px-3 py-1">
+                  <NouText className="text-xs font-semibold text-white">{t('feeds.markAllRead')}</NouText>
+                </Pressable>
+              </View>
+            ) : undefined
+          }
           data={visibleFeedItems}
           keyExtractor={(item, index) => item.url + index}
           renderItem={({ item }) => (
             <FeedItem
               bookmark={item}
               channel={item.json.id ? channelMap.get(item.json.id) : undefined}
-              onPressChannel={(channel) => setFilterKey(makeChannelFeedFilterKey(channel.id))}
+              onPressChannel={handlePressChannel}
             />
           )}
           initialNumToRender={10}
@@ -484,15 +562,16 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
           contentContainerStyle={{ width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }}
           data={visibleManagementItems}
           keyExtractor={(item) => item.channel.id}
+          initialNumToRender={12}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews={true}
           renderItem={({ item, index }) => (
             <FeedManageItem
               item={item}
               isFirst={index === 0}
               isLast={index === visibleManagementItems.length - 1}
-              onPress={() => {
-                ui$.bookmarkModalBookmark.set(item.channel)
-                ui$.bookmarkModalMode.set('feed')
-              }}
+              onPress={handleOpenFeed}
             />
           )}
           ListEmptyComponent={

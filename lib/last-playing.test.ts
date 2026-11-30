@@ -25,14 +25,14 @@ describe('getLastPlaying', () => {
     expect(getLastPlaying()).toBeUndefined()
   })
 
-  it('bakes the position into the url', () => {
+  it('bakes the position into the url, a few seconds back', () => {
     setLastPlaying({ current: 123.7, duration: 600 })
-    expect(getLastPlaying()?.url).toBe('https://www.youtube.com/watch?v=abc123&t=123s')
+    expect(getLastPlaying()?.url).toBe('https://www.youtube.com/watch?v=abc123&t=118s')
   })
 
   it('replaces the stale position saved by the player', () => {
     setLastPlaying({ current: 200, duration: 600, url: 'https://www.youtube.com/watch?v=abc123&t=10s' })
-    expect(getLastPlaying()?.url).toBe('https://www.youtube.com/watch?v=abc123&t=200s')
+    expect(getLastPlaying()?.url).toBe('https://www.youtube.com/watch?v=abc123&t=195s')
   })
 
   it('skips a video barely started', () => {

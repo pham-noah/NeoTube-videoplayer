@@ -43,8 +43,11 @@ const useGlass = () => {
   const accent = accentColors[useValue(settings$.accent)]
   // The user's own "reduce effects" joins the OS reduce-transparency setting:
   // both mean the same thing here -- skip the blur, use the opaque tinted fill.
-  const reduce = useReduceTransparency() || useValue(settings$.reduceEffects)
-  return { tokens: getGlassTokens(scheme, accent), reduce }
+  const reduce = useReduceTransparency()
+  // Read unconditionally: behind a `||` the call below disappears the moment the
+  // OS setting turns on, and hook order has to match between renders.
+  const reduceEffects = useValue(settings$.reduceEffects)
+  return { tokens: getGlassTokens(scheme, accent), reduce: reduce || reduceEffects }
 }
 
 export const GlassBackdrop: React.FC<{

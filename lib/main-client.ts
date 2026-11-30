@@ -21,8 +21,28 @@ type Asyncify<T> = {
 
 export type MainClient = Asyncify<MainInterface>
 
+/*
+ * The desktop shell puts `window.electron` on the page; the browser build and the
+ * phone do not, so a call without it threw on `window.electron.ipcRenderer` and took
+ * the first screen down with it. What the shell is asked for -- window frame,
+ * taskbar, tray -- has no meaning without one, so the answer is "nothing" rather
+ * than an error nobody catches.
+ */
+function ipcRenderer(): { invoke: (channel: string, ...args: unknown[]) => Promise<unknown> } | undefined {
+  if (typeof window === 'undefined') {
+    return undefined
+  }
+  return (window as unknown as { electron?: { ipcRenderer?: { invoke: (channel: string, ...args: unknown[]) => Promise<unknown> } } }).electron?.ipcRenderer
+}
+
 export const mainClient = new Proxy({} as MainClient, {
   get(_target, name) {
-    return async (...args: any[]) => window.electron.ipcRenderer.invoke(MAIN_CHANNEL, name, ...args)
+    return async (...args: any[]) => {
+      const ipc = ipcRenderer()
+      if (!ipc) {
+        return undefined as any
+      }
+      return ipc.invoke(MAIN_CHANNEL, name, ...args)
+    }
   },
 })

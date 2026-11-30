@@ -1,6 +1,8 @@
 import type { Bookmark } from '@/states/bookmarks'
 import type { Folder } from '@/states/folders'
 
+import { feedTimestamp } from '@/lib/feed-time'
+
 export type FeedManageSort = 'lastVideo' | 'frequency'
 export type FeedManageOrder = 'desc' | 'asc'
 export const ALL_FEED_FILTER_KEY = 'all'
@@ -12,6 +14,10 @@ export interface FeedManagementItem {
   folder?: Folder
   lastVideoAt?: Date
   videosPerDay30d: number
+  /* How many of this channel's posts arrived since the feeds sheet was last
+   * opened. The header badge counts the same set, so a channel showing 2 here
+   * is accounted for in the number on the bell. */
+  unreadCount: number
 }
 
 interface BuildFeedManagementItemsParams {
@@ -19,6 +25,13 @@ interface BuildFeedManagementItemsParams {
   feedBookmarks: Bookmark[]
   folders: Folder[]
   now?: Date
+  /* When the feeds sheet was last looked at; null means never opened, which is
+   * not the same as "everything is new" -- it means there is no baseline yet. */
+  seenAt?: Date | null
+  /* Everything the channel posted, when the caller filters posts out of
+   * feedBookmarks for the frequency maths. Unread counts must cover the same
+   * set the header badge counts, or the two numbers disagree. */
+  unreadBookmarks?: Bookmark[]
 }
 
 interface FilterFeedManagementItemsParams {
@@ -67,6 +80,8 @@ export function buildFeedManagementItems({
   feedBookmarks,
   folders,
   now = new Date(),
+  seenAt = null,
+  unreadBookmarks,
 }: BuildFeedManagementItemsParams): FeedManagementItem[] {
   const channelFolders = new Map(
     folders.filter((x) => !x.json.deleted && x.json.tab === 'channel').map((folder) => [folder.id, folder] as const),
@@ -82,6 +97,18 @@ export function buildFeedManagementItems({
     feedBookmarksByChannelId.set(bookmark.json.id, items)
   }
 
+  const unreadByChannelId = new Map<string, number>()
+  if (seenAt) {
+    for (const bookmark of unreadBookmarks ?? feedBookmarks) {
+      if (bookmark.json.deleted || !bookmark.json.id) {
+        continue
+      }
+      if (feedTimestamp(bookmark.created_at) > seenAt.valueOf()) {
+        unreadByChannelId.set(bookmark.json.id, (unreadByChannelId.get(bookmark.json.id) ?? 0) + 1)
+      }
+    }
+  }
+
   const cutoff = now.valueOf() - THIRTY_DAYS_MS
 
   return channels.map((channel) => {
@@ -92,13 +119,14 @@ export function buildFeedManagementItems({
     let videosLast30d = 0
 
     for (const item of items) {
-      if (!lastVideoAt || item.created_at.valueOf() > lastVideoAt.valueOf()) {
-        lastVideoAt = item.created_at
+      const createdAt = feedTimestamp(item.created_at)
+      if (!lastVideoAt || createdAt > lastVideoAt.valueOf()) {
+        lastVideoAt = new Date(createdAt)
       }
-      if (item.created_at.valueOf() >= cutoff) {
+      if (createdAt >= cutoff) {
         videosLast30d += 1
-        if (!oldestVideoAtInWindow || item.created_at.valueOf() < oldestVideoAtInWindow.valueOf()) {
-          oldestVideoAtInWindow = item.created_at
+        if (!oldestVideoAtInWindow || createdAt < oldestVideoAtInWindow.valueOf()) {
+          oldestVideoAtInWindow = new Date(createdAt)
         }
       }
     }
@@ -112,6 +140,7 @@ export function buildFeedManagementItems({
       folder: channel.json.folder ? channelFolders.get(channel.json.folder) : undefined,
       lastVideoAt,
       videosPerDay30d: daysCovered ? Number((videosLast30d / daysCovered).toFixed(1)) : 0,
+      unreadCount: channelId ? (unreadByChannelId.get(channelId) ?? 0) : 0,
     }
   })
 }

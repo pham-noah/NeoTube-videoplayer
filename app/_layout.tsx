@@ -17,6 +17,7 @@ import { getAccentPalette } from '@/lib/accent'
 import { applyAccentVars } from '@/lib/accent-vars'
 import { syncFeedNotificationTask } from '@/lib/feed-notifications'
 import { ErrorBoundary } from '@/components/error/ErrorBoundary'
+import { WebTheme } from '@/components/web/WebTheme'
 
 function RootLayoutContent() {
   const feedsEnabled = useValue(settings$.feedsEnabled)
@@ -94,7 +95,9 @@ export default function RootLayout() {
       {/* Outside RootLayoutContent: the theme, i18n and settings reads it owns
        * are all things that can throw, and the fallback must outlive them. */}
       <ErrorBoundary>
-        <RootLayoutContent />
+        <WebTheme>
+          <RootLayoutContent />
+        </WebTheme>
       </ErrorBoundary>
     </SafeAreaProvider>
   )
