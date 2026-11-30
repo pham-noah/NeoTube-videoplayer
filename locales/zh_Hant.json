@@ -225,7 +225,11 @@
     "yesterday": "昨天",
     "thisWeek": "本週",
     "older": "更早",
-    "removed": "已從歷史記錄中移除"
+    "removed": "已從歷史記錄中移除",
+    "resume": "繼續",
+    "markedFinished": "已標記為看完",
+    "markFinished": "標記為看完",
+    "finished": "看完"
   },
   "queue": {
     "removed": "已從佇列中移除",

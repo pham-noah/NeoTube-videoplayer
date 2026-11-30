@@ -17,6 +17,24 @@ describe('blocklist', () => {
     expect(normalizeBlocklistValue('https://www.youtube.com/channel/UC12345')).toBe('uc12345')
   })
 
+  it('drops the tab a pasted channel url was opened on', () => {
+    expect(normalizeBlocklistValue('https://www.youtube.com/@Channel1/videos')).toBe('channel1')
+    expect(normalizeBlocklistValue('https://m.youtube.com/@Channel1/shorts?si=abc')).toBe('channel1')
+    expect(normalizeBlocklistValue('https://www.youtube.com/channel/UC12345/streams')).toBe('uc12345')
+  })
+
+  it('leaves a keyword with a slash in it alone', () => {
+    expect(normalizeBlocklistValue('AC/DC')).toBe('ac/dc')
+    expect(blocklistTextMatches('AC/DC live at River Plate', [createBlocklistEntry('AC/DC')!])).toBe(true)
+  })
+
+  it('matches a channel entry saved from a tab url', () => {
+    const entry = createBlocklistEntry('https://www.youtube.com/@Channel1/videos')!
+    expect(blocklistChannelMatches('@Channel1', [entry])).toBe(true)
+    expect(blocklistChannelMatches('https://www.youtube.com/@Channel1', [entry])).toBe(true)
+    expect(blocklistChannelMatches('@Channel2', [entry])).toBe(false)
+  })
+
   it('filters invalid entries and removes duplicates', () => {
     const snapshot = normalizeBlocklist({
       channels: [

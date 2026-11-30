@@ -30,7 +30,8 @@ const IGNORED_TARGET_SELECTOR = [
   '#shorts-player',
 ].join(', ')
 
-const PLAYER_SELECTOR = '#player-container-id, #movie_player, ytm-player'
+const PLAYER_SELECTOR =
+  '#player-container-id, #movie_player, ytm-player, .html5-video-player, #player, .ytp-player-content'
 
 interface GestureState {
   startX: number
@@ -45,6 +46,50 @@ interface GestureState {
 
 function getFullscreenElement(doc: Document): Element | null {
   return doc.fullscreenElement || (doc as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement || null
+}
+
+/* The video element keeps its own fullscreen on iOS and on some Android
+ * system WebViews: `document.fullscreenElement` stays null there, so a swipe in
+ * fullscreen looked like a swipe on the page and the way out was never taken. */
+function getVideoElement(doc: Document): (HTMLVideoElement & {
+  webkitEnterFullscreen?: () => void
+  webkitExitFullscreen?: () => void
+  webkitDisplayingFullscreen?: boolean
+}) | null {
+  return (doc.querySelector('video.html5-main-video') || doc.querySelector('video')) as
+    | (HTMLVideoElement & {
+        webkitEnterFullscreen?: () => void
+        webkitExitFullscreen?: () => void
+        webkitDisplayingFullscreen?: boolean
+      })
+    | null
+}
+
+function isFullscreenNow(doc: Document): boolean {
+  if (getFullscreenElement(doc)) return true
+  const video = getVideoElement(doc)
+  return Boolean(video?.webkitDisplayingFullscreen)
+}
+
+function containsPoint(element: Element, x: number, y: number) {
+  const rect = element.getBoundingClientRect()
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+}
+
+/* The controls, the hint scrim and the gradient all sit beside the player
+ * rather than inside it, so `closest` finds no player while the finger is
+ * squarely on the video -- which is most of the screen. */
+function resolvePlayer(target: Element, x: number, y: number, doc: Document): Element | null {
+  const direct = target.closest(PLAYER_SELECTOR)
+  if (direct) {
+    return direct
+  }
+  for (const candidate of Array.from(doc.querySelectorAll(PLAYER_SELECTOR))) {
+    if (candidate.isConnected && containsPoint(candidate, x, y)) {
+      return candidate
+    }
+  }
+  return null
 }
 
 function isGesturesBlocked(doc: Document): boolean {
@@ -70,6 +115,16 @@ function enterFullscreen(doc: Document, win: Window, player: Element) {
     }, 500)
     return
   }
+  // The player's own button is the route YouTube expects, but it is hidden
+  // while the controls are and absent on some of its shells; the video element
+  // and the container are the two fallbacks that actually exist on a phone.
+  const video = getVideoElement(doc)
+  if (video?.webkitEnterFullscreen) {
+    try {
+      video.webkitEnterFullscreen()
+      return
+    } catch {}
+  }
   if (!host.requestFullscreen) {
     if (win.NouTubeFsIntent === intentAt) {
       win.NouTubeFsIntent = 0
@@ -94,6 +149,20 @@ function exitFullscreen(doc: Document) {
   }
   if (webkitDoc.webkitFullscreenElement) {
     Promise.resolve(webkitDoc.webkitExitFullscreen?.()).catch(() => {})
+    return
+  }
+  const video = getVideoElement(doc)
+  if (video?.webkitDisplayingFullscreen && video.webkitExitFullscreen) {
+    try {
+      video.webkitExitFullscreen()
+      return
+    } catch {}
+  }
+  // Nothing exposed a way out: the player's own toggle is the last route, and
+  // it is the same control the swipe up went through to get in.
+  const button = doc.querySelector<HTMLButtonElement>('.ytp-fullscreen-button, .fullscreen-icon')
+  if (button && !button.disabled) {
+    button.click()
   }
 }
 
@@ -122,7 +191,7 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       return
     }
 
-    const player = target.closest(PLAYER_SELECTOR)
+    const player = resolvePlayer(target, touch.clientX, touch.clientY, doc)
     if (!player) {
       gesture = null
       return
@@ -132,8 +201,11 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     const host = player.closest('#player-container-id') || player.closest('#movie_player') || player
     const innerPlayer = host.querySelector('#movie_player') ?? (host.id === 'movie_player' ? host : null)
     const fsEl = getFullscreenElement(doc)
-    if (fsEl) {
-      if (!fsEl.contains(target)) {
+    // Fullscreen, whichever way it was entered: the document element on
+    // Chrome, the video element's own presentation on iOS and some Android
+    // WebViews. Only the first of those has an element to test membership on.
+    if (isFullscreenNow(doc)) {
+      if (fsEl && !fsEl.contains(target)) {
         gesture = null
         return
       }
@@ -171,7 +243,10 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     (doc.location?.href ?? '') === state.watchHref &&
     state.player.isConnected &&
     (state.innerPlayer === null || state.innerPlayer.isConnected) &&
-    getFullscreenElement(doc) === state.fullscreenEl
+    // Compared as a state, not as an element: entering fullscreen replaces the
+    // element YouTube wraps the player in, and identity made the swipe down
+    // look like a different page a moment after entering.
+    isFullscreenNow(doc) === state.startedFullscreen
 
   const onTouchMove = (event: TouchEvent) => {
     if (!gesture || gesture.cancelled) return

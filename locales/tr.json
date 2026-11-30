@@ -566,7 +566,11 @@
     "thisWeek": "Bu hafta",
     "older": "Daha önce",
     "cleared": "Geçmiş temizlendi",
-    "removed": "Geçmişten kaldırıldı"
+    "removed": "Geçmişten kaldırıldı",
+    "resume": "Devam et",
+    "markedFinished": "İzlenmiş olarak işaretlendi",
+    "markFinished": "İzlenmiş olarak işaretle",
+    "finished": "İzlendi"
   },
   "a11y": {
     "dragToReorder": "Sıralamak için sürükleyin",

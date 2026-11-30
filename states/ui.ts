@@ -6,6 +6,7 @@ import { isAndroid, isWeb } from '@/lib/utils'
 import { settings$ } from './settings'
 import { mainClient } from '@/lib/main-client'
 import { tabs$ } from './tabs'
+import { homeOfUrl, takeWarm } from './browse-swap'
 
 // Number of BaseModal sheets currently open. Toasts have to know this: sheets
 // render in their own native window, so the app-level toast host is both
@@ -15,6 +16,12 @@ export const openModalCount$ = observable(0)
 interface Store {
   url: string
   pageUrl: string
+
+  // Set while a navigation the app asked for is still on its way (home switch,
+  // a link sent through updateUrl). The webview keeps painting the old page
+  // until the new document commits, which on a slow site reads as a dead tap,
+  // so the browse view dims and shows a spinner until the first onLoad.
+  switchingPage: boolean
 
   // Split watch view (Android, opt-in): /watch runs in a second webview that
   // sits on top of the browsing one, so leaving a video keeps the feed exactly
@@ -87,6 +94,7 @@ interface Store {
 export const ui$ = observable<Store>({
   url: '',
   pageUrl: '',
+  switchingPage: false,
 
   playerUrl: '',
   playerMode: 'hidden',
@@ -134,8 +142,44 @@ export const ui$ = observable<Store>({
   webview: undefined,
 })
 
+/*
+ * The home switcher. YouTube Music spends about four times as long as the video
+ * site building its own page (measured: 1.8 s vs 0.45 s to document complete),
+ * and every switch paid that again, because the loaded page was thrown away
+ * first. When the idle browsing slot already holds the destination -- see
+ * states/browse-swap.ts -- the switch is a flip between two live pages and
+ * there is nothing to wait for.
+ */
+export function switchHome(url: string) {
+  const home = homeOfUrl(url)
+  if (isWeb || !home) {
+    updateUrl(url)
+    return
+  }
+  ui$.webview.get()?.executeJavaScript?.('NouTube.pause()')
+  const next = unnormalizeUrl(url)
+  if (!takeWarm(home, next)) {
+    updateUrl(url)
+    return
+  }
+  ui$.switchingPage.set(false)
+  // The destination page loaded while it was in the idle slot, so its own
+  // onLoad was ignored: the address it is showing has to be set here.
+  ui$.url.set(next)
+  ui$.pageUrl.set(next)
+  settings$.home.set(home)
+}
+
 export function updateUrl(url: string, options: { newTab?: boolean } = {}) {
+  // The old page stays on screen until the new one commits -- a several-second
+  // wait when the destination is Youtube Music. Flag it here so the browse view
+  // can dim instead of looking like the tap was ignored; the first onLoad for
+  // the new document clears it.
+  ui$.switchingPage.set(true)
   if (isWeb) {
+    // The web build swaps tabs in place; there is no native document commit to
+    // wait for, and no overlay in that tree to clear it.
+    ui$.switchingPage.set(false)
     const webview = ui$.webview.get()
     webview?.executeJavaScript?.('NouTube.pause()')
     if (options.newTab) {

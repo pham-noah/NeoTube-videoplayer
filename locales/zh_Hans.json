@@ -524,7 +524,11 @@
     "thisWeek": "本周",
     "older": "更早",
     "cleared": "历史记录已清除",
-    "removed": "已从历史记录中移除"
+    "removed": "已从历史记录中移除",
+    "resume": "继续",
+    "markedFinished": "已标记为看完",
+    "markFinished": "标记为看完",
+    "finished": "看完"
   },
   "pageLoadError": {
     "title": "无法加载此页面",

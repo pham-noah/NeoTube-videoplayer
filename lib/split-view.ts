@@ -70,6 +70,19 @@ export function setBrowseWebview(webview: any) {
   syncForegroundWebview()
 }
 
+/*
+ * A slot flip rebinds the browsing webview. The audio rule has to follow it:
+ * `syncBrowseMute` talks to whichever slot is bound, so binding a new slot
+ * without re-running it left the page that just came forward unmuted -- with a
+ * video loaded in the player, switching homes started the music page playing
+ * over it. The rebind is the moment the rule applies to the new page, not the
+ * next recorded url.
+ */
+export function bindBrowseWebview(webview: any) {
+  setBrowseWebview(webview)
+  syncBrowseMute()
+}
+
 export function setPlayerWebview(webview: any) {
   playerWebview = webview
   playerLoadToken++
@@ -103,14 +116,6 @@ export function warmPlayerWebview() {
  * the queue advancing while the mini player is up is the case that needs it. */
 export function reapplyPlayerMode() {
   applyPlayerMode(ui$.playerMode.get())
-}
-
-export function getBrowseWebview() {
-  return browseWebview
-}
-
-export function getPlayerWebview() {
-  return playerWebview
 }
 
 /* The page lays itself out for the box it is given: in the mini player it

@@ -393,7 +393,11 @@
     "yesterday": "Gestern",
     "thisWeek": "Diese Woche",
     "older": "Früher",
-    "removed": "Aus dem Verlauf entfernt"
+    "removed": "Aus dem Verlauf entfernt",
+    "resume": "Fortsetzen",
+    "markedFinished": "Als gesehen markiert",
+    "markFinished": "Als gesehen markieren",
+    "finished": "Gesehen"
   },
   "queue": {
     "removed": "Aus der Warteschlange entfernt",

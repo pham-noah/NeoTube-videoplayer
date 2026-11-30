@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { history$, History } from './history'
+import { history$, snapshotEntry, type History } from './history'
 import { settings$ } from './settings'
 
 afterEach(() => settings$.keepHistory.set(true))
@@ -69,7 +69,7 @@ describe('addHistory', () => {
     expect(history$.bookmarks.get()).toEqual(before)
     settings$.keepHistory.set(true)
     add('b')
-    expect(history$.bookmarks.get().map(x => x.videoId)).toEqual(['b', 'a'])
+    expect(history$.bookmarks.get().map((x) => x.videoId)).toEqual(['b', 'a'])
   })
 })
 
@@ -102,6 +102,37 @@ describe('addHistory across homes', () => {
     ])
     expect(bookmarks[0].current).toBe(55)
     expect(bookmarks[2].current).toBe(10)
+  })
+
+  it('holds a played music row where it is until the replay has played', () => {
+    addMusic('a', { current: 120, duration: 300 })
+    addMusic('b', { current: 60, duration: 300 })
+    history$.bookmarks[1].updatedAt.set(1)
+    addMusic('a', { current: 0.4, duration: 300 })
+    // Not re-dated to the top of a list of what was played, and not walked
+    // back under the played mark the music list filters on: either one takes
+    // the row out of the list while the track is on.
+    const bookmarks = history$.bookmarks.get()
+    expect(bookmarks.map((x) => x.videoId)).toEqual(['b', 'a'])
+    expect(bookmarks[1].current).toBe(120)
+    expect(bookmarks[1].updatedAt).toBe(1)
+  })
+
+  it('lets the replay take the row over once it has played', () => {
+    addMusic('a', { current: 120, duration: 300 })
+    addMusic('b', { current: 60, duration: 300 })
+    addMusic('a', { current: 6, duration: 300 })
+    const bookmarks = history$.bookmarks.get()
+    expect(bookmarks.map((x) => x.videoId)).toEqual(['a', 'b'])
+    expect(bookmarks[0].current).toBe(6)
+  })
+
+  it('a video keeps recording from the first tick of a rewatch', () => {
+    add('a', { current: 300, duration: 600 })
+    add('b')
+    add('a', { current: 0, duration: 600 })
+    expect(history$.bookmarks[0].videoId.get()).toBe('a')
+    expect(history$.bookmarks[0].current.get()).toBe(0)
   })
 })
 
@@ -149,5 +180,76 @@ describe('restoreHistory', () => {
     const cleared = clear((x) => x.url.includes('music.'))
     history$.restoreHistory(cleared)
     expect(history$.bookmarks.get().length).toBe(2)
+  })
+})
+
+describe('undo', () => {
+  beforeEach(() => {
+    history$.bookmarks.set([])
+  })
+
+  it('gives back the row the store holds, not the live one', () => {
+    add('a')
+    // What the list hands a row component: an observable, fields and all.
+    const live = history$.bookmarks[0]
+    const plain = snapshotEntry(live)
+    expect(typeof plain?.id).toBe('string')
+    expect(plain).toEqual(history$.bookmarks.get()[0])
+  })
+
+  it('a removed row comes back with its position', () => {
+    add('a', { current: 120 })
+    const live = history$.bookmarks[0] as unknown as History
+    const removed = snapshotEntry(live)
+    history$.removeHistory(live)
+    expect(history$.bookmarks.get().length).toBe(0)
+    history$.restoreHistory([removed!])
+    expect(history$.bookmarks.get().map((x) => [x.videoId, x.current])).toEqual([['a', 120]])
+  })
+
+  it('undoing "mark finished" puts a number back', () => {
+    add('a', { current: 120, duration: 600 })
+    const live = history$.bookmarks[0] as unknown as History
+    const wasAt = Number(live.current) || 0
+    history$.markFinished(live)
+    expect(history$.bookmarks[0].current.get()).toBe(600)
+    history$.setProgress(live, wasAt)
+    expect(history$.bookmarks.get()[0].current).toBe(120)
+  })
+})
+
+describe('addHistory on YouTube Music', () => {
+  beforeEach(() => {
+    history$.bookmarks.set([])
+  })
+
+  it('does not record a track the radio moved past', () => {
+    addMusic('m1', { current: 0 })
+    addMusic('m1', { current: 0 })
+    expect(history$.bookmarks.get().length).toBe(0)
+  })
+
+  it('records the track once it has played', () => {
+    addMusic('m1', { current: 12 })
+    expect(history$.bookmarks.get().map((x) => x.videoId)).toEqual(['m1'])
+  })
+
+  it('records a track shorter than the mark past half of it', () => {
+    addMusic('short', { current: 2, duration: 6 })
+    expect(history$.bookmarks.get().length).toBe(0)
+    addMusic('short', { current: 3, duration: 6 })
+    expect(history$.bookmarks.get().map((x) => x.videoId)).toEqual(['short'])
+  })
+
+  it('keeps the position moving on an entry that exists', () => {
+    addMusic('m1', { current: 12 })
+    addMusic('m1', { current: 240 })
+    expect(history$.bookmarks.get().length).toBe(1)
+    expect(history$.bookmarks[0].current.get()).toBe(240)
+  })
+
+  it('still records a video site entry the moment it is opened', () => {
+    add('v1', { current: 0 })
+    expect(history$.bookmarks.get().map((x) => x.videoId)).toEqual(['v1'])
   })
 })

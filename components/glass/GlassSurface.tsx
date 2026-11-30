@@ -85,7 +85,7 @@ export const GlassBackdrop: React.FC<{
 export const GlassSurface: React.FC<{
   // Optional on purpose: the call sites that use GlassSurface purely as a
   // full-bleed backdrop pass no children (BaseFullScreenModal, FeedModal,
-  // SettingsModal, FeedEditorSheet, PageLoadError). GlassCard below still
+  // SettingsModal, PageLoadError). GlassCard below still
   // requires them.
   children?: ReactNode
   className?: string

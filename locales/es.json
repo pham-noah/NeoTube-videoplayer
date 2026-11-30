@@ -563,7 +563,11 @@
     "thisWeek": "Esta semana",
     "older": "Anteriores",
     "cleared": "Historial borrado",
-    "removed": "Quitado del historial"
+    "removed": "Quitado del historial",
+    "resume": "Continuar",
+    "markedFinished": "Marcado como visto",
+    "markFinished": "Marcar como visto",
+    "finished": "Visto"
   },
   "a11y": {
     "dragToReorder": "Arrastra para reordenar",

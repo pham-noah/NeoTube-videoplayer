@@ -1,4 +1,4 @@
-import { View, ScrollView, Pressable, SectionList, useColorScheme } from 'react-native'
+import { View, Pressable, SectionList, useColorScheme } from 'react-native'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { NouText } from '../NouText'
 import { useMemo, useState } from 'react'
@@ -9,7 +9,7 @@ import { ContinueCard } from '../history/ContinueCard'
 import { history$ } from '@/states/history'
 import { ui$ } from '@/states/ui'
 import { BaseModal } from './BaseModal'
-import { getPageType } from '@/lib/page'
+import { filterHomeHistory } from '@/lib/history-filter'
 import { NouButton } from '../button/NouButton'
 import { t } from 'i18next'
 import { useActivePageUrl } from '@/lib/hooks/useActivePageUrl'
@@ -25,6 +25,7 @@ import {
   watchingSection,
   type HistoryFilter,
 } from '@/lib/history-group'
+import { historyFilter$ } from '@/states/history-filter'
 import { unfinished } from '@/lib/watch-progress'
 
 /*
@@ -60,19 +61,19 @@ export const HistoryModal = () => {
   const activePageUrl = useActivePageUrl()
   const home = activePageUrl.includes('music.youtube.com') ? 'yt-music' : 'yt'
   const [query, setQuery] = useState('')
-  const [chosen, setChosen] = useState<HistoryFilter>(HISTORY_FILTER_ALL)
+  // Which group the sheet was left on. Kept per home and persisted, so closing
+  // the sheet no longer throws away the filter -- and the remembered value is
+  // only a hint: resolveHistoryFilter drops it if the group has emptied out.
+  const chosen = useValue(historyFilter$[home]) ?? HISTORY_FILTER_ALL
+  const setChosen = (next: HistoryFilter) => historyFilter$[home].set(next)
 
-  const searched = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    return bookmarks.filter((x) => {
-      const pageType = getPageType(x.url)
-      if (pageType?.home !== home) {
-        return false
-      }
-      return !needle || (x.title ?? '').toLowerCase().includes(needle)
-    })
+  // Which home's entries belong here, and which music entries were played: the
+  // same rules the writer uses (lib/history-filter.ts, lib/history-record.ts).
+  const searched = useMemo(
+    () => filterHomeHistory(bookmarks, home, query),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookmarks, bookmarks.length, home, query])
+    [bookmarks, bookmarks.length, home, query],
+  )
 
   const groups = useMemo(() => groupHistoryByDay(searched), [searched])
   // The same rule the rows and the home shelf use, so what is offered for
@@ -82,8 +83,7 @@ export const HistoryModal = () => {
   // the day rolls over); the list then shows everything rather than a blank sheet.
   const filter = resolveHistoryFilter(groups, chosen, watching.length)
   const sections = useMemo(
-    () =>
-      filter === HISTORY_FILTER_WATCHING ? [watchingSection(watching)] : filterHistorySections(groups, filter),
+    () => (filter === HISTORY_FILTER_WATCHING ? [watchingSection(watching)] : filterHistorySections(groups, filter)),
     [filter, groups, watching],
   )
 
@@ -112,7 +112,6 @@ export const HistoryModal = () => {
 
   const close = () => {
     setQuery('')
-    setChosen(HISTORY_FILTER_ALL)
     ui$.historyModalOpen.set(false)
   }
 
@@ -142,7 +141,8 @@ export const HistoryModal = () => {
             onPress={() => {
               // Only what the list actually shows: the other home's history is
               // filtered out of view, and clearing it too would be a surprise.
-              const cleared = searched
+              // Taken as plain rows, because that is what the undo restores.
+              const cleared = filterHomeHistory(history$.bookmarks.get(), home, query)
               const clearedIds = new Set(cleared.map((x) => x.id))
               history$.bookmarks.set(history$.bookmarks.get().filter((x) => !clearedIds.has(x.id)))
               ui$.historyModalOpen.set(false)
@@ -155,16 +155,13 @@ export const HistoryModal = () => {
       </View>
       {nIf(!!resumeEntry, resumeEntry ? <ContinueCard bookmark={resumeEntry} /> : null)}
       {nIf(bookmarks.length > 0, <SearchField value={query} onChangeText={setQuery} className="mx-2" />)}
-      {/* One group is no choice at all; two or more are worth a row. */}
+      {/* One group is no choice at all; two or more are worth a row. The chips
+          wrap instead of scrolling sideways: "Today" and "Yesterday" used to be
+          pushed off the right edge by the Watching chip's count, which read as
+          the day labels vanishing whenever there was something to continue. */}
       {nIf(
         tabs.length > 2,
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mt-3"
-          contentContainerStyle={{ paddingHorizontal: 8, gap: 8 }}
-          keyboardShouldPersistTaps="handled"
-        >
+        <View className="mt-3 flex-row flex-wrap gap-2 px-2">
           {tabs.map((tab) => (
             <HistoryTab
               key={tab.key}
@@ -173,13 +170,15 @@ export const HistoryModal = () => {
               onPress={() => setChosen(tab.key)}
             />
           ))}
-        </ScrollView>,
+        </View>,
       )}
       <SectionList
         // A new filter opens at the top of its own list.
         key={filter}
         sections={sections}
-        keyExtractor={(item) => item.id}
+        // A row written before ids existed would key as undefined, and two of
+        // those are a duplicate-key warning and a list that reuses the wrong row.
+        keyExtractor={(item) => item.id || item.url}
         renderItem={({ item }) => <HistoryItem bookmark={item} />}
         renderSectionHeader={({ section }) => (
           <View className="px-4 pb-1 pt-3">

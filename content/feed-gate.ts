@@ -30,6 +30,18 @@ const FEED_ITEM_SELECTORS = [
   'ytm-video-with-context-renderer',
   'ytd-video-renderer',
   'ytm-rich-item-renderer',
+  'ytd-grid-video-renderer',
+  'ytd-playlist-renderer',
+  'ytm-compact-video-renderer',
+  'ytm-video-card-renderer',
+  'yt-lockup-view-model',
+  // Music shelves: the music home is a feed page by pathname, and it draws none
+  // of the renderers above -- it was reading as empty while full of shelves.
+  'ytmusic-shelf-renderer',
+  'ytmusic-carousel-shelf-renderer',
+  'ytmusic-two-row-item-renderer',
+  'ytmusic-responsive-list-item-renderer',
+  'ytmusic-card-shelf-renderer',
 ]
 
 /* Proof that the page holds an account: the topbar menu is replaced by the
@@ -65,7 +77,15 @@ const consentElement = () => {
 const FEED_PREFIXES = ['/feed', '/results', '/@', '/channel', '/user', '/playlist']
 const isFeedPage = () => location.pathname === '/' || FEED_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))
 
-const feedHasItems = () => FEED_ITEM_SELECTORS.some((selector) => document.querySelector(selector))
+const feedHasItems = () => {
+  if (FEED_ITEM_SELECTORS.some((selector) => document.querySelector(selector))) {
+    return true
+  }
+  // Renderer names rot with every redesign, and a list of them is exactly how a
+  // full page ends up announced as empty. Anything the page invites you to open
+  // is content, whatever its tag is called this month.
+  return Boolean(document.querySelector('a[href*="/watch"], a[href*="/playlist"], a[href*="/browse/"]'))
+}
 
 const signedInState = (): boolean | null => {
   if (SIGNED_IN_SELECTORS.some((selector) => document.querySelector(selector))) {
@@ -111,6 +131,7 @@ export function chooseConsent(choice: ConsentChoice): boolean {
 export function installFeedGate() {
   let last = ''
   let settledAt = 0
+  let emptyStreak = 0
   // The shell clears its copy of this on every navigation, so an unchanged
   // state still has to be said again -- otherwise the note vanishes on reload.
   let lastEmitAt = 0
@@ -128,7 +149,11 @@ export function installFeedGate() {
     // YouTube paints the grid a beat after the page says it loaded, and an empty
     // feed that fills in a second later would flash a warning.
     const waiting = !consent && onFeed && !items && Date.now() - settledAt < 5000
-    const empty = onFeed && !consent && !items && !waiting
+    // Two ticks in a row, not one: a page mid-route is an empty shell for a
+    // moment, and a single sample of that moment put "Nothing loaded" over a
+    // feed that was already there.
+    emptyStreak = onFeed && !consent && !items && !waiting ? emptyStreak + 1 : 0
+    const empty = emptyStreak >= 2
     const state = {
       consent,
       empty,
@@ -148,11 +173,13 @@ export function installFeedGate() {
   // Content scripts outlive the page: a route change starts the countdown again.
   window.addEventListener('popstate', () => {
     settledAt = 0
+    emptyStreak = 0
     last = ''
     report()
   })
   document.addEventListener('yt-navigate-finish', () => {
     settledAt = 0
+    emptyStreak = 0
     last = ''
     report()
   })

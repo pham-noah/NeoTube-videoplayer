@@ -27,10 +27,6 @@ export const status = {
 
 export const statusColor = (role: keyof typeof status, isDark: boolean) => status[role][isDark ? 'dark' : 'light']
 
-// The accent-carrying Tailwind family. Anything that should follow the user's
-// accent uses indigo-* (see getAccentPalette); never a literal orange.
-export const accentFamily = 'indigo' as const
-
 // ---------------------------------------------------------------------------
 // Chrome tokens (designs/neotube-ui-refresh/01-tokens.md §1.2). Everything that
 // draws NeoTube's own surface over a page it does not control reads from here,

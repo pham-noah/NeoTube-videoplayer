@@ -18,4 +18,3 @@ export interface ContentSettings {
   captionStyle: null
 }
 
-export const clickbaitThumbnails = ['default', 'hq1', 'hq2', 'hq3'] as const

@@ -12,7 +12,7 @@ import { history$ } from '@/states/history'
 import { feedGate$ } from '@/states/feed-gate'
 import { updateUrl } from '@/states/ui'
 import { feedGateReason } from '@/lib/feed-gate'
-import { resumeUrl, unfinished } from '@/lib/watch-progress'
+import { resumeUrl, unfinishedForHome } from '@/lib/watch-progress'
 
 const SHELF_SIZE = 10
 
@@ -44,10 +44,9 @@ export function KeepWatchingShelf() {
     if (!emptyFeed) {
       return []
     }
-    return unfinished(
-      bookmarks.filter((entry) => (entry.url || '').includes(home === 'yt-music' ? 'music.youtube.com' : 'youtube.com')),
-      SHELF_SIZE,
-    )
+    // Which home's entries belong here is filterHomeHistory's question, the one
+    // the history sheet asks; see unfinishedForHome.
+    return unfinishedForHome(bookmarks, home, SHELF_SIZE)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookmarks, bookmarks.length, emptyFeed, home])
 

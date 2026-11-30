@@ -310,3 +310,72 @@ describe('player gestures', () => {
     ).toBe(true)
   })
 })
+
+/*
+ * The three ways this was broken on a phone: the finger lands on an overlay
+ * that sits beside the player rather than inside it, fullscreen is the video
+ * element's own presentation with `document.fullscreenElement` still null, and
+ * the swipe down arrives while YouTube is rebuilding the player.
+ */
+describe('player gestures on the fullscreen states a phone actually reports', () => {
+  test('takes a swipe that starts on an overlay drawn over the player', () => {
+    const { document, playerContainer, getFsClicks, detach } = setupDom({
+      extraHtml: '<div id="player-shade"></div>',
+    })
+    playerContainer.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 412, bottom: 232, width: 412, height: 232, x: 0, y: 0 }) as DOMRect
+    const shade = document.getElementById('player-shade')!
+
+    swipe(document, shade, { x: 200, y: 200 }, { x: 202, y: 120 })
+
+    expect(getFsClicks()).toBe(1)
+    detach()
+  })
+
+  test('swiping down exits the video element\'s own fullscreen', () => {
+    const { document, detach } = setupDom({ hasFullscreenButton: false })
+    const video = document.querySelector('video') as HTMLVideoElement & {
+      webkitDisplayingFullscreen?: boolean
+      webkitExitFullscreen?: () => void
+    }
+    let exits = 0
+    video.webkitDisplayingFullscreen = true
+    video.webkitExitFullscreen = () => {
+      exits += 1
+    }
+
+    swipe(document, video, { x: 200, y: 150 }, { x: 203, y: 240 })
+
+    expect(exits).toBe(1)
+    expect(document.fullscreenElement).toBe(null)
+    detach()
+  })
+
+  test('swiping up enters the video element\'s fullscreen when it is the only route', () => {
+    const { document, detach } = setupDom({ hasFullscreenButton: false })
+    const video = document.querySelector('video') as HTMLVideoElement & {
+      webkitEnterFullscreen?: () => void
+    }
+    let enters = 0
+    video.webkitEnterFullscreen = () => {
+      enters += 1
+    }
+
+    swipe(document, video, { x: 200, y: 200 }, { x: 200, y: 120 })
+
+    expect(enters).toBe(1)
+    detach()
+  })
+
+  test('a swipe down still exits after the fullscreen element is replaced', () => {
+    const { document, getExitFullscreenCalls, detach } = setupDom({ fullscreen: true })
+    // Entering fullscreen makes YouTube wrap the player in a fresh element; the
+    // gesture must follow the state, not the node it started on.
+    Object.defineProperty(document, 'fullscreenElement', { value: document.body, configurable: true })
+
+    swipe(document, document.querySelector('video')!, { x: 200, y: 150 }, { x: 200, y: 240 })
+
+    expect(getExitFullscreenCalls()).toBe(1)
+    detach()
+  })
+})

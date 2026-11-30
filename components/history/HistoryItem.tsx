@@ -5,7 +5,7 @@ import { updateUrl, ui$ } from '@/states/ui'
 import { NouText } from '../NouText'
 import { clsx, isWeb, isIos, nIf } from '@/lib/utils'
 import { getThumbnail } from '@/lib/page'
-import { History, history$ } from '@/states/history'
+import { History, history$, snapshotEntry } from '@/states/history'
 import { NouMenu, type Item } from '../menu/NouMenu'
 import { bookmarks$, newBookmark } from '@/states/bookmarks'
 import { library$ } from '@/states/library'
@@ -16,7 +16,7 @@ import { MaterialButton } from '../button/IconButtons'
 import { share } from '@/lib/share'
 import { RetryImage } from '../image/RetryImage'
 import { withoutResumeTime } from '@/lib/last-playing'
-import { remainingSeconds, isUnfinished, resumeUrl, formatTime } from '@/lib/watch-progress'
+import { remainingSeconds, isUnfinished, resumeUrl, formatTime, hasStarted } from '@/lib/watch-progress'
 import { whenOptions, whenShape, type WhenShape } from '@/lib/history-when'
 import { useTwColor } from '@/lib/theme'
 import { RowActionSheet } from '../row/RowActionSheet'
@@ -65,9 +65,13 @@ function formatLeft({ current, duration }: History) {
     return ''
   }
   if (isUnfinished({ current, duration })) {
-    return t('feedGate.shelfMinutesLeft', { value: Math.max(1, Math.round(remainingSeconds({ current, duration }) / 60)) })
+    return t('feedGate.shelfMinutesLeft', {
+      value: Math.max(1, Math.round(remainingSeconds({ current, duration }) / 60)),
+    })
   }
-  return current > 0 ? t('history.finished') : ''
+  // The same floor the library's watched/unwatched chip uses: a video opened
+  // and left in the first seconds is not finished, it is untouched.
+  return hasStarted({ current, duration }) ? t('history.finished') : ''
 }
 
 export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) => {
@@ -89,8 +93,24 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
   // Removing one entry used to be the only destructive action in the app with
   // no way back: "clear all" had an undo, the single row did not.
   const remove = () => {
+    const removed = snapshotEntry(bookmark)
     history$.removeHistory(bookmark)
-    showUndoToast(t('history.removed'), () => history$.restoreHistory([bookmark]))
+    showUndoToast(t('history.removed'), () => {
+      if (removed) {
+        history$.restoreHistory([removed])
+      }
+    })
+  }
+
+  // Finishing is the same write playback makes when the video ends -- current
+  // becomes duration -- so the row, the Watching filter and the home shelf all
+  // agree without a second notion of "done". Undo puts the old position back.
+  const finish = () => {
+    // A number, read now: the field on the row is live, so holding it would put
+    // the observable back instead of the position it was at.
+    const wasAt = Number(bookmark.current) || 0
+    history$.markFinished(bookmark)
+    showUndoToast(t('history.markedFinished'), () => history$.setProgress(bookmark, wasAt))
   }
 
   const menuItems: Item[] = [
@@ -127,6 +147,18 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
       systemImage: 'square.and.arrow.up',
       handler: () => share(historyUrl),
     },
+    // The swipe is the fast path; this is the path you can find without knowing
+    // swipes exist. Only an unfinished video can be finished.
+    ...(isUnfinished(bookmark)
+      ? [
+          {
+            label: t('history.markFinished'),
+            icon: <MaterialIcons name="check" size={18} color={iconColor} />,
+            systemImage: 'checkmark.circle',
+            handler: finish,
+          },
+        ]
+      : []),
     {
       label: t('menus.remove'),
       icon: <MaterialIcons name="delete-outline" size={18} color={iconColor} />,
@@ -140,7 +172,18 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
   const watching = isUnfinished(bookmark)
 
   return (
-    <SwipeRow label={t('menus.remove')} onSwipe={remove}>
+    <SwipeRow
+      label={t('menus.remove')}
+      onSwipe={remove}
+      start={
+        watching
+          ? // Teal, not the app's usual blue: a positive action should not look
+            // like navigation. The palette has no teal, so the one inline hex
+            // lives here rather than in theme.ts for a single caller.
+            { label: t('history.finished'), icon: 'check', color: '#0d9488', onSwipe: finish }
+          : undefined
+      }
+    >
       <View className="flex-row my-2 overflow-hidden px-2">
         <View className="flex-row items-center">
           <Pressable
@@ -210,7 +253,12 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
           />
         </View>
       </View>
-      <RowActionSheet open={actionsOpen} onClose={() => setActionsOpen(false)} title={bookmark.title} items={menuItems} />
+      <RowActionSheet
+        open={actionsOpen}
+        onClose={() => setActionsOpen(false)}
+        title={bookmark.title}
+        items={menuItems}
+      />
     </SwipeRow>
   )
 })

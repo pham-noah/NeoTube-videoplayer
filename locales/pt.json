@@ -353,7 +353,11 @@
     "yesterday": "Ontem",
     "thisWeek": "Esta semana",
     "older": "Anteriores",
-    "removed": "Removido do histórico"
+    "removed": "Removido do histórico",
+    "resume": "Continuar",
+    "markedFinished": "Marcado como visto",
+    "markFinished": "Marcar como visto",
+    "finished": "Visto"
   },
   "queue": {
     "removed": "Removido da fila",

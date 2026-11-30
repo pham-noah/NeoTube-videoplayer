@@ -1,4 +1,5 @@
 import { withResumeTime, withoutResumeTime } from './resume-url'
+import { filterHomeHistory } from './history-filter'
 
 /*
  * What "half watched" means, in one place.
@@ -15,6 +16,13 @@ import { withResumeTime, withoutResumeTime } from './resume-url'
 export const END_MARGIN_SECONDS = 15
 export const MIN_RESUME_SECONDS = 5
 const REWIND_SECONDS = 5
+
+// The last stretch of a long video is credits, a sponsor read and an outro --
+// not something to offer back. A two-hour documentary stopped at 90% has twelve
+// minutes of nothing left, so it counts as watched instead of sitting in
+// Continue watching forever. Short videos keep the 15 s margin, which is the
+// stricter of the two rules for anything under two and a half minutes.
+export const AUTO_FINISH_PERCENT = 90
 
 export interface WatchProgress {
   current: number
@@ -43,7 +51,20 @@ export function formatTime(seconds: number) {
 export function isUnfinished(progress: WatchProgress) {
   const total = Number(progress.duration) || 0
   const seen = Number(progress.current) || 0
-  return total > 0 && seen >= MIN_RESUME_SECONDS && total - seen > END_MARGIN_SECONDS
+  return (
+    total > 0 &&
+    seen >= MIN_RESUME_SECONDS &&
+    total - seen > END_MARGIN_SECONDS &&
+    progressPercent(progress) < AUTO_FINISH_PERCENT
+  )
+}
+
+/* Past this floor a video counts as watched at all: below it the page was
+ * opened and left, which is neither a watch nor something to resume. Shared so
+ * the history row's label and the library's watched/unwatched chip cannot
+ * disagree about the same entry. */
+export function hasStarted({ current }: WatchProgress) {
+  return (Number(current) || 0) >= MIN_RESUME_SECONDS
 }
 
 export function progressPercent({ current, duration }: WatchProgress) {
@@ -90,4 +111,18 @@ export function unfinished<T extends WatchProgress & { url?: string }>(entries: 
     }
   }
   return picked
+}
+
+/*
+ * The shelf on a dead home feed and the history sheet ask the same question --
+ * which entries belong to this home -- so this is filterHomeHistory's answer,
+ * not a second rule. The shelf used to test the url for 'youtube.com', which
+ * music.youtube.com satisfies, so the video site's shelf offered music tracks.
+ */
+export function unfinishedForHome<T extends WatchProgress & { url?: string; title?: string | null }>(
+  entries: T[],
+  home: string,
+  limit = 10,
+) {
+  return unfinished(filterHomeHistory(entries, home), limit)
 }

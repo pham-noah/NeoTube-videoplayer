@@ -26,6 +26,7 @@ import { installFeedGate } from './feed-gate'
 import { installVideoContextMenu } from './video-context'
 import { installFeedMarks } from './feed-marks'
 import { installGestureHints } from './gesture-hints'
+import { installHomePreconnect } from './warm-home'
 
 try {
   if ((window as any).NouTubePreferH264) {
@@ -109,6 +110,7 @@ async function initObserver() {
   installVideoContextMenu()
   installFeedMarks()
   installGestureHints()
+  installHomePreconnect(document, window)
 
   pinchToZoom()
 }

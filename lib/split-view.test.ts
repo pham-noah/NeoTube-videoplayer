@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test'
 import { ui$ } from '@/states/ui'
 import { settings$ } from '@/states/settings'
 import {
+  bindBrowseWebview,
   closePlayer,
   handleSplitBack,
   hidePlayer,
@@ -409,5 +410,43 @@ describe('setSplitPageUrl', () => {
     setSplitPageUrl('browse', 'https://music.youtube.com/')
 
     expect(player.loaded).toEqual([])
+  })
+})
+
+describe('bindBrowseWebview', () => {
+  beforeEach(() => {
+    settings$.miniPlayer.set(true)
+    setPlayerWebview(null)
+    setBrowseWebview(null)
+    closePlayer()
+  })
+
+  // The home switcher flips between two live browsing slots by binding whichever
+  // one came forward. The mute rule talks to the bound slot, so a rebind that
+  // skipped it left the page just revealed playing its own audio under the
+  // video -- the exact sound of switching homes while a video was open.
+  it('mutes the slot that comes forward while a video is loaded', () => {
+    const oldSlot = fakePlayer()
+    const newSlot = fakePlayer()
+    setBrowseWebview(oldSlot)
+    setPlayerWebview(fakePlayer())
+    openInPlayer('https://m.youtube.com/watch?v=abc123')
+    oldSlot.scripts.length = 0
+    newSlot.scripts.length = 0
+
+    bindBrowseWebview(newSlot)
+
+    expect(newSlot.scripts.at(-1)).toContain('setMuted?.(true)')
+    // The slot left behind is not touched: it is the hidden one now.
+    expect(oldSlot.scripts.some((script) => script.includes('setMuted'))).toBe(false)
+  })
+
+  it('gives the audio back when no video owns it', () => {
+    const slot = fakePlayer()
+    setBrowseWebview(fakePlayer())
+
+    bindBrowseWebview(slot)
+
+    expect(slot.scripts.at(-1)).toContain('setMuted?.(false)')
   })
 })

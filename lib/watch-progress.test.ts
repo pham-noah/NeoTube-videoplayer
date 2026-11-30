@@ -2,11 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import {
   END_MARGIN_SECONDS,
   formatTime,
+  hasStarted,
   isUnfinished,
   progressPercent,
   remainingSeconds,
   resumeUrl,
   unfinished,
+  unfinishedForHome,
 } from './watch-progress'
 
 describe('unfinished', () => {
@@ -21,6 +23,22 @@ describe('unfinished', () => {
 
   test('a video stopped in the middle is unfinished', () => {
     expect(isUnfinished({ current: 300, duration: 600 })).toBe(true)
+  })
+
+  test('a long video left in its credits counts as watched, not as something to resume', () => {
+    // 90% of a two-hour documentary is twelve minutes of outro; offering that
+    // back is worse than calling it done.
+    expect(isUnfinished({ current: 6480, duration: 7200 })).toBe(false)
+    expect(isUnfinished({ current: 6400, duration: 7200 })).toBe(true)
+  })
+
+  test('the 90% rule starts exactly at ninety percent of a long video', () => {
+    expect(isUnfinished({ current: 1620, duration: 1800 })).toBe(false)
+    expect(isUnfinished({ current: 1619, duration: 1800 })).toBe(true)
+    // Below two and a half minutes the 15 s margin is always the stricter rule,
+    // so short clips behave exactly as they did.
+    expect(isUnfinished({ current: 85, duration: 100 })).toBe(false)
+    expect(isUnfinished({ current: 60, duration: 100 })).toBe(true)
   })
 
   test('an entry with no duration cannot be unfinished', () => {
@@ -44,6 +62,30 @@ describe('unfinished', () => {
       { id: 'c', url: 'https://youtu.be/y', current: 100, duration: 600 },
     ]
     expect(unfinished(entries).map((x) => x.id)).toEqual(['a', 'c'])
+  })
+})
+
+describe('the shelf on a dead home feed', () => {
+  const video = { id: 'v', url: 'https://m.youtube.com/watch?v=aaaaaaaaaaa', title: 'A video', current: 100, duration: 600 }
+  const track = { id: 'm', url: 'https://music.youtube.com/watch?v=bbbbbbbbbbb', title: 'A track', current: 100, duration: 600 }
+
+  test('each home is offered only its own entries', () => {
+    // A substring test for 'youtube.com' also matches music.youtube.com, which
+    // put music tracks in the video site's shelf.
+    expect(unfinishedForHome([video, track], 'yt').map((x) => x.id)).toEqual(['v'])
+    expect(unfinishedForHome([video, track], 'yt-music').map((x) => x.id)).toEqual(['m'])
+  })
+
+  test('an entry opened and left is on neither list', () => {
+    expect(unfinishedForHome([{ ...video, current: 0 }], 'yt')).toEqual([])
+  })
+})
+
+describe('hasStarted', () => {
+  test('the first few seconds are not a watch', () => {
+    expect(hasStarted({ current: 0, duration: 600 })).toBe(false)
+    expect(hasStarted({ current: 4, duration: 600 })).toBe(false)
+    expect(hasStarted({ current: 5, duration: 600 })).toBe(true)
   })
 })
 

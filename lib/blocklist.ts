@@ -31,17 +31,34 @@ export const createDefaultBlocklistSnapshot = (): BlocklistSnapshot => ({
   keywords: [],
 })
 
+// A channel page url carries the tab the user was looking at: @handle/videos,
+// /channel/UC.../streams, and so on. The channel is the segment before it.
+const youtubeUrl = /^https?:\/\/(www\.|m\.)?youtube\.com\//i
+
 export const normalizeBlocklistValue = (value: string) => {
-  return value
-    .trim()
-    .replace(/^https?:\/\/(www\.|m\.)?youtube\.com\//i, '')
+  const trimmed = value.trim()
+  const pastedUrl = youtubeUrl.test(trimmed)
+  const normalized = trimmed
+    .replace(youtubeUrl, '')
     .replace(/^\/+/, '')
     .replace(/^(c|channel|user)\//i, '')
     .replace(/^\/+/, '')
     .replace(/^@+/, '')
     .replace(/\s+/g, ' ')
-    .toLocaleLowerCase()
+    // Lowercasing for matching must not depend on the device language: a
+    // Turkish keyboard lowercases I to ı, and a blocklist that stops matching
+    // because the phone is set to Turkish is a blocklist that silently fails.
+    .toLowerCase()
+
+  // Only a pasted url is cut down to its first segment. A keyword is free
+  // text, and "AC/DC" is a keyword.
+  return pastedUrl ? (normalized.split(/[/?#]/)[0] ?? normalized) : normalized
 }
+
+// Channel entries are identities, so only the segment before the first slash
+// counts -- both for the entry, which may carry a tab from a pasted url, and
+// for the text scraped out of a card.
+const channelKey = (value: string) => value.split(/[/?#]/)[0] ?? value
 
 export const blocklistChannelMatches = (text: string | undefined, entries: BlocklistEntry[]) => {
   if (!text) {
@@ -53,7 +70,8 @@ export const blocklistChannelMatches = (text: string | undefined, entries: Block
     return false
   }
 
-  return getEnabledBlocklistValues(entries).some((value) => normalized === value)
+  const key = channelKey(normalized)
+  return getEnabledBlocklistValues(entries).some((value) => channelKey(value) === key)
 }
 
 export const blocklistChannelsMatch = (texts: Array<string | undefined>, entries: BlocklistEntry[]) => {

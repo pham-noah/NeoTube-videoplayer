@@ -566,7 +566,11 @@
     "thisWeek": "Esta semana",
     "older": "Anteriores",
     "cleared": "Histórico apagado",
-    "removed": "Removido do histórico"
+    "removed": "Removido do histórico",
+    "resume": "Continuar",
+    "markedFinished": "Marcado como assistido",
+    "markFinished": "Marcar como assistido",
+    "finished": "Assistido"
   },
   "pageLoadError": {
     "title": "Não é possível carregar esta página",

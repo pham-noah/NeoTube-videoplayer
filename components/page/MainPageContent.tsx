@@ -11,7 +11,7 @@ import { bookmarks$, newBookmark } from '@/states/bookmarks'
 import { createLogger } from '@/lib/log'
 import { EmbedVideoModal } from '@/components/modal/EmbedVideoModal'
 import NouTubeViewModule, { NouTubeView } from '@/modules/nou-tube-view'
-import { AppState, StyleSheet, View } from 'react-native'
+import { Animated, AppState, Easing, StyleSheet, View } from 'react-native'
 import { setPageUrl } from '@/lib/page'
 import { advanceQueue, trackQueuePlaying } from '@/lib/queue'
 import { getLastPlaying } from '@/lib/last-playing'
@@ -22,6 +22,19 @@ import type { WebviewTag } from 'electron'
 import { NouHeader } from '../header/NouHeader'
 import { WebviewContainer } from './webview-container'
 import { PageLoadError } from './PageLoadError'
+import { PageSwitchOverlay } from './PageSwitchOverlay'
+import { useReducedMotion } from '@/lib/hooks/useReducedMotion'
+import {
+  browseSwap$,
+  consumeSwap,
+  homeUrl,
+  noteLoad,
+  needsLoad,
+  otherHome,
+  otherSlot,
+  warmInactive,
+  type BrowseSlot,
+} from '@/states/browse-swap'
 import { syncSupabase } from '@/lib/supabase/sync'
 import { useAccountChoicePrompt } from '@/lib/hooks/useAccountChoicePrompt'
 import { auth$ } from '@/states/auth'
@@ -64,7 +77,7 @@ import {
   openInPlayer,
   openInBrowse,
   reapplyPlayerMode,
-  setBrowseWebview,
+  bindBrowseWebview,
   setPlayerWebview,
   setSplitPageUrl,
   syncBrowseMute,
@@ -112,7 +125,19 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
     }
     NouTubeViewModule.setPortraitLock?.(true)
   }, [currentPageUrl])
-  const nativeRef = useRef<typeof NouTubeViewModule>(null)
+  // Two browsing slots (states/browse-swap.ts): one on screen, one holding the
+  // other home so the toggle is a flip. Every caller keeps using `nativeRef`;
+  // which view it resolves to follows the active slot.
+  const nativeARef = useRef<typeof NouTubeViewModule>(null)
+  const nativeBRef = useRef<typeof NouTubeViewModule>(null)
+  const nativeRef = useMemo(
+    () => ({
+      get current(): typeof NouTubeViewModule | null {
+        return browseSwap$.active.peek() === 'b' ? nativeBRef.current : nativeARef.current
+      },
+    }),
+    [],
+  )
   const playerRef = useRef<typeof NouTubeViewModule>(null)
   const splitWatchView = useValue(settings$.miniPlayer) && isAndroid
   const playerUrl = useValue(ui$.playerUrl)
@@ -161,11 +186,14 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
   // A long press on a feed row (content/video-context.ts). The sheet offers what
   // the row's own menu does, because the thumbnail is the bigger target.
   const [videoContext, setVideoContext] = useState<{ url: string; title: string } | null>(null)
-  const setLoadError = useCallback(
-    (view: 'browse' | 'player', error: LoadError | null) =>
-      setLoadErrors((current) => (current[view] === error ? current : { ...current, [view]: error })),
-    [],
-  )
+  const setLoadError = useCallback((view: 'browse' | 'player', error: LoadError | null) => {
+    // An error ends the wait: the overlay must not outlive the navigation it
+    // was covering (the error page has its own retry affordance).
+    if (error) {
+      ui$.switchingPage.set(false)
+    }
+    setLoadErrors((current) => (current[view] === error ? current : { ...current, [view]: error }))
+  }, [])
   const loadError = (splitWatchView && playerFull ? loadErrors.player : loadErrors.browse) ?? null
   const historyBookmarks = useValue(history$.bookmarks)
   // What the feed will be allowed to draw. Rebuilt only when history moves, and
@@ -208,11 +236,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
     })};`
   const { userId, me } = useMe()
   useAccountChoicePrompt()
-  const userAgent = resolveUserAgent(
-    isIos ? 'ios' : (desktopPlatform() ?? 'android'),
-    customUserAgent,
-    desktopMode,
-  )
+  const userAgent = resolveUserAgent(isIos ? 'ios' : (desktopPlatform() ?? 'android'), customUserAgent, desktopMode)
   const getNoutube = useCallback(() => ui$.webview.get() || nativeRef.current, [])
   const nativeDoubleTapHeader = isAndroid && doubleTapToToggleHeader
   // Native has no vertical sidebar layout, so the toolbar overlays the page in
@@ -277,9 +301,93 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
     })
   }, [])
 
-  // Both native webviews are live at once in the split watch view, so every
-  // setting has to reach the player as well as the browsing page.
-  const nativeViews = useCallback(() => [nativeRef.current, playerRef.current].filter(Boolean) as any[], [])
+  // The idle slot holds the other home; see states/browse-swap.ts.
+  const swapActive = useValue(browseSwap$.active)
+  const swapWarm = useValue(browseSwap$.warm)
+  const swapHome = useValue(browseSwap$[swapActive])
+  const swapSlot = otherSlot(swapActive)
+  const mountA = swapActive === 'a' || swapWarm != null
+  const mountB = swapActive === 'b' || swapWarm != null
+  const reduceMotion = useReducedMotion()
+  const [swapFade] = useState(() => new Animated.Value(1))
+
+  useEffect(() => {
+    if (reduceMotion) {
+      swapFade.setValue(1)
+      return
+    }
+    // The destination is already painted when the slots flip, so the flip is
+    // all there is to animate -- a short fade keeps it from reading as a jump
+    // cut on a screen that did not move.
+    swapFade.setValue(0)
+    Animated.timing(swapFade, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start()
+  }, [swapActive, reduceMotion, swapFade])
+
+  // Back, forward, pause and the rest go through ui$.webview, which was handed
+  // the first slot at mount. After a flip it has to name the slot on screen.
+  const firstSwapRun = useRef(true)
+  useEffect(() => {
+    if (firstSwapRun.current) {
+      firstSwapRun.current = false
+      return
+    }
+    // Split view keeps its own copy of what each webview is showing, and the
+    // slot that just came forward never reported its load. Set before the
+    // rebind: setBrowseWebview copies that copy into pageUrl.
+    if (splitWatchView) {
+      setSplitPageUrl('browse', ui$.url.peek())
+    }
+    const view = swapActive === 'b' ? nativeBRef.current : nativeARef.current
+    if (view) {
+      // Binding, not just assigning: the slot that comes forward has to be told
+      // the mute rule too (lib/split-view.ts `bindBrowseWebview`).
+      bindBrowseWebview(view)
+    }
+  }, [swapActive, splitWatchView])
+
+  // Warm the other home in the idle slot once the page on screen has settled,
+  // so the toggle only has to flip. Delayed out of the current page's load.
+  useEffect(() => {
+    if (isWeb || !swapHome) {
+      return
+    }
+    const timer = setTimeout(() => {
+      // Nobody is looking: a page built now is work on a screen that is off,
+      // and the switch will take the normal path if it is needed.
+      if (AppState.currentState !== 'active') {
+        return
+      }
+      warmInactive(otherHome(swapHome))
+    }, 2500)
+    return () => clearTimeout(timer)
+  }, [swapHome])
+
+  useEffect(() => {
+    if (isWeb || !swapWarm) {
+      return
+    }
+    // Already holds that home (or is loading it): nothing to do.
+    if (!needsLoad(swapSlot, swapWarm)) {
+      return
+    }
+    const ref = swapSlot === 'b' ? nativeBRef : nativeARef
+    const timer = setTimeout(() => ref.current?.loadUrl(homeUrl(swapWarm)), 50)
+    return () => clearTimeout(timer)
+  }, [swapWarm, swapSlot])
+
+  // Every live browsing page, not just the one on screen: the idle slot is a
+  // loaded YouTube page too, and a setting changed while it was hidden used to
+  // reach only the visible slot -- so flipping to it showed the old blocklist,
+  // the old user styles and the old watch marks until it happened to reload.
+  const nativeViews = useCallback(
+    () => [nativeARef.current, nativeBRef.current, playerRef.current].filter(Boolean) as any[],
+    [],
+  )
 
   // Pushed rather than left to the next load: a video watched to the end while
   // the browse page sits behind it would otherwise carry on being offered as
@@ -402,13 +510,14 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
       // Preloading home is infrastructure, not playback: its previews and
       // redirects must not update history, advance the queue, or open a page.
       if (
-        source === 'player' && !ui$.playerUrl.get() &&
+        source === 'player' &&
+        !ui$.playerUrl.get() &&
         !['onload', 'play-state', '[content]', '[kotlin]', 'log'].includes(type)
-      ) return
+      )
+        return
       // The hidden webview keeps running; its chrome events would fight the
       // page the user is actually looking at.
-      const isForeground =
-        !splitWatchView || source === (ui$.playerMode.get() === 'full' ? 'player' : 'browse')
+      const isForeground = !splitWatchView || source === (ui$.playerMode.get() === 'full' ? 'player' : 'browse')
       switch (type) {
         case '[content]':
         case '[kotlin]':
@@ -629,6 +738,24 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
     onMessage(type, data, 'browse')
   }
 
+  // The idle slot is a loaded page, not the page on screen. Its feed-gate
+  // reports, progress ticks and load events all describe something nobody can
+  // see, so only its address is recorded -- everything else is dropped.
+  const onSlotMessage = (slot: BrowseSlot) => async (e: { nativeEvent: { payload: string } }) => {
+    if (browseSwap$.active.peek() !== slot) {
+      return
+    }
+    await onNativeMessage(e)
+  }
+
+  const onSlotLoad = (slot: BrowseSlot) => async (e: { nativeEvent: any }) => {
+    noteLoad(slot, e?.nativeEvent?.url)
+    if (browseSwap$.active.peek() !== slot) {
+      return
+    }
+    await onLoad(e)
+  }
+
   const onPlayerMessage = async (e: { nativeEvent: { payload: string } }) => {
     const { payload } = e.nativeEvent
     const { type, data } = typeof payload == 'string' ? JSON.parse(payload) : payload
@@ -647,11 +774,12 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
   useEffect(() => {
     const webview = nativeRef.current
     if (webview) {
-      setBrowseWebview(webview)
+      bindBrowseWebview(webview)
       const url = ui$.url.get()
       // A link can arrive before this view mounts. The URL observer sends
       // watch links to the player, so the browsing view needs Home underneath.
       const browseUrl = isSplitWatchEnabled() && isWatchUrl(url) ? 'https://m.youtube.com/' : url
+      noteLoad(browseSwap$.active.peek(), browseUrl)
       ;(async () => {
         try {
           const location = await webview.executeJavaScript('document.location.href')
@@ -667,6 +795,11 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
 
   useObserveEffect(ui$.url, ({ value }) => {
     if (isWeb || !value) {
+      return
+    }
+    // The other slot already holds this page: the switch was a flip, and
+    // navigating now would load it a second time.
+    if (consumeSwap(value)) {
       return
     }
     if (skipFirstUrlObserve.current) {
@@ -713,11 +846,16 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
 
   // Two webviews, one media session: whichever view holds the video owns the
   // notification and the system media controls (see NouService.initialize).
+  // The browsing slot on screen is part of that owner: a home flip hands the
+  // session to the other page without touching the video, so the claim has to
+  // follow the slot too -- keyed on `playerUrl` alone, flipping homes left the
+  // notification driving the page that had just gone off screen.
   useEffect(() => {
     if (isWeb) {
       return
     }
-    const owner = playerUrl ? playerRef.current : nativeRef.current
+    const browseView = swapActive === 'b' ? nativeBRef.current : nativeARef.current
+    const owner = playerUrl ? playerRef.current : browseView
     if (owner) {
       // Retried while the view comes up: turning the split on while a video is
       // open mounts the player webview and claims for it in the same commit,
@@ -729,7 +867,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
       )
     }
     syncBrowseMute()
-  }, [playerUrl])
+  }, [playerUrl, swapActive])
 
   useEffect(() => {
     syncForegroundWebview()
@@ -765,10 +903,8 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
       openInPlayer(url)
     }
     // The role only reaches the page on its next load (see scriptOnStart).
-    nativeRef.current?.loadUrl(
-      settings$.isYTMusic.peek() ? 'https://music.youtube.com/' : 'https://m.youtube.com/',
-    )
-  }, [splitWatchView])
+    nativeRef.current?.loadUrl(settings$.isYTMusic.peek() ? 'https://music.youtube.com/' : 'https://m.youtube.com/')
+  }, [splitWatchView, nativeRef])
 
   useObserveEffect(settings$.hideShorts, ({ value }) => toggleShorts(value))
   useObserveEffect(settings$.sponsorBlock, () => syncSettingsToWebview())
@@ -863,14 +999,16 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
   const syncProxyToSession = useCallback(() => {
     if (!isWeb) return
     const settings = settings$.get()
-    void mainClient.setProxy({
-      enabled: settings.proxyEnabled,
-      type: settings.proxyType,
-      host: settings.proxyHost,
-      port: settings.proxyPort,
-      username: settings.proxyUsername,
-      password: settings.proxyPassword,
-    }).catch(() => showToast(t('settings.proxy.applyFailed')))
+    void mainClient
+      .setProxy({
+        enabled: settings.proxyEnabled,
+        type: settings.proxyType,
+        host: settings.proxyHost,
+        port: settings.proxyPort,
+        username: settings.proxyUsername,
+        password: settings.proxyPassword,
+      })
+      .catch(() => showToast(t('settings.proxy.applyFailed')))
   }, [])
 
   useEffect(() => {
@@ -917,6 +1055,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
   }, [playingPageUrl])
 
   const onLoad = async (e: { nativeEvent: any }) => {
+    ui$.switchingPage.set(false)
     ui$.translation.set(null)
     if (splitWatchView) {
       setSplitPageUrl('browse', e.nativeEvent.url)
@@ -995,25 +1134,62 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
             <FeedGateNotice
               onConsent={(choice) =>
                 // The consent buttons are the page's; the shell only locates them.
-                executeQuietly(nativeRef.current as unknown as Parameters<typeof executeQuietly>[0], `window.NouTube?.chooseConsent?.('${choice}')`)
+                executeQuietly(
+                  nativeRef.current as unknown as Parameters<typeof executeQuietly>[0],
+                  `window.NouTube?.chooseConsent?.('${choice}')`,
+                )
               }
             />
             <KeepWatchingShelf />
-            <View style={{ flex: 1 }} pointerEvents={playerFull ? 'none' : 'auto'}>
-              <NouTubeView
-                ref={nativeRef}
-                style={{
-                  flex: 1,
-                }}
-                useragent={userAgent}
-                pullToRefreshEnabled={pullToRefreshEnabled}
-                textZoom={defaultZoom}
-                scriptOnStart={`window.isAndroid = true;\n${splitRolePrelude(splitWatchView, 'browse')}\n${preludeJs}\n${contentJs}`}
-                userScriptsOnStart={userScriptsOnStart}
-                onLoad={onLoad}
-                onMessage={onNativeMessage}
-              />
-            </View>
+            <Animated.View
+              style={{
+                flex: 1,
+                opacity: swapFade,
+                transform: [
+                  {
+                    translateY: swapFade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }),
+                  },
+                ],
+              }}
+              pointerEvents={playerFull ? 'none' : 'auto'}
+            >
+              {nIf(
+                mountA,
+                <View style={{ flex: 1, display: swapActive === 'a' ? 'flex' : 'none' }}>
+                  <NouTubeView
+                    ref={nativeARef}
+                    style={{ flex: 1 }}
+                    useragent={userAgent}
+                    pullToRefreshEnabled={pullToRefreshEnabled}
+                    textZoom={defaultZoom}
+                    scriptOnStart={`window.isAndroid = true;\n${splitRolePrelude(splitWatchView, 'browse')}\n${preludeJs}\n${contentJs}`}
+                    userScriptsOnStart={userScriptsOnStart}
+                    onLoad={onSlotLoad('a')}
+                    onMessage={onSlotMessage('a')}
+                  />
+                </View>,
+              )}
+              {nIf(
+                mountB,
+                <View style={{ flex: 1, display: swapActive === 'b' ? 'flex' : 'none' }}>
+                  <NouTubeView
+                    ref={nativeBRef}
+                    style={{ flex: 1 }}
+                    useragent={userAgent}
+                    pullToRefreshEnabled={pullToRefreshEnabled}
+                    textZoom={defaultZoom}
+                    scriptOnStart={`window.isAndroid = true;\n${splitRolePrelude(splitWatchView, 'browse')}\n${preludeJs}\n${contentJs}`}
+                    userScriptsOnStart={userScriptsOnStart}
+                    onLoad={onSlotLoad('b')}
+                    onMessage={onSlotMessage('b')}
+                  />
+                </View>,
+              )}
+            </Animated.View>
+            {/* Covers the browse view while a navigation it asked for has not
+                committed yet -- the home switch being the long one. Above the
+                browse webview, below the player and the error page. */}
+            <PageSwitchOverlay />
             {/* One player webview in three presentations -- covering the app,
                 shrunk into the mini player, or waiting offscreen. It is never
                 unmounted between them, which is what keeps the video playing
@@ -1043,8 +1219,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
                     // split tracks the browsing side.
                     const errored = splitWatchView && playerFull ? 'player' : 'browse'
                     const fallback = splitWatchView
-                      ? (errored === 'player' ? ui$.playerPageUrl.get() : ui$.browsePageUrl.get()) ||
-                        ui$.url.get()
+                      ? (errored === 'player' ? ui$.playerPageUrl.get() : ui$.browsePageUrl.get()) || ui$.url.get()
                       : ui$.url.get()
                     const url = (loadError?.canReload && loadError.url) || fallback
                     setLoadError(errored, null)

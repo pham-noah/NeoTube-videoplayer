@@ -599,7 +599,11 @@
     "thisWeek": "W tym tygodniu",
     "older": "Wcześniej",
     "cleared": "Historia wyczyszczona",
-    "removed": "Usunięto z historii"
+    "removed": "Usunięto z historii",
+    "resume": "Wznów",
+    "markedFinished": "Oznaczono jako obejrzane",
+    "markFinished": "Oznacz jako obejrzane",
+    "finished": "Obejrzane"
   },
   "a11y": {
     "dragToReorder": "Przeciągnij, aby zmienić kolejność",

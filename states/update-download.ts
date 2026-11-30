@@ -102,10 +102,3 @@ export const installUpdateDownload = async (path: string) => {
   publish(result)
   return result
 }
-
-/* The download has finished and nobody has to be looking at it: this is what
- * the notification is for, and a tap on it opens the app on About. */
-export const resetUpdateDownload = () => {
-  updateDownload$.release.set(null)
-  publish({ status: 'idle' })
-}

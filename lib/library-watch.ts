@@ -1,5 +1,5 @@
 import { getBookmarkKey } from './url'
-import { MIN_RESUME_SECONDS, isUnfinished, type WatchProgress } from './watch-progress'
+import { hasStarted, isUnfinished, type WatchProgress } from './watch-progress'
 
 /*
  * A saved library is mostly videos that were never opened: you star ten in a
@@ -42,7 +42,7 @@ export function watchStateOf(url: string, index: Map<string, WatchProgress>): Wa
   // A video opened and closed in the first seconds is not "watched" -- the same
   // floor the resume rule uses, so a two-second blip stays on offer rather than
   // being filed away as seen.
-  return progress.current >= MIN_RESUME_SECONDS ? 'watched' : 'unwatched'
+  return hasStarted(progress) ? 'watched' : 'unwatched'
 }
 
 export function countWatchStates(urls: string[], index: Map<string, WatchProgress>) {

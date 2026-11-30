@@ -106,4 +106,3 @@ export const applySettingsBackup = (backup: ReturnType<typeof parseSettingsBacku
   return restored
 }
 
-export const importSettingsJson = (text: string) => applySettingsBackup(parseSettingsBackup(text))

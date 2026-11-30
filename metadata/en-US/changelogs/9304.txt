@@ -1,0 +1,33 @@
+0.3.3
+
+Switching homes is a fade now, not a restart
+- The other home stays loaded behind the one on screen, so switching is a
+  crossfade between two live pages instead of booting the site from nothing.
+- Its connection is reserved while you are still browsing, so what is left of
+  the wait is the other site's own start-up.
+- A page that is still arriving dims under a spinner instead of leaving the old
+  one on screen.
+- The page you flip to arrives with your blocklist, your styles, your captions
+  and the right mute rule.
+- The media notification and the fullscreen swipes follow the home you are
+  actually looking at, and a flip no longer swallows the tap that follows it.
+
+History and the library
+- Swipe right on a history row to mark a video watched; swipe left still
+  removes it, and the undo puts the old position back.
+- Today and Yesterday stay visible next to Watching, and the sheet opens on the
+  tab you left it on -- separately for YouTube and YouTube Music.
+- YouTube Music history lists only the tracks you actually heard, and replaying
+  a track no longer drops it out of the list.
+- Undo after removing a row restores the row again, and Mark finished marks it.
+- The shelf and the history row now agree with the library about what finished.
+
+Blocklist
+- A channel url pasted into the blocklist blocks that channel, tabs and all,
+  and matching no longer depends on the phone's language.
+
+Player and sheets
+- Swipe up anywhere over the player for fullscreen, and swipe down to leave it,
+  including a fullscreen the phone itself started.
+- A music page full of shelves is no longer reported as an empty page.
+- Sheets slide and fade in instead of snapping on screen.

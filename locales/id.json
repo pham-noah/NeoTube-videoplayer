@@ -518,7 +518,11 @@
     "thisWeek": "Minggu ini",
     "older": "Sebelumnya",
     "cleared": "Riwayat dihapus",
-    "removed": "Dihapus dari riwayat"
+    "removed": "Dihapus dari riwayat",
+    "resume": "Lanjutkan",
+    "markedFinished": "Ditandai selesai",
+    "markFinished": "Tandai selesai",
+    "finished": "Selesai"
   },
   "pageLoadError": {
     "title": "Tidak dapat memuat halaman ini",

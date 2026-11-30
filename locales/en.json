@@ -118,7 +118,9 @@
     "older": "Earlier",
     "cleared": "History cleared",
     "finished": "Finished",
-    "removed": "Removed from history"
+    "removed": "Removed from history",
+    "markedFinished": "Marked finished",
+    "markFinished": "Mark as finished"
   },
   "modals": {
     "editBookmark": "Edit bookmark",

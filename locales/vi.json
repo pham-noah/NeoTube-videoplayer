@@ -290,7 +290,11 @@
     "yesterday": "Hôm qua",
     "thisWeek": "Tuần này",
     "older": "Trước đó",
-    "removed": "Đã xoá khỏi lịch sử"
+    "removed": "Đã xoá khỏi lịch sử",
+    "resume": "Tiếp tục",
+    "markedFinished": "Đã đánh dấu là đã xem",
+    "markFinished": "Đánh dấu là đã xem",
+    "finished": "Đã xem"
   },
   "queue": {
     "removed": "Đã xoá khỏi hàng đợi",

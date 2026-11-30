@@ -590,7 +590,11 @@
     "thisWeek": "Cette semaine",
     "older": "Plus tôt",
     "cleared": "Historique effacé",
-    "removed": "Retiré de l'historique"
+    "removed": "Retiré de l'historique",
+    "resume": "Reprendre",
+    "markedFinished": "Marqué comme vu",
+    "markFinished": "Marquer comme vu",
+    "finished": "Vu"
   },
   "a11y": {
     "dragToReorder": "Faire glisser pour réordonner",

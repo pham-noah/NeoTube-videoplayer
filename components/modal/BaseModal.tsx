@@ -1,13 +1,22 @@
 import { clsx, isIos, isWeb } from '@/lib/utils'
-import { useEffect } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { openModalCount$ } from '@/states/ui'
-import { ReactNode } from 'react'
-import { BackHandler, KeyboardAvoidingView, Modal, Pressable, useWindowDimensions, View } from 'react-native'
+import {
+  Animated,
+  BackHandler,
+  Easing,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GlassSurface } from '@/components/glass/GlassSurface'
 import { UndoToastInline } from '@/components/row/UndoToastInline'
 import { useModalFocusReturn } from '@/lib/hooks/useWebviewFocusReturn'
 import { useModal } from '@/lib/hooks/useModal'
+import { useReducedMotion } from '@/lib/hooks/useReducedMotion'
 
 const sheetStyle = { borderTopRightRadius: 28, borderBottomRightRadius: 28 }
 
@@ -52,13 +61,52 @@ export const BaseModal: React.FC<{
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
 
-  const inner = isWeb || isBottom ? (
-    children
-  ) : (
-    <SafeAreaView className="flex-1 max-h-full" edges={['top', 'bottom']}>
-      {children}
-    </SafeAreaView>
+  /*
+   * Every sheet in the app used to appear between two frames -- the scrim and
+   * the panel were simply there on the next tap. A 190 ms slide is enough to
+   * say "this came from the edge" and short enough to never be waited on.
+   *
+   * The value is a state cell rather than a ref so reading it during render is
+   * not a refs-rule violation; it is created once and only ever driven by the
+   * effect below.
+   */
+  const reduceMotion = useReducedMotion()
+  const [enter] = useState(() => new Animated.Value(0))
+  useEffect(() => {
+    if (reduceMotion) {
+      enter.setValue(1)
+      return
+    }
+    Animated.timing(enter, {
+      toValue: 1,
+      duration: 190,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start()
+  }, [enter, reduceMotion])
+
+  const motionStyle = {
+    opacity: enter,
+    transform: [
+      isBottom
+        ? { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }
+        : { translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) },
+    ],
+  }
+  const scrim = (
+    <Animated.View className="absolute inset-0" style={{ opacity: enter }}>
+      <Pressable className="absolute inset-0 bg-zinc-300/50 dark:bg-gray-600/50" onPress={onClose} />
+    </Animated.View>
   )
+
+  const inner =
+    isWeb || isBottom ? (
+      children
+    ) : (
+      <SafeAreaView className="flex-1 max-h-full" edges={['top', 'bottom']}>
+        {children}
+      </SafeAreaView>
+    )
 
   // A short card gets a solid surface: the sheet's glass is legible at full
   // height, but over a row it reads as a smudge.
@@ -71,21 +119,25 @@ export const BaseModal: React.FC<{
       {/* A percentage max-height has no parent height to resolve against here
           (the card is absolutely positioned), so the card used to clip its last
           row instead of scrolling. Cap it against the window instead. */}
-      <View
-        className="overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-900"
-        style={{ maxHeight: Math.round(windowHeight * 0.62) }}
-      >
-        {inner}
-      </View>
+      <Animated.View style={motionStyle}>
+        <View
+          className="overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-900"
+          style={{ maxHeight: Math.round(windowHeight * 0.62) }}
+        >
+          {inner}
+        </View>
+      </Animated.View>
     </KeyboardAvoidingView>
   ) : (
     <KeyboardAvoidingView
       behavior={isIos ? 'padding' : undefined}
       className="absolute top-0 left-0 bottom-0 w-[30rem] max-w-[80vw] flex-1"
     >
-      <GlassSurface className="flex-1" style={sheetStyle}>
-        {inner}
-      </GlassSurface>
+      <Animated.View className="flex-1" style={motionStyle}>
+        <GlassSurface className="flex-1" style={sheetStyle}>
+          {inner}
+        </GlassSurface>
+      </Animated.View>
     </KeyboardAvoidingView>
   )
 
@@ -97,7 +149,7 @@ export const BaseModal: React.FC<{
             status bar on iOS. */}
         <SafeAreaProvider>
           <View className="flex-1" accessibilityViewIsModal>
-            <Pressable className="absolute inset-0 bg-zinc-300/50 dark:bg-gray-600/50" onPress={onClose} />
+            {scrim}
             {card}
             {/* Last child so it paints over the sheet: a toast mounted at the
                 app level is invisible behind a native Modal window. */}
@@ -110,7 +162,7 @@ export const BaseModal: React.FC<{
 
   return (
     <View className={clsx('absolute inset-0 z-10', className)} accessibilityViewIsModal>
-      <Pressable className="absolute inset-0 bg-zinc-300/50 dark:bg-gray-600/50" onPress={onClose} />
+      {scrim}
       {card}
       <UndoToastInline />
     </View>

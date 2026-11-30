@@ -10,20 +10,6 @@ export const YOUTUBE_MATCHES = ['https://www.youtube.com/*', 'https://m.youtube.
 export const YOUTUBE_EMBED_MATCHES = ['https://www.youtube.com/embed/*', 'https://www.youtube-nocookie.com/embed/*']
 
 const YOUTUBE_EMBED_HOSTS = ['www.youtube.com', 'www.youtube-nocookie.com']
-
-const YOUTUBE_HOSTS = ['www.youtube.com', 'm.youtube.com', 'music.youtube.com']
-
-export const isYouTube = (url?: string) => {
-  if (!url) {
-    return false
-  }
-  try {
-    return YOUTUBE_HOSTS.includes(new URL(url).host)
-  } catch {
-    return false
-  }
-}
-
 export const isYouTubeEmbed = (url?: string) => {
   if (!url) {
     return false
