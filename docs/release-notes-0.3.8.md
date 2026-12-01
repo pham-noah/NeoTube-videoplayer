@@ -53,7 +53,7 @@ Two more came out of dragging to the ends of the scale. At the top, brightness
 sent the bridge's `-1`, which means "give the window back to Android", so a drag to
 100% snapped the screen to whatever the system had; handing back is what the reset
 does, and the top of a drag is full. And the badge lived inside the "value
-changed" guard, so a drag with nothing left to change drew *nothing* — the exact
+changed" guard, so a drag with nothing left to change drew _nothing_ — the exact
 shape of "changing the volume gives no feedback".
 
 ## The page's controls, under the thumb
