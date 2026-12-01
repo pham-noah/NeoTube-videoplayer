@@ -60,6 +60,57 @@ describe('parseRelease', () => {
     expect(release?.apkSize).toBe(null)
   })
 
+  /* CI uploads four debug-signed builds before the release-signed arm64 lands,
+   * and the API lists them first. Taking assets[0] downloads a package Android
+   * will then refuse (INSTALL_FAILED_UPDATE_INCOMPATIBLE), which the user reads
+   * as "you already have this version". */
+  it('picks our own arm64 package, not the debug builds listed before it', () => {
+    const release = parseRelease({
+      ...latest,
+      assets: [
+        {
+          name: 'app-full-armeabi-v7a-release.apk',
+          browser_download_url: 'https://example.com/ci-v7a.apk',
+          size: 60_756_703,
+        },
+        { name: 'app-full-x86-release.apk', browser_download_url: 'https://example.com/ci-x86.apk', size: 67_428_655 },
+        {
+          name: 'NeoTube-1.4.0-arm64-v8a.apk',
+          browser_download_url: 'https://example.com/real.apk',
+          size: 65_237_469,
+        },
+      ],
+    })
+    expect(release?.apkUrl).toBe('https://example.com/real.apk')
+    expect(release?.apkSize).toBe(65_237_469)
+  })
+
+  it('prefers arm64 when one release carries several of our own packages', () => {
+    const release = parseRelease({
+      ...latest,
+      assets: [
+        { name: 'NeoTube-1.4.0-x86_64.apk', browser_download_url: 'https://example.com/x86.apk', size: 1 },
+        { name: 'NeoTube-1.4.0-arm64-v8a.apk', browser_download_url: 'https://example.com/arm.apk', size: 2 },
+      ],
+    })
+    expect(release?.apkUrl).toBe('https://example.com/arm.apk')
+  })
+
+  it('offers no package rather than a debug build that cannot install', () => {
+    const release = parseRelease({
+      ...latest,
+      assets: [
+        {
+          name: 'app-full-armeabi-v7a-release.apk',
+          browser_download_url: 'https://example.com/ci-v7a.apk',
+          size: 60_756_703,
+        },
+      ],
+    })
+    expect(release?.apkUrl).toBe(null)
+    expect(release?.apkSize).toBe(null)
+  })
+
   it('rejects a payload with no tag or page', () => {
     expect(parseRelease({ body: 'x' })).toBe(null)
     expect(parseRelease({ tag_name: 'v1.0.0' })).toBe(null)

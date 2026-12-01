@@ -1,0 +1,31 @@
+0.3.8
+
+The update that was being handed the wrong file, and the drags that lied
+
+- The in-app updater takes the release-signed arm64 package and nothing else. It
+  used to take the first asset ending in .apk, which was a debug-signed CI build:
+  the download finished, the size check passed, and Android then refused it, which
+  the sheet showed as "you already have the current version". Every 0.3.x update
+  failed that way.
+- The download page cannot offer a file that will not install any more: CI no
+  longer signs or uploads anything, and the release is created as a draft until
+  the release-signed arm64 APK has been read back.
+- A brightness or volume drag moves from the moment it locks: the 14 px it used
+  to swallow before engaging is subtracted from the travel instead of ignored.
+- The drag badge survives the drag. Its entrance animation ends at opacity 0, so
+  the number was updating on an element nobody could see after 620 ms.
+- The badge is drawn at the ends of the scale too. Dragging to the top of the
+  brightness or the volume with nothing left to change used to draw nothing at
+  all, which reads exactly like the gesture being ignored.
+- Brightness to the top is full brightness, not "give the window back to Android",
+  which snapped the screen to the system level at the end of the drag.
+- A slow level drag is no longer turned into 2x speed halfway through: a locked
+  drag clears the hold timer and the timer refuses a locked gesture.
+- A long press no longer raises Chrome's sheet or the WebView's context menu over
+  the video.
+- YouTube's own control bar is held down for the length of our gesture instead of
+  being raised under the finger, so a scrub or a level drag is not drawn under a
+  bar of controls nobody asked for.
+- Brightness is written to storage when the drag ends, not on every move.
+- A cancelled drag keeps the level it reached and takes its badge down.
+- The level pill keeps clear of a cutout in landscape.

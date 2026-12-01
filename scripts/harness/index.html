@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NouTube gesture harness</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #111;
+        color: #fff;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      /* A stand-in for the watch page's player: it is in fullscreen by the time
+         the gesture runs, which is the only place an edge level exists. */
+      #player-container-id {
+        position: fixed;
+        inset: 0;
+        background: #000;
+      }
+      #player-container-id:fullscreen {
+        inset: 0;
+      }
+      #movie_player,
+      #movie_player video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: linear-gradient(160deg, #1b3b6f, #0a1a30 55%, #000);
+      }
+      /* YouTube's own control layer, drawn the way it draws it: a bar at the
+         bottom plus a title at the top, both opaque while the page thinks the
+         controls are up. */
+      #player-control-overlay {
+        position: absolute;
+        inset: 0;
+        opacity: 1;
+        transition: opacity 0.3s;
+        pointer-events: none;
+        z-index: 5;
+      }
+      .player-controls-content {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 64px;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 0 18px;
+        box-sizing: border-box;
+        font-size: 12px;
+        color: #fff;
+      }
+      .ytp-gradient-top {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 90px;
+        background: linear-gradient(rgba(0, 0, 0, 0.7), transparent);
+      }
+      .bar {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        top: 46px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.35);
+      }
+      .bar > i {
+        display: block;
+        width: 42%;
+        height: 100%;
+        border-radius: 2px;
+        background: #f00;
+      }
+      #readout {
+        position: absolute;
+        left: 50%;
+        bottom: 90px;
+        transform: translateX(-50%);
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.55);
+        font-size: 11px;
+        white-space: pre;
+        z-index: 9;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="player-container-id">
+      <div id="movie_player">
+        <video playsinline muted></video>
+        <div id="player-control-overlay">
+          <div class="ytp-gradient-top"></div>
+          <div class="bar"><i></i></div>
+          <div class="player-controls-content">▶ 0:42 / 10:34 &nbsp;&nbsp; ⏭</div>
+        </div>
+      </div>
+      <div id="readout">state</div>
+    </div>
+    <script src="harness.js"></script>
+    <script>
+      // Fullscreen is what an edge level requires, and there is no user gesture to
+      // click one here, so the state is reported the way the platform reports it.
+      const container = document.getElementById('player-container-id')
+      Object.defineProperty(document, 'fullscreenElement', { get: () => container, configurable: true })
+      const video = document.querySelector('video')
+      Object.defineProperty(video, 'duration', { value: 634.601, configurable: true })
+      Object.defineProperty(video, 'currentTime', { value: 42, writable: true, configurable: true })
+      Object.defineProperty(video, 'playbackRate', { value: 1, writable: true, configurable: true })
+      Object.defineProperty(video, 'paused', { value: false, configurable: true })
+
+      const readout = document.getElementById('readout')
+      window.__state = () => {
+        const overlay = document.getElementById('player-control-overlay')
+        const badge = document.getElementById('_nou_player_badge')
+        return {
+          ownsFinger: document.documentElement.classList.contains('_nou_gesture_owns_finger'),
+          overlayOpacity: getComputedStyle(overlay).opacity,
+          overlayPointer: getComputedStyle(overlay).pointerEvents,
+          badge: badge ? badge.textContent.trim() : null,
+          badgeVisible: badge ? getComputedStyle(badge).opacity : null,
+          badgeClass: badge ? badge.className : null,
+          rate: video.playbackRate,
+          brightness: window.__brightness ?? null,
+          volume: window.__volume ?? null,
+        }
+      }
+      setInterval(() => {
+        const s = window.__state()
+        readout.textContent =
+          `owns=${s.ownsFinger} overlay=${s.overlayOpacity}/${s.overlayPointer} ` +
+          `badge=${JSON.stringify(s.badge)}@${s.badgeVisible} rate=${s.rate}`
+      }, 100)
+    </script>
+  </body>
+</html>

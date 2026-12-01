@@ -20,7 +20,10 @@ module.exports = defineConfig([
     // Build output, not source. `desktop/out` and `extension/.output` hold
     // bundled JS: 14,626 of 14,785 messages a whole-tree `bunx eslint .` used to
     // report came from those two, and they were 25 MB of the JSON report.
-    ignores: ['dist/*', 'desktop/out/**', 'extension/.output/**', 'extension/.wxt/**'],
+    // `scripts/harness/harness.js` is a bun --target browser bundle (gitignored, rebuilt
+    // by scripts/harness-gestures.ts); linting the generated file reported 94 errors that
+    // are all bundler output, and made `check --ci` red for a tree nobody edited.
+    ignores: ['dist/*', 'desktop/out/**', 'extension/.output/**', 'extension/.wxt/**', 'scripts/harness/harness.js'],
   },
   {
     // A resolve alias, not a package: electron.vite.config.ts and wxt.config.ts

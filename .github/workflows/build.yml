@@ -6,10 +6,14 @@ on:
       - v*
   workflow_dispatch:
 
-# The upload step rewrites the release body from the changelog, which the default
-# read-only token cannot do ("Resource not accessible by integration").
+# CI compiles the app and stops there. It does not sign and it does not publish:
+# the only signing key in CI is the debug keystore, so every APK it produced was
+# uninstallable over an existing NeoTube (INSTALL_FAILED_UPDATE_INCOMPATIBLE),
+# and until 0.3.7 it attached four of them to the release. The publisher builds
+# the arm64 package locally with the release keystore and creates the release
+# itself, so a release page never holds anything that cannot install.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -39,36 +43,3 @@ jobs:
       - name: build apk
         run: ./gradlew assembleFullRelease
         working-directory: android
-
-      # https://github.com/r0adkll/sign-android-release/issues/84#issuecomment-1889636075
-      - name: set build tool version
-        shell: bash
-        run: |
-          BUILD_TOOL_VERSION=$(ls /usr/local/lib/android/sdk/build-tools/ | tail -n 1)
-          echo "BUILD_TOOL_VERSION=$BUILD_TOOL_VERSION" >> $GITHUB_ENV
-          echo build tool version: $BUILD_TOOL_VERSION
-          echo "VERSION_CODE=$(jq -r '.versionCode' package.json)" >> $GITHUB_ENV
-
-      - uses: r0adkll/sign-android-release@v1
-        name: sign apk
-        id: sign_apk
-        with:
-          releaseDirectory: android/app/build/outputs/apk/full/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: ${{ secrets.ALIAS }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-        env:
-          BUILD_TOOLS_VERSION: ${{ env.BUILD_TOOL_VERSION }}
-
-      - name: rename apk
-        run: |
-          sudo apt-get update && sudo apt-get install -y rename
-          rename 's/release-unsigned-signed/release/' *.apk
-        working-directory: android/app/build/outputs/apk/full/release
-
-      - uses: softprops/action-gh-release@v2
-        name: upload apk
-        with:
-          body_path: metadata/en-US/changelogs/${{ env.VERSION_CODE }}04.txt
-          files: android/app/build/outputs/apk/full/release/*-release.apk

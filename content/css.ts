@@ -695,7 +695,10 @@ const cssDescription = css`
 
   #_nou_player_badge._nou_badge_pill {
     top: 14px;
-    left: 14px;
+    /* The same inset the fullscreen button uses: in landscape the notch, the punch
+     * hole and the rounded corner are all on this edge, and the pill was being
+     * drawn under them. */
+    left: calc(14px + var(--_nou_cutout_left, 0px));
     display: flex;
     align-items: center;
     gap: 6px;
@@ -709,6 +712,52 @@ const cssDescription = css`
 
   #_nou_player_badge._nou_badge_pill b {
     font-size: 14px;
+  }
+
+  /*
+   * A long press is answered by this app, not by the platform: the WebView raises
+   * its own context menu and starts a text selection on the video, which lands on
+   * top of the picture exactly while the rate is held. Nothing over a player needs
+   * a selection, a callout or a menu, and CSS cannot switch the callout off from
+   * inside a page that the shell owns, so both ends are done.
+   */
+  #movie_player,
+  #movie_player video,
+  #player-container-id {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /*
+   * A badge a drag keeps up for the whole gesture must not run the entrance
+   * animation: that animation ends at opacity 0 with forwards fill, so a badge
+   * built on the first move and kept until the finger lifts is invisible for all
+   * but its first 620 ms. That is what "changing the volume gives no feedback"
+   * was -- the number was updating on an element nobody could see.
+   */
+  #_nou_player_badge._nou_badge_live {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  /*
+   * While one of our drags owns the finger, the page's own control layer is held
+   * down. YouTube raises it on the first touch of the video and keeps it up for
+   * its autohide delay, so a scrub or an edge level was being drawn underneath a
+   * bar of controls that were never asked for -- and its buttons were still
+   * under the thumb that had already committed to a drag. Handed back on release.
+   * Our own fullscreen button is not inside these, so it is untouched.
+   */
+  html._nou_gesture_owns_finger #player-control-overlay,
+  html._nou_gesture_owns_finger .player-controls-content,
+  html._nou_gesture_owns_finger .ytp-chrome-bottom,
+  html._nou_gesture_owns_finger .ytp-gradient-bottom,
+  html._nou_gesture_owns_finger .ytp-gradient-top {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: none !important;
   }
 
   @keyframes _nou_badge {

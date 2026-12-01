@@ -44,7 +44,11 @@ export function flashBadge(doc: Document, options: BadgeOptions): HTMLElement | 
     badgeTimer = null
   }
 
-  const className = options.shape === 'pill' ? '_nou_badge _nou_badge_pill' : '_nou_badge'
+  // A badge that outlives the entrance animation needs the class that cancels it:
+  // ms: 0 means a drag is keeping it up, and the animation's last frame is opacity 0.
+  const live = options.ms === 0
+  const base = options.shape === 'pill' ? '_nou_badge _nou_badge_pill' : '_nou_badge'
+  const className = live ? `${base} _nou_badge_live` : base
   let badge = doc.getElementById(badgeId) as HTMLElement | null
   if (!badge) {
     if (!doc.body) {

@@ -58,6 +58,30 @@ export const isNewer = (candidate: string, current: string): boolean => {
   return false
 }
 
+/* The release page carries more than one .apk: CI attaches four builds signed
+ * with the debug keystore, and only the arm64 one built locally
+ * (NeoTube-<version>-arm64-v8a.apk) is signed with the app's release key. The
+ * updater used to take the first .apk in the asset list, which is usually CI's
+ * app-full-armeabi-v7a-release.apk -- it downloads fine and then Android refuses
+ * it with INSTALL_FAILED_UPDATE_INCOMPATIBLE, because a debug-signed package can
+ * never replace a release-signed install. That read as "you already have this
+ * version" to the user, on every release.
+ *
+ * So pick by name: only `NeoTube-` assets are ours, arm64 first, and a release
+ * carrying nothing but the CI builds yields no package at all. An honest "no
+ * package" beats a sixty-megabyte download that cannot install. */
+const APK_OWN = /^neotube-/i
+const APK_ARM64 = /arm64/i
+
+const pickApk = (assets: unknown[]): Record<string, unknown> | undefined => {
+  const candidates = assets.filter((asset) => {
+    const name = (asset as Record<string, unknown>)?.name
+    return typeof name === 'string' && name.toLowerCase().endsWith('.apk')
+  }) as Record<string, unknown>[]
+  const own = candidates.filter((asset) => APK_OWN.test(String(asset.name)))
+  return own.find((asset) => APK_ARM64.test(String(asset.name))) ?? own[0]
+}
+
 export const parseRelease = (json: unknown): AppRelease | null => {
   if (!json || typeof json !== 'object') {
     return null
@@ -69,10 +93,7 @@ export const parseRelease = (json: unknown): AppRelease | null => {
     return null
   }
   const assets = Array.isArray(release.assets) ? release.assets : []
-  const apk = assets.find((asset) => {
-    const name = (asset as Record<string, unknown>)?.name
-    return typeof name === 'string' && name.toLowerCase().endsWith('.apk')
-  }) as Record<string, unknown> | undefined
+  const apk = pickApk(assets)
   return {
     version: tag.replace(/^v/i, ''),
     page,

@@ -43,6 +43,19 @@ const HOLD_MS = 380
 const HOLD_MAX_MOVE_PX = 14
 const HOLD_RATE = 2
 
+/* An edge level engages at exactly the distance that ends a tap, so the two
+ * decisions cannot overlap: a tap that drifts is still a tap, and one more pixel
+ * on an edge is a drag. The threshold is then subtracted from the travel rather
+ * than ignored, because measuring from the touch start snaps the level by those
+ * pixels the moment it engages. */
+const LEVEL_START_PX = TAP_MAX_MOVE_PX
+
+/* The platform's long-press UI -- Chrome's own sheet, the WebView's context menu,
+ * a text selection -- has no business over a video held for speed. It is refused
+ * inside this area and left alone everywhere else on the page. */
+const PLAYER_AREA_SELECTOR = '#movie_player, #player-container-id, .html5-video-player'
+const LONG_PRESS_EVENTS = ['contextmenu', 'selectstart', 'dragstart'] as const
+
 const IGNORED_TARGET_SELECTOR = [
   'button',
   'a',
@@ -93,7 +106,10 @@ interface GestureState {
   claimed: boolean
   mode: 'idle' | 'scrub' | 'level'
   scrubTo: number | null
-  level: { control: LevelControl; base: number } | null
+  /* value is what this drag has set so far: the control reads back from the
+   * platform, which lags a move behind and still reports the saved value for
+   * brightness, so the drag keeps its own number and persists that one. */
+  level: { control: LevelControl; base: number; value: number } | null
 }
 
 function containsPoint(element: Element, x: number, y: number) {
@@ -189,6 +205,20 @@ export function exitFullscreen(doc: Document) {
   if (button && !button.disabled) {
     button.click()
   }
+}
+
+/* Put on <html> while one of our own drags owns the finger, so the stylesheet can
+ * hold the page's control layer down under it. Not set for a plain tap: that tap
+ * is the page's. */
+const GESTURE_CLASS = '_nou_gesture_owns_finger'
+
+/* What a drag does to the page under it: YouTube raises its control overlay on the
+ * first touch of the video and keeps it up for its own autohide delay, so a scrub
+ * or an edge level is drawn underneath a bar of controls that were never asked
+ * for -- two layers answering the same finger. The overlay is held down for the
+ * length of the gesture and handed back on the release. */
+const setOwnsFinger = (doc: Document, owns: boolean) => {
+  doc.documentElement?.classList.toggle(GESTURE_CLASS, owns)
 }
 
 export function attachPlayerGestureListeners(doc: Document, win: Window) {
@@ -395,7 +425,7 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       claimed,
       mode: 'idle',
       scrubTo: null,
-      level: edgeControl ? { control: edgeControl, base: edgeControl.value } : null,
+      level: edgeControl ? { control: edgeControl, base: edgeControl.value, value: edgeControl.value } : null,
     }
     gesture = state
 
@@ -409,6 +439,9 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       holdTimer = win.setTimeout(() => {
         holdTimer = null
         if (gesture !== state || state.cancelled || held) return
+        // Only a finger that is still doing nothing may become a speed change; a
+        // drag that locked in the meantime already owns it.
+        if (state.mode !== 'idle') return
         if (!isGestureContextValid(state)) return
         const video = playerVideo(doc)
         if (!video || video.paused) return
@@ -423,6 +456,9 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
         // The finger is still down: nothing that happens when it lifts should also
         // count as a swipe or a tap.
         state.cancelled = true
+        // The page is holding too -- its own press-for-double-speed is armed on the
+        // same finger -- and its controls came up with the touch.
+        setOwnsFinger(doc, true)
         flashBadge(doc, { shape: 'pill', title: `${HOLD_RATE}×`, ms: 0 })
       }, HOLD_MS)
     }
@@ -443,8 +479,8 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       return
     }
     if (state.level) {
-      const { control } = state.level
-      flashBadge(doc, { shape: 'pill', title: `${control.icon} ${control.label(control.value)}` })
+      const { control, value } = state.level
+      flashBadge(doc, { shape: 'pill', title: `${control.icon} ${control.label(value)}` })
     }
   }
 
@@ -508,12 +544,20 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
         playerOptions(win).scrub &&
         Math.abs(dx) >= SCRUB_START_PX &&
         Math.abs(dx) > Math.abs(dy) * HORIZONTAL_DOMINANCE_RATIO
-      const upright = Math.abs(dy) >= SCRUB_START_PX && Math.abs(dy) > Math.abs(dx) * HORIZONTAL_DOMINANCE_RATIO
+      const upright = Math.abs(dy) >= LEVEL_START_PX && Math.abs(dy) > Math.abs(dx) * HORIZONTAL_DOMINANCE_RATIO
       if (sideways) {
         gesture.mode = 'scrub'
         gesture.scrubTo = gesture.startTime
       } else if (upright && gesture.level) {
         gesture.mode = 'level'
+      }
+      if (gesture.mode !== 'idle') {
+        // A locked drag owns this finger. The hold timer is only disarmed by a move
+        // past HOLD_MAX_MOVE_PX, and an edge level locks at LEVEL_START_PX -- twelve
+        // -- so a slow brightness drag used to spend 380 ms and turn into 2x speed
+        // underneath itself.
+        clearHoldTimer()
+        setOwnsFinger(doc, true)
       }
     }
 
@@ -547,10 +591,21 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
         return
       }
       const { control, base } = level
-      // Up raises, down lowers, and the whole range is LEVEL_SPAN_PX of travel.
-      const delta = (-dy / LEVEL_SPAN_PX) * (control.max - control.min)
+      // Up raises, down lowers, over LEVEL_SPAN_PX of travel for the whole range.
+      // The threshold is subtracted rather than ignored (see LEVEL_START_PX), and a
+      // move that rounds to the value already set is dropped: each brightness step
+      // posts a window relayout on the UI thread, so repeating one is exactly the
+      // stutter this drag used to have.
+      const travel = Math.sign(dy) * (Math.abs(dy) - LEVEL_START_PX)
+      const delta = (-travel / LEVEL_SPAN_PX) * (control.max - control.min)
       const value = Math.min(Math.max(Math.round(base + delta), control.min), control.max)
-      control.set(value)
+      if (value !== level.value) {
+        level.value = value
+        control.set(value)
+      }
+      // Drawn on every move, changed or not: a drag that has run out of range used
+      // to answer with nothing at all, so the top and the bottom of the scale read
+      // as a drag the player never saw. The badge is one node updated in place.
       flashBadge(doc, { shape: 'pill', title: `${control.icon} ${control.label(value)}`, ms: 0 })
       return
     }
@@ -574,6 +629,9 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     gesture = null
     clearHoldTimer()
     endHold()
+    // Handed back first, on every ending: the overlay belongs to the page, and a
+    // drag that ended badly must not leave it held down.
+    setOwnsFinger(doc, false)
     if (!current) return
 
     // A scrub or an edge swipe holds one badge up for the whole gesture, so its
@@ -604,6 +662,9 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       // a brightness or volume drag that lands as play/pause or a control tap nobody
       // asked for. Same short window the scrub release uses.
       suppressedClicksUntil = Date.now() + 400
+      // Written down once, on the release: persisting per move means a synchronous
+      // localStorage write on every finger update, which is felt as drag lag.
+      current.level?.control.persist?.(current.level.value)
       fadeDragBadge(current)
       return
     }
@@ -671,9 +732,19 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
   }
 
   const onTouchCancel = () => {
+    // Cancelled, not released: the platform took the touch away -- a system
+    // gesture, the app going to the background. The drag already moved the level,
+    // so keep that value, and take the badge down: a badge drawn with ms: 0 has no
+    // timer of its own and would sit on the video until something else flashed one.
+    const cancelled = gesture
     gesture = null
     clearHoldTimer()
     endHold()
+    setOwnsFinger(doc, false)
+    if (cancelled && (cancelled.mode === 'level' || cancelled.mode === 'scrub')) {
+      cancelled.level?.control.persist?.(cancelled.level.value)
+      doc.getElementById('_nou_player_badge')?.remove()
+    }
   }
 
   // The start has to be cancellable: the second tap of a double tap is taken from
@@ -690,10 +761,36 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
   doc.addEventListener('pointerdown', onPointerDown, { capture: true, passive: false })
   doc.addEventListener('pointermove', onPointerMove, { capture: true, passive: false })
 
+  /* A long press over the video raises Chrome's own sheet, or the system WebView's
+   * context menu and text selection, on top of the picture -- and a long press over
+   * the video is this app's 2x speed. Nothing in the player has a use for the
+   * platform's long-press UI, so it is refused there and nowhere else: the rest of
+   * the page keeps its own menus. */
+  const onPlayerLongPress = (event: Event) => {
+    // Duck-typed rather than instanceof: the page's element classes are not the
+    // shell's, and a bare Element check throws where the global is missing.
+    const target = event.target as Element | null
+    if (!target || typeof target.closest !== 'function') {
+      return
+    }
+    // While the rate is held the finger is by definition on the player, even if the
+    // event's target has moved up to the container.
+    if (!held && !target.closest(PLAYER_AREA_SELECTOR)) {
+      return
+    }
+    if (event.cancelable) {
+      event.preventDefault()
+    }
+  }
+  for (const type of LONG_PRESS_EVENTS) {
+    doc.addEventListener(type, onPlayerLongPress, { capture: true, passive: false })
+  }
+
   return () => {
     gesture = null
     clearHoldTimer()
     endHold()
+    setOwnsFinger(doc, false)
     suppressedClicksUntil = 0
     doc.removeEventListener('touchstart', onTouchStart, { capture: true })
     doc.removeEventListener('touchmove', onTouchMove, { capture: true })
@@ -702,6 +799,9 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     doc.removeEventListener('click', onClick, { capture: true })
     doc.removeEventListener('pointerdown', onPointerDown, { capture: true })
     doc.removeEventListener('pointermove', onPointerMove, { capture: true })
+    for (const type of LONG_PRESS_EVENTS) {
+      doc.removeEventListener(type, onPlayerLongPress, { capture: true })
+    }
   }
 }
 

@@ -75,8 +75,12 @@ export function getCurrentBrightness(win?: Window) {
 }
 
 export function applyBrightness(percent: number, win?: Window) {
-  // The native side takes 0..1, with -1 meaning "hand control back to Android".
-  pageWindow(win)?.NouTubeI?.setBrightness?.(bridgeToken(win), percent >= 100 ? -1 : gammaToLinear(percent / 100))
+  // The native side takes 0..1. The top of the scale is full brightness, not -1:
+  // -1 hands the window back to Android's own setting, so a drag that reached the
+  // top used to snap the screen to whatever the system had -- on a phone set to
+  // 30% that is the drag ending at its dimmest. Handing back is resetBrightness,
+  // which is what the panel's reset does.
+  pageWindow(win)?.NouTubeI?.setBrightness?.(bridgeToken(win), gammaToLinear(Math.min(percent, 100) / 100))
 }
 
 export function setBrightness(percent: number, win?: Window) {
@@ -123,7 +127,11 @@ export interface LevelControl {
   readonly max: number
   readonly value: number
   label(value: number): string
+  /* Live only, called on every step of a drag: this is on the finger's path, so
+   * it must not touch storage or anything else that blocks. */
   set(value: number): void
+  /* Called once when the drag ends, for a level whose position has to be kept. */
+  persist?(value: number): void
 }
 
 export function getLevelControl(kind: 'brightness' | 'volume', win?: Window): LevelControl | undefined {
@@ -139,7 +147,13 @@ export function getLevelControl(kind: 'brightness' | 'volume', win?: Window): Le
         return getCurrentBrightness(win)
       },
       label: (value) => `${Math.round(value)}%`,
+      // applyBrightness, not setBrightness: the latter also writes localStorage,
+      // and a synchronous disk write per finger move is felt as the drag lagging
+      // a beat behind the thumb. The drag persists once, on release.
       set: (value) => {
+        applyBrightness(value, win)
+      },
+      persist: (value) => {
         setBrightness(value, win)
       },
     }

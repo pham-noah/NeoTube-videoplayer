@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { parseHTML } from 'linkedom'
 import { SEEK_STEP_SECONDS } from '../lib/seek'
+import { applyBrightness, gammaToLinear, resetBrightness } from './player-levels'
 import { attachPlayerGestureListeners, isPlayerGesturesSupported } from './player-gestures'
 import { resetSeekChain, seekTo } from './seek'
 
@@ -394,6 +395,11 @@ describe('scrub, edge levels and stacked seeks', () => {
   const setPlayback = (video: Element, currentTime: number, duration: number) => {
     Object.defineProperty(video, 'currentTime', { value: currentTime, writable: true, configurable: true })
     Object.defineProperty(video, 'duration', { value: duration, writable: true, configurable: true })
+    // The hold path reads the element's rate and refuses a non-finite one, so a
+    // linkedom video with no rate at all would make every hold test pass by never
+    // running. Give it the rate a playing video has.
+    Object.defineProperty(video, 'playbackRate', { value: 1, writable: true, configurable: true })
+    Object.defineProperty(video, 'paused', { value: false, writable: true, configurable: true })
   }
 
   const setWidth = (window: Window, width: number) => {
@@ -474,6 +480,262 @@ describe('scrub, edge levels and stacked seeks', () => {
     expect(indices.length).toBeGreaterThan(0)
     expect(indices[indices.length - 1]).toBeGreaterThan(4)
     detach()
+  })
+
+  /* The three pixels below are the drag people complain about: it used to wait
+   * 14 px before engaging and then measure from the touch start, so the level
+   * sat still and then snapped by that whole distance. */
+  test('an edge drag engages at the tap threshold and does not jump the value', () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    const writes: number[] = []
+    window.NouTubeToken = 'token'
+    window.NouTubeI = {
+      setBrightness: (_token: string, value: number) => writes.push(value),
+      getBrightness: () => 0.5,
+    } as unknown as Window['NouTubeI']
+    const video = document.querySelector('video')!
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const moveTo = (y: number) =>
+      video.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', video, [{ clientX: 20, clientY: y }]))
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 20, clientY: 100 }]))
+    moveTo(111)
+    // 11 px is still within TAP_MAX_MOVE_PX: this could yet be a tap, so the
+    // level must not have moved.
+    expect(writes.length).toBe(0)
+    moveTo(112)
+    // Locked here, at the finger. Engaging is not a value change.
+    expect(writes.length).toBe(0)
+    moveTo(121)
+    // 9 px of travel from the anchor, not 21 from the touch start.
+    expect(writes.length).toBe(1)
+    expect(writes[0]).toBeLessThan(gammaToLinear(0.87))
+    expect(writes[0]).toBeGreaterThan(gammaToLinear(0.8))
+    // The badge is up, and it is the live kind: the entrance animation ends at
+    // opacity 0, so a drag badge without this class is invisible after 620 ms.
+    const badge = document.getElementById('_nou_player_badge')!
+    expect(badge.textContent).toContain('%')
+    expect(badge.className).toContain('_nou_badge_live')
+    detach()
+  })
+
+  /* The long press that is meant to be 2x speed also raises Chrome's own sheet and
+   * the WebView's context menu, which lands over the picture instead of just the
+   * video playing faster. */
+  test('a long press on the player cannot raise the platform menu', () => {
+    const { document, detach } = setupDom({ fullscreen: true })
+    const video = document.querySelector('video')!
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+
+    const onVideo = new EventCtor('contextmenu', { bubbles: true, cancelable: true })
+    video.dispatchEvent(onVideo)
+    expect(onVideo.defaultPrevented).toBe(true)
+
+    // The page keeps its own menus: only the player refuses them.
+    const elsewhere = document.createElement('div')
+    document.body.appendChild(elsewhere)
+    const onPage = new EventCtor('contextmenu', { bubbles: true, cancelable: true })
+    elsewhere.dispatchEvent(onPage)
+    expect(onPage.defaultPrevented).toBe(false)
+    detach()
+  })
+
+  test('a cancelled brightness drag keeps its value and takes its badge down', () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    const writes: number[] = []
+    window.NouTubeToken = 'token'
+    window.NouTubeI = {
+      setBrightness: (_token: string, value: number) => writes.push(value),
+      getBrightness: () => 0.5,
+    } as unknown as Window['NouTubeI']
+    const video = document.querySelector('video')!
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 20, clientY: 100 }]))
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', video, [{ clientX: 20, clientY: 140 }]))
+    expect(document.getElementById('_nou_player_badge')).not.toBeNull()
+    const before = writes.length
+
+    // The platform takes the touch away: a system gesture, the app to the
+    // background. Nothing is released, so this is the only place the value can be
+    // written down -- and the only place the ms: 0 badge can be taken away, since
+    // it has no timer of its own.
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchcancel', video, []))
+    expect(document.getElementById('_nou_player_badge')).toBeNull()
+    expect(writes.length).toBe(before + 1)
+    expect(writes[writes.length - 1]).toBe(writes[before - 1])
+    detach()
+  })
+
+  /* The hold timer is disarmed by a move past HOLD_MAX_MOVE_PX (14), and an edge
+   * level locks at LEVEL_START_PX (12): a drag that crept twelve pixels and then
+   * slowed down was still armed, and 380 ms later it turned into 2x speed. */
+  test('a slow edge drag never turns into a hold for speed', async () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    window.NouTubeToken = 'token'
+    window.NouTubeI = {
+      setBrightness: () => {},
+      getBrightness: () => 0.5,
+    } as unknown as Window['NouTubeI']
+    const video = document.querySelector('video')!
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 20, clientY: 100 }]))
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', video, [{ clientX: 20, clientY: 113 }]))
+    await new Promise((resolve) => setTimeout(resolve, 430))
+    expect(video.playbackRate).not.toBe(2)
+    detach()
+  })
+
+  test('a move that lands on the value already set is not applied again', () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    const indices: number[] = []
+    window.NouTubeToken = 'token'
+    window.NouTubeI = {
+      getVolumeSteps: () => 15,
+      getVolumeIndex: () => 4,
+      setVolumeIndex: (_token: string, index: number) => indices.push(index),
+    } as unknown as Window['NouTubeI']
+    const video = document.querySelector('video')!
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const moveTo = (y: number) =>
+      video.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', video, [{ clientX: 380, clientY: y }]))
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 380, clientY: 300 }]))
+    moveTo(288)
+    // Under one step of travel: the index has not changed, so nothing is posted.
+    moveTo(280)
+    expect(indices).toEqual([])
+    moveTo(268)
+    moveTo(250)
+    // Two steps for four moves: the native call runs once per step, not per event.
+    expect(indices).toEqual([5, 6])
+    detach()
+  })
+
+  /* At the top of the scale the value stops moving, and the badge used to be drawn
+   * inside the "value changed" branch: the drag answered with nothing, which reads
+   * as a gesture the player ignored -- and that is the exact shape of the earlier
+   * "changing the volume gives no feedback" complaint. */
+  test('a drag that has run out of range still answers with its badge', () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    const calls: number[] = []
+    window.NouTubeToken = 'token'
+    window.NouTubeI = {
+      setBrightness: (_token: string, value: number) => {
+        calls.push(value)
+      },
+      // Already at the top: this is where a drag has nothing left to change.
+      getBrightness: () => 1,
+      getVolumeSteps: () => 15,
+      getVolumeIndex: () => 15,
+      setVolumeIndex: () => {},
+    } as unknown as Window['NouTubeI']
+    const video = document.querySelector('video')!
+    setPlayback(video, 60, 600)
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 30, clientY: 300 }]))
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', video, [{ clientX: 30, clientY: 200 }]))
+
+    const badge = document.getElementById('_nou_player_badge')
+    expect(badge).not.toBeNull()
+    expect(badge!.textContent).toContain('100%')
+    // Nothing to apply, so nothing is applied: only the badge moves.
+    expect(calls).toEqual([])
+    detach()
+  })
+
+  /* A scrub used to be drawn under YouTube's own control bar, which the page
+   * raises on the first touch, and its buttons still took the tail of the drag.
+   * The overlay is held down for the length of the gesture and handed back on the
+   * release -- including a release nobody meant. */
+  test('the page control layer is held down for the length of a drag, and handed back', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 60, 600)
+    const html = document.documentElement
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+
+    expect(html.classList.contains('_nou_gesture_owns_finger')).toBe(false)
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 50, clientY: 300 }]))
+    // The touch alone is not a drag yet: a tap belongs to the page.
+    expect(html.classList.contains('_nou_gesture_owns_finger')).toBe(false)
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', video, [{ clientX: 200, clientY: 302 }]))
+    expect(html.classList.contains('_nou_gesture_owns_finger')).toBe(true)
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchend', video, [], [{ clientX: 200, clientY: 302 }]))
+    expect(html.classList.contains('_nou_gesture_owns_finger')).toBe(false)
+    detach()
+  })
+
+  test('a cancelled drag hands the page controls back too', () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    window.NouTubeToken = 'token'
+    window.NouTubeI = {
+      setBrightness: () => {},
+      getBrightness: () => 0.5,
+    } as unknown as Window['NouTubeI']
+    const video = document.querySelector('video')!
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 20, clientY: 100 }]))
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', video, [{ clientX: 20, clientY: 160 }]))
+    expect(document.documentElement.classList.contains('_nou_gesture_owns_finger')).toBe(true)
+    // The platform takes the touch away: a system gesture, the app going back.
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchcancel', video, []))
+    expect(document.documentElement.classList.contains('_nou_gesture_owns_finger')).toBe(false)
+    detach()
+  })
+
+  /* The hold is the page's own press-for-double-speed as well as ours: both timers
+   * run on the same finger, and both put something on the video. Ours takes the
+   * overlay down so only one of them is visible. */
+  test('a hold hides the page controls as well as drawing its own pill', async () => {
+    const { document, detach } = setupDom()
+    const video = document.querySelector('video')!
+    setPlayback(video, 60, 600)
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 300, clientY: 300 }]))
+    await new Promise((resolve) => setTimeout(resolve, 430))
+    expect(video.playbackRate).toBe(2)
+    expect(document.documentElement.classList.contains('_nou_gesture_owns_finger')).toBe(true)
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchend', video, [], [{ clientX: 300, clientY: 300 }]))
+    expect(video.playbackRate).toBe(1)
+    expect(document.documentElement.classList.contains('_nou_gesture_owns_finger')).toBe(false)
+    detach()
+  })
+
+  /* The top of the brightness scale handed the window back to Android (-1) instead
+   * of asking for full: drag the brightness all the way up on a phone that sits at
+   * 30% and the screen dims to 30% at the end of the drag. Handing back is its own
+   * action. */
+  test('the top of the brightness scale is full brightness, not a hand-back to Android', () => {
+    const calls: number[] = []
+    const win = {
+      NouTubeToken: 'token',
+      NouTubeI: {
+        setBrightness: (_token: string, value: number) => {
+          calls.push(value)
+        },
+      },
+    } as unknown as Window
+
+    applyBrightness(100, win)
+    applyBrightness(0, win)
+    resetBrightness(win)
+
+    expect(calls[0]).toBe(1)
+    expect(calls[1]).toBe(0)
+    // Only the reset says "the window is yours again".
+    expect(calls[2]).toBe(-1)
   })
 
   test('repeated double taps add up from where the run started', () => {

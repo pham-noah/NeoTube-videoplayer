@@ -53,3 +53,4 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/metadata/ios/en-US/release_notes.txt
 .sync-report.txt
+scripts/harness/harness.js

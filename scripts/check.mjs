@@ -6,6 +6,8 @@
  *   bun run check --all            # the same, plus the extension's and the desktop's programs
  *   bun run check --ci             # what CI runs: whole-tree lint, nothing written
  *   bun run check --bundle         # only build the injected script (0.6 s)
+ *   bun run check --releases       # the newest release page: one APK, release-signed
+ *                                  # (downloads ~62 MB, so it is opt-in and never in CI)
  *
  * Why a script and not four remembered commands: two of the four carry a rule that
  * only lives in someone's head. Lint runs on the files you touched and, under
@@ -124,6 +126,13 @@ if (BUNDLE_ONLY) {
   }
 
   checkBundle()
+
+  if (has('--releases')) {
+    // One asset, signed with the release key. A page that holds a debug build hands
+    // out a file that cannot install over an existing NeoTube, so this reads the
+    // newest page rather than trusting the release script's guard.
+    run('releases  newest page holds one release-signed arm64 APK', 'bun', ['scripts/release-audit.ts', '--signers=1'])
+  }
 
   if (ALL) {
     run('types     extension', 'bun', ['x', 'tsc', '--noEmit', '-p', 'extension/tsconfig.json'])
