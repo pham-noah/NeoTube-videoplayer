@@ -507,7 +507,26 @@
     "changedHint": "Impostazioni che differiscono dai valori predefiniti.",
     "changedNone": "Tutto è ai valori predefiniti",
     "changedNoneHint": "Modifica un’impostazione e comparirà qui.",
-    "resetOne": "Reimposta"
+    "resetOne": "Reimposta",
+    "clearDataTitle": "Cancella i dati WebView",
+    "clearDataMessage": "Tutti i cookie e la cronologia di navigazione verranno rimossi.",
+    "clearDataDone": "Dati WebView cancellati",
+    "ytDlpUpdateFailed": "Impossibile aggiornare yt-dlp",
+    "player": {
+      "label": "Pagina di riproduzione",
+      "gestures": "Gesti di scorrimento",
+      "fullscreenSwipe": "Scorri su o giù per lo schermo intero",
+      "gesturesHint": "Scorri o tocca il video per controllarlo",
+      "doubleTapSeek": "Doppio tocco per saltare",
+      "scrub": "Trascina di lato per spostarti",
+      "edgeLevels": "Scorri sul bordo per luminosità e volume",
+      "holdSpeed": "Tieni premuto per 2×",
+      "hints": "Suggerimenti sui gesti",
+      "chapters": "Elenco capitoli",
+      "chaptersHint": "Vai a un capitolo dal pannello a schermo intero",
+      "replayHints": "Mostra di nuovo i suggerimenti",
+      "replayHintsDone": "I suggerimenti appariranno sul prossimo video"
+    }
   },
   "native": {
     "format_bestQuality": "Migliore qualità",
@@ -649,5 +668,25 @@
     "settings": "Impostazioni",
     "shortcuts": "Scorciatoie da tastiera",
     "closeModal": "Chiudi finestra di dialogo o pannello"
+  },
+  "player": {
+    "description": "Descrizione",
+    "exitFullscreen": "Esci da schermo intero",
+    "lock": "Blocca",
+    "unlock": "Sblocca",
+    "speed": "Velocità",
+    "quality": "Qualità",
+    "switchSide": "Cambia lato",
+    "close": "Chiudi",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "controls": "Controlli del lettore",
+    "captions": "Sottotitoli",
+    "chapters": "Capitoli"
+  },
+  "gestures": {
+    "dragScrub": "Trascina per scorrere",
+    "doubleTap": "Doppio tocco sul lato: 10 secondi",
+    "holdSpeed": "Tieni premuto per 2×"
   }
 }

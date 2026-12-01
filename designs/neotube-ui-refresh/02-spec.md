@@ -62,9 +62,13 @@ Extracted from `FeatureEmptyState`-style markup in `FeedModal.tsx` (the icon/tit
 actions block already there; lift it out, do not rewrite it).
 
 ```tsx
-type Props = { icon: MaterialIconsIconName; title: string; body: string
+type Props = {
+  icon: MaterialIconsIconName
+  title: string
+  body: string
   actions?: { label: string; onPress: () => void; tone?: 'accent' | 'plain' }[]
-  tone?: 'neutral' | 'danger' }
+  tone?: 'neutral' | 'danger'
+}
 ```
 
 - icon chip 52×52 radius 18, `bg-accent-500/14 text-accent-300`; `danger` → `red-500/14`.
@@ -104,8 +108,15 @@ Files: `components/header/NouHeader.tsx` (structure + colours),
 **Bar.** One container, three zones:
 
 ```tsx
-<View style={{ borderRadius: 27, backgroundColor: tokens.frostBar.fill, ...tokens.frostBar.rim, boxShadow: tokens.shadowBar }}
-      className="absolute left-3 right-3 h-[54px] flex-row items-center px-2 gap-1.5">
+<View
+  style={{
+    borderRadius: 27,
+    backgroundColor: tokens.frostBar.fill,
+    ...tokens.frostBar.rim,
+    boxShadow: tokens.shadowBar,
+  }}
+  className="absolute left-3 right-3 h-[54px] flex-row items-center px-2 gap-1.5"
+>
   {/* nav: back / forward / home / reload (each 40×40) */}
   {/* context: favicon + page title, flex-1, text-[13px] */}
   {/* actions: rate pill, quality pill, star, overflow (each 40×40) */}
@@ -118,13 +129,13 @@ Files: `components/header/NouHeader.tsx` (structure + colours),
   so `frostBar.fill` is already opaque enough; on iOS/web the blur does the rest.
 - Icon colour becomes scheme-only (`onAccent`-like white on dark glass, `zinc-900` on
   light), not `colors.iconLight`. `headerControlColor` currently flips to `slate-700` for a
-  light *scheme*; the bar is always its own surface, so it must flip on the bar's material,
+  light _scheme_; the bar is always its own surface, so it must flip on the bar's material,
   which is the same signal — keep the variable, change its value to `zinc-900`/`zinc-100`.
 - `toolbarPillLabelClass` → `bg-black/[0.06] dark:bg-white/[0.12]`, `text-[12px] font-semibold`,
   no border. Selected (e.g. quality `4K` set) → `bg-accent-600 text-white`.
 - Gap 16 → 6 within zones, 8 between zones; every hit target stays ≥40 px (currently
   `h-11 min-w-11`, keep that).
-- `autoHideHeader` / `hideToolbarWhenScrolled`: animate the *bar container* height 54→0 and
+- `autoHideHeader` / `hideToolbarWhenScrolled`: animate the _bar container_ height 54→0 and
   translateY −8 at 180 ms; keep the existing scroll listener, only change the target.
 
 **Info sheet (optional, separate from the bar).** The panel under the video in
@@ -156,7 +167,7 @@ Files: `components/modal/FeedModal.tsx`, `components/feed/FeedItem.tsx`,
 
 - **Filter chips** replace the channel dropdown (`FeedModal.tsx` header): horizontal
   `ScrollView` of `All` + one chip per channel/folder, selected = `bg-accent-500/18
-  text-accent-300 ring-accent-500/45`, unselected = `bg-white/[0.07] text-zinc-400`.
+text-accent-300 ring-accent-500/45`, unselected = `bg-white/[0.07] text-zinc-400`.
   Keep the existing filter state (`currentFilterLabel`) — this is presentation only.
 - **Day grouping**: `SectionList` (or a `FlatList` with sticky headers) over
   `bookmark.created_at`: `Today / Yesterday / This week / Earlier`. Header =
@@ -210,7 +221,7 @@ Files: `components/modal/SettingsTree.tsx`, `components/modal/settings/primitive
 - **Rows**: `SettingsNavRow` / `SettingsActionRow` / `SettingsToggleRow` → `py-3`,
   `gap-3`, icon chip 36×36 `rounded-chip bg-white/[0.07]` (accent glyph when the row is the
   active one), divider `dividerCls` instead of `border-b-2`, description `text-label
-  text-secondary`, chevron `zinc-500`. Section label → `text-caption text-zinc-400`
+text-secondary`, chevron `zinc-500`. Section label → `text-caption text-zinc-400`
   (6.31:1 vs today's 3.35:1).
 - **Appearance**: move the accent block (`AccentDots`, `SettingsModalTabSettings.tsx:1050`)
   directly under a new **toolbar preview** card at the top of the page, above the toggles.
@@ -236,7 +247,7 @@ Files: `components/modal/SettingsTree.tsx`, `components/modal/settings/primitive
   notes `text-label text-tertiary`, keyword rows on `dividerCls` + `GlassSwitch` +
   trash icon `zinc-500`. Empty copy stays.
 
-**Assets needed:** three 1× preview PNGs are *not* needed — draw the theme cards in CSS/RN
+**Assets needed:** three 1× preview PNGs are _not_ needed — draw the theme cards in CSS/RN
 views (`bg-[#0a0c12]`, `bg-gradient-to-b from-[#1a2233] to-[#0b0e16]`, `bg-[#f4f7fd]`).
 
 ---
@@ -246,7 +257,7 @@ views (`bg-[#0a0c12]`, `bg-gradient-to-b from-[#1a2233] to-[#0b0e16]`, `bg-[#f4f
 `lib/motion.ts` (new, ~30 lines): export `ease.standard`, `dur.*`, and
 `useReducedMotion()` = `settings$.reduceEffects || AccessibilityInfo.isReduceMotionEnabled()`.
 Every `withTiming` in the touched components reads from it. The four patterns are in
-`01-tokens.md` §5; the only ones this pass *requires* are sheet in/out, bar hide, and the
+`01-tokens.md` §5; the only ones this pass _requires_ are sheet in/out, bar hide, and the
 switch thumb.
 
 ---
@@ -273,7 +284,7 @@ Manual, on a device or emulator (light page is the case that breaks today):
 6. `reduceEffects` on → no transforms, only crossfades.
 
 Known risks: `lib/glass-css.ts` selectors track YouTube's markup (unchanged by this pass,
-but the sheet restyle must not assume page DOM); `frostBar` on iOS over a *video* frame is
+but the sheet restyle must not assume page DOM); `frostBar` on iOS over a _video_ frame is
 the one case where translucency can still fight legibility — if it does, raise the alpha to
 0.9 for the bar only; the `Switch` → `GlassSwitch` swap changes hit areas, so check
 `accessibilityRole` and the Android TalkBack pass before shipping.

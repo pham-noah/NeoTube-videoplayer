@@ -12,17 +12,9 @@ export const EmbedVideoModal: React.FC<{
   scriptOnStart: string
   userScriptsOnStart?: string[]
   onClose: () => void
-}> = ({
-  videoId,
-  scriptOnStart,
-  userScriptsOnStart,
-  onClose,
-}) => {
+}> = ({ videoId, scriptOnStart, userScriptsOnStart, onClose }) => {
   const customUserAgent = useValue(settings$.userAgent)
-  const userAgent = resolveUserAgent(
-    isIos ? 'ios' : (desktopPlatform() ?? 'android'),
-    customUserAgent,
-  )
+  const userAgent = resolveUserAgent(isIos ? 'ios' : (desktopPlatform() ?? 'android'), customUserAgent)
   const url = `https://www.youtube.com/embed/${videoId}`
   const ref = useRef<any>(null)
   useEffect(() => {

@@ -1,6 +1,6 @@
 // https://docs.expo.dev/guides/using-eslint/
-const { defineConfig } = require('eslint/config');
-const expoConfig = require('eslint-config-expo/flat');
+const { defineConfig } = require('eslint/config')
+const expoConfig = require('eslint-config-expo/flat')
 
 module.exports = defineConfig([
   expoConfig,
@@ -17,6 +17,21 @@ module.exports = defineConfig([
     },
   },
   {
-    ignores: ['dist/*'],
+    // Build output, not source. `desktop/out` and `extension/.output` hold
+    // bundled JS: 14,626 of 14,785 messages a whole-tree `bunx eslint .` used to
+    // report came from those two, and they were 25 MB of the JSON report.
+    ignores: ['dist/*', 'desktop/out/**', 'extension/.output/**', 'extension/.wxt/**'],
   },
-]);
+  {
+    // A resolve alias, not a package: electron.vite.config.ts and wxt.config.ts
+    // point `expo-modules-core-polyfill` at expo-modules-core's web polyfill and the
+    // entrypoints declare it in env.d.ts, so node resolution can never find it.
+    files: ['desktop/src/renderer/**/*.tsx', 'extension/entrypoints/**/*.tsx'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^expo-modules-core-polyfill$'] }] },
+  },
+  {
+    // scripts/ run under Bun, not under Expo, so env names come from argv.
+    files: ['scripts/**/*.{ts,mjs}'],
+    rules: { 'expo/no-dynamic-env-var': 'off' },
+  },
+])

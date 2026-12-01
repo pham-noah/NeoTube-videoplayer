@@ -42,8 +42,8 @@ Three things about that wiring that cost time to get right, all verified on a re
 - The file lives at the **repository root**; Gradle reads it as `../keystore.properties`
   because `rootProject` for `android/app/build.gradle` is `android/`.
 - The `release` signing config must be declared **inside** the `signingConfigs {}` block. Put it
-  anywhere later in `android {}` and the build fails with *"Could not get unknown property
-  'release' for SigningConfig container"*, because `buildTypes` resolves it first.
+  anywhere later in `android {}` and the build fails with _"Could not get unknown property
+  'release' for SigningConfig container"_, because `buildTypes` resolves it first.
 - Gradle does **not** treat `keystore.properties` as a task input. Add it after a build already
   produced a debug-signed APK and `:app:packageFullRelease` stays `UP-TO-DATE`, silently handing
   back the old artifact. Delete `android/app/build/outputs/apk/full/release/*.apk` (or bump
@@ -63,7 +63,7 @@ same on any device that ran a debug build. Releases after it upgrade normally.
 
 ## 2. Version
 
-`package.json` is the source of truth for Android *and* iOS:
+`package.json` is the source of truth for Android _and_ iOS:
 
 ```json
 "version": "0.7.4",     // versionName
@@ -88,19 +88,28 @@ Bump `versionCode` for every upload, including an upload that only fixes the pre
 ## 3. Build
 
 ```bash
-build-neotube.bat assembleFullRelease -PreactNativeArchitectures=arm64-v8a
+bun scripts/build-release.mjs            # sync, build, verify, copy to ../release
+bun scripts/build-release.mjs --clean    # throw the mirror away first
 ```
 
-Produces `android/app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk`. `full`
-includes the non-free dependencies; `foss` is the F-Droid variant. Splits are per-ABI, so ship
-the `arm64-v8a` APK and say so — a `arm64-v8a`-only build will not install on a 32-bit device.
+It syncs a short-path mirror (`C:/nt`), installs the keystore, runs `expo prebuild --clean` so
+`app.config.ts` decides the app id, mirrors `package.json`'s version into Gradle, builds
+`arm64-v8a`, and refuses to hand back an APK whose signer is not the published release key. It
+writes `../release/NeoTube-<ver>-arm64-v8a.apk`. `--print-toolchain` shows the JDK/SDK it picked;
+`--verify-only=<apk>` re-checks an artefact you already have.
+
+**`build-neotube.bat` is for local debug builds, not for a release.** It builds whatever is in the
+gitignored `android/` directory, which lags `app.config.ts` and can still stamp upstream's
+`jp.nonbili.noutube` — that installs as a second app instead of updating `dev.neotube.app`.
+
+`full` includes the non-free dependencies; `foss` is the F-Droid variant. Splits are per-ABI, so
+ship the `arm64-v8a` APK and say so — an `arm64-v8a`-only build will not install on a 32-bit
+device.
 
 Check the artifact itself before shipping it:
 
 ```bash
-BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
-"$BT/aapt" dump badging android/app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk |
-  grep -E '^package|sdkVersion|native-code'
+bun scripts/build-release.mjs --verify-only=../release/NeoTube-<ver>-arm64-v8a.apk
 ```
 
 ## 4. Store metadata and changelogs
@@ -148,29 +157,26 @@ ever been committed. Two things to know:
 
 Four workflows remain, all secret-gated, so a fork runs green without publishing anything:
 
-| Workflow | What it does on a fork |
-|---|---|
-| `test.yml` | typecheck, `bun test`, lint, Android module unit tests — keep |
-| `build.yml` | builds the app, signs with the `SIGNING_*` secrets, uploads artifacts and release assets |
-| `upstream-sync.yml` | weekly merge of NouTube into a branch + PR. Needs "Allow GitHub Actions to create and approve pull requests" in Settings → Actions |
-| `release-extension.yml` | skips every store step unless the Chrome/Firefox secrets exist |
+| Workflow                | What it does on a fork                                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `test.yml`              | `bun test`, the app typecheck, whole-tree lint, the extension and desktop typechecks, and the Android module unit tests            |
+| `build.yml`             | builds the app, signs with the `SIGNING_*` secrets, uploads artifacts and release assets                                           |
+| `upstream-sync.yml`     | weekly merge of NouTube into a branch + PR. Needs "Allow GitHub Actions to create and approve pull requests" in Settings → Actions |
+| `release-extension.yml` | skips every store step unless the Chrome/Firefox secrets exist                                                                     |
 
 `release-desktop.yml` and `flatpak-assets.yml` were upstream's desktop channels and have been
 removed: they need Apple/Flatpak credentials this fork will never have, and a pipeline that
 cannot run is a pipeline that silently rots.
 
-**Known gap, unrelated to the app:** `bunx wxt build` in `extension/` fails today with
-*"Could not load extension/lib/feeder (imported by entrypoints/background.ts)"* — an `@/` import
-in the extension's background entry that resolves inside `extension/` instead of the repo root.
-It fails identically on the pre-change tree, so it is not a regression, but do not publish the
-browser extension until it is fixed. The app and content script are unaffected.
+The same gates run locally in one command: `bun run check` (about 20 s) for the app,
+`bun run check:all` (about 35 s) to include `extension/` and `desktop/`.
 
 ## 8. Before you tag
 
-1. `bun run typecheck`, `bun test`, `bunx expo lint` — all green.
-2. `build-neotube.bat :nou-tube-view:testFullDebugUnitTest :nou-tube-view:testFossDebugUnitTest`.
-3. Install the built APK over the previous release (same signer) and open a video — the smoke
+1. `bun run check:all` — tests, every typecheck program, lint, and the injected bundle.
+2. Install the built APK over the previous release (same signer) and open a video — the smoke
    test that catches a broken content-script bundle.
-4. `aapt dump badging` version code and ABI, `apksigner verify --print-certs` signer.
-5. Changelog file for the new `versionCode`, description claims re-read, and the release notes
+3. `bun scripts/build-release.mjs --verify-only=…` already printed the version code, the ABI and
+   the signer; re-read them there rather than trusting either file.
+4. Changelog file for the new `versionCode`, description claims re-read, and the release notes
    mention it is a fork of NouTube.

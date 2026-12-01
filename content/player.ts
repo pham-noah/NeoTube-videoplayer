@@ -39,7 +39,9 @@ window.addEventListener('noutube:settings', applySavedAutoplayPolicy)
 // Attribute observation also catches YouTube re-enabling the toggle.
 if (typeof MutationObserver !== 'undefined') {
   new MutationObserver(throttle(applySavedAutoplayPolicy, 1000)).observe(document, {
-    childList: true, subtree: true, attributes: true,
+    childList: true,
+    subtree: true,
+    attributes: true,
     attributeFilter: ['aria-checked', 'aria-pressed'],
   })
 }
@@ -227,7 +229,9 @@ export function handleVideoPlayer(el: any) {
   applySavedPlaybackQualityOnce(player)
   // onApiChange fires when the player's modules (captions included) load, which
   // is the earliest point setOption('captions', ...) is accepted.
-  const onApiChange = () => { if (isCurrent()) applyCaptionFontScale(el) }
+  const onApiChange = () => {
+    if (isCurrent()) applyCaptionFontScale(el)
+  }
   el.addEventListener('onApiChange', onApiChange)
   applySavedAutoplayPolicy()
   applyCaptionFontScale(el)

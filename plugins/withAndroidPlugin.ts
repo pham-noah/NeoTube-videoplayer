@@ -25,17 +25,20 @@ const KEEP_RULES: { comment: string; rule: string }[] = [
 ]
 
 const withKeepRules: ConfigPlugin = (config) =>
-  withDangerousMod(config, ['android', async (config) => {
-    const rulesPath = path.join(config.modRequest.platformProjectRoot, 'app/proguard-rules.pro')
-    let contents = await readFile(rulesPath, 'utf8')
-    for (const { comment, rule } of KEEP_RULES) {
-      if (!contents.includes(rule)) {
-        contents = `${contents}\n# ${comment}\n${rule}\n`
+  withDangerousMod(config, [
+    'android',
+    async (config) => {
+      const rulesPath = path.join(config.modRequest.platformProjectRoot, 'app/proguard-rules.pro')
+      let contents = await readFile(rulesPath, 'utf8')
+      for (const { comment, rule } of KEEP_RULES) {
+        if (!contents.includes(rule)) {
+          contents = `${contents}\n# ${comment}\n${rule}\n`
+        }
       }
-    }
-    await writeFile(rulesPath, contents)
-    return config
-  }])
+      await writeFile(rulesPath, contents)
+      return config
+    },
+  ])
 
 // React Native seeds DisplayMetricsHolder from the *application* context
 // (ReactRootView.init, ReactHostImpl.onConfigurationChanged), which always

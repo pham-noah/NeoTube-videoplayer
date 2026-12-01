@@ -493,7 +493,26 @@
     "changedHint": "Varsayılandan farklı ayarlar.",
     "changedNone": "Her şey varsayılanda",
     "changedNoneHint": "Bir ayarı değiştirin, burada görünür.",
-    "resetOne": "Sıfırla"
+    "resetOne": "Sıfırla",
+    "clearDataTitle": "WebView verilerini temizle",
+    "clearDataMessage": "Tüm çerezler ve gezinme geçmişi silinecek.",
+    "clearDataDone": "WebView verileri temizlendi",
+    "ytDlpUpdateFailed": "yt-dlp güncellenemedi",
+    "player": {
+      "label": "İzleme sayfası",
+      "gestures": "Kaydırma hareketleri",
+      "fullscreenSwipe": "Tam ekran için yukarı veya aşağı kaydırın",
+      "gesturesHint": "Kontrol için videoyu kaydırın veya dokunun",
+      "doubleTapSeek": "Atlamak için çift dokunun",
+      "scrub": "İlerlemek için yana kaydırın",
+      "edgeLevels": "Parlaklık ve ses için kenardan kaydırın",
+      "holdSpeed": "2× için basılı tutun",
+      "hints": "Hareket ipuçları",
+      "chapters": "Bölüm listesi",
+      "chaptersHint": "Tam ekran panelinden bir bölüme atla",
+      "replayHints": "İpuçlarını yeniden göster",
+      "replayHintsDone": "İpuçları bir sonraki videoda görünecek"
+    }
   },
   "native": {
     "format_bestQuality": "En iyi kalite",
@@ -615,5 +634,25 @@
   "common": {
     "on": "Açık",
     "off": "Kapalı"
+  },
+  "player": {
+    "description": "Açıklama",
+    "exitFullscreen": "Tam ekrandan çık",
+    "lock": "Kilitle",
+    "unlock": "Kilidi aç",
+    "speed": "Hız",
+    "quality": "Kalite",
+    "switchSide": "Tarafı değiştir",
+    "close": "Kapat",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "controls": "Oynatıcı kontrolleri",
+    "captions": "Alt yazılar",
+    "chapters": "Bölümler"
+  },
+  "gestures": {
+    "dragScrub": "Kaydırarak atla",
+    "doubleTap": "Yana çift dokun: 10 saniye",
+    "holdSpeed": "2× için basılı tut"
   }
 }

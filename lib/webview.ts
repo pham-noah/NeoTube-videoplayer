@@ -1,11 +1,9 @@
-import { Bookmark, bookmarks$, newBookmark } from '@/states/bookmarks'
+import { newBookmark } from '@/states/bookmarks'
 import { ui$ } from '@/states/ui'
-import { isWeb } from './utils'
 
 export async function getWatchPageBookmark(url: string) {
   const bookmark = newBookmark({ url })
   const webview = ui$.webview.get()
-  const title = await webview?.executeJavaScript('document.title')
   const data = await webview?.executeJavaScript(
     `document.querySelector('#movie_player').getPlayerResponse()?.videoDetails`,
   )

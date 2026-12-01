@@ -61,10 +61,7 @@ export const SettingsToggleRow: React.FC<{
       </View>
       <View className="flex-1">
         <NouText className="text-headline font-semibold">{label}</NouText>
-        {nIf(
-          !!description,
-          <NouText className={clsx('mt-1 text-label', text.secondary)}>{description}</NouText>,
-        )}
+        {nIf(!!description, <NouText className={clsx('mt-1 text-label', text.secondary)}>{description}</NouText>)}
       </View>
       <GlassSwitch value={value} />
     </Pressable>
@@ -99,9 +96,7 @@ export const SettingsActionRow: React.FC<{
       </View>
       <View className="flex-1">
         <NouText className="text-headline font-semibold">{label}</NouText>
-        {description ? (
-          <NouText className={clsx('mt-1 text-label', text.secondary)}>{description}</NouText>
-        ) : null}
+        {description ? <NouText className={clsx('mt-1 text-label', text.secondary)}>{description}</NouText> : null}
       </View>
       {loading ? (
         <ActivityIndicator color={isDark ? tw('zinc-300') : tw('slate-600')} />

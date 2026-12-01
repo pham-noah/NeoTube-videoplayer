@@ -26,6 +26,7 @@ import { installFeedGate } from './feed-gate'
 import { installVideoContextMenu } from './video-context'
 import { installFeedMarks } from './feed-marks'
 import { installGestureHints } from './gesture-hints'
+import { installDescriptionShortcut } from './description'
 import { installHomePreconnect } from './warm-home'
 
 try {
@@ -110,6 +111,7 @@ async function initObserver() {
   installVideoContextMenu()
   installFeedMarks()
   installGestureHints()
+  installDescriptionShortcut()
   installHomePreconnect(document, window)
 
   pinchToZoom()
@@ -140,8 +142,7 @@ function installDoubleTapGestures() {
       ),
     )
 
-  const isFullscreen = () =>
-    Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement)
+  const isFullscreen = () => Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement)
 
   document.addEventListener(
     'touchstart',

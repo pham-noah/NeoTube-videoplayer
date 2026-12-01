@@ -86,7 +86,10 @@ export default defineConfig({
             name: 'expo-modules-core-type-stub',
             setup(build) {
               build.onLoad({ filter: expoTsDeclarationsGlobal }, () => ({ contents: 'export {}', loader: 'js' }))
-              build.onLoad({ filter: rnSvgNativeSoundModule }, () => ({ contents: 'export default null', loader: 'js' }))
+              build.onLoad({ filter: rnSvgNativeSoundModule }, () => ({
+                contents: 'export default null',
+                loader: 'js',
+              }))
             },
           },
         ],

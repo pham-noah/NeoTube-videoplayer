@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Alert, Platform, Pressable, ScrollView, Switch, TextInput, View, useColorScheme} from 'react-native'
+import { Platform, Pressable, ScrollView, Switch, TextInput, View, useColorScheme } from 'react-native'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { getDocumentAsync } from 'expo-document-picker'
 import { useValue } from '@legendapp/state/react'
 import { t } from 'i18next'
+import { confirmAsync } from '@/lib/confirm'
 import { BaseFullScreenModal } from './BaseFullScreenModal'
 import { NouText } from '../NouText'
 import { clsx, isWeb, nIf } from '@/lib/utils'
@@ -33,7 +34,8 @@ const textInputCls =
 // single compact name row, so the code area keeps the rest of the screen.
 const nameInputCls =
   'rounded-2xl border border-zinc-300 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-950 px-4 py-3 text-zinc-900 dark:text-white'
-const editorLabelCls = 'mb-2 mt-4 px-1 text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-500'
+const editorLabelCls =
+  'mb-2 mt-4 px-1 text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-500'
 
 const switchProps = Platform.select({
   ios: { style: { transform: [{ scale: 0.8 }] } },
@@ -50,10 +52,13 @@ const ToggleRow: React.FC<{
   isLast?: boolean
 }> = ({ title, hint, value, onValueChange, disabled, isLast }) => {
   const tw = useTwColor()
-  const isDark = useColorScheme() !== 'light'
   return (
     <View
-      className={clsx('flex-row items-center justify-between px-4 py-3', !isLast && rowBorderCls, disabled && 'opacity-50')}
+      className={clsx(
+        'flex-row items-center justify-between px-4 py-3',
+        !isLast && rowBorderCls,
+        disabled && 'opacity-50',
+      )}
     >
       <View className="flex-1 pr-4">
         <NouText className="font-medium">{title}</NouText>
@@ -159,7 +164,9 @@ export const SettingsUserStylesContent = () => {
   const tw = useTwColor()
   const isDark = useColorScheme() !== 'light'
   const customStyles = useValue(userStyles$.customStyles)
-  const customScripts = useValue(userStyles$.customScripts).filter((script): script is CustomUserScript => Boolean(script))
+  const customScripts = useValue(userStyles$.customScripts).filter((script): script is CustomUserScript =>
+    Boolean(script),
+  )
   const [draft, setDraft] = useState<DraftState | null>(null)
   const [scriptDraft, setScriptDraft] = useState<ScriptDraftState | null>(null)
   // While the code editor has focus the name and toggles are just chrome in the
@@ -316,7 +323,10 @@ export const SettingsUserStylesContent = () => {
                   )}
                 >
                   <View className="flex-1 pr-4">
-                    <NouText className={clsx('font-medium', !style.enabled && 'text-zinc-500 dark:text-zinc-400')} numberOfLines={1}>
+                    <NouText
+                      className={clsx('font-medium', !style.enabled && 'text-zinc-500 dark:text-zinc-400')}
+                      numberOfLines={1}
+                    >
                       {style.name}
                     </NouText>
                   </View>
@@ -347,7 +357,9 @@ export const SettingsUserStylesContent = () => {
                 className="flex-row items-center gap-1 rounded-full bg-indigo-600/10 px-3 py-1.5 active:bg-indigo-600/20"
               >
                 <MaterialIcons name="add" color={tw('indigo-400')} size={18} />
-                <NouText className="text-xs font-semibold text-indigo-400">{t('settings.userStyles.scripts.add')}</NouText>
+                <NouText className="text-xs font-semibold text-indigo-400">
+                  {t('settings.userStyles.scripts.add')}
+                </NouText>
               </Pressable>
             </View>
             <View className={surfaceCls}>
@@ -372,7 +384,10 @@ export const SettingsUserStylesContent = () => {
                   )}
                 >
                   <View className="flex-1 pr-4">
-                    <NouText className={clsx('font-medium', !script.enabled && 'text-zinc-500 dark:text-zinc-400')} numberOfLines={1}>
+                    <NouText
+                      className={clsx('font-medium', !script.enabled && 'text-zinc-500 dark:text-zinc-400')}
+                      numberOfLines={1}
+                    >
                       {script.name}
                     </NouText>
                     {nIf(
@@ -479,17 +494,13 @@ export const SettingsUserStylesContent = () => {
                       size={20}
                       color={statusColor('danger', isDark)}
                       onPress={() => {
-                        Alert.alert(t('menus.remove'), t('settings.userStyles.deleteConfirm'), [
-                          { text: t('buttons.cancel'), style: 'cancel' },
-                          {
-                            text: t('buttons.remove'),
-                            style: 'destructive',
-                            onPress: () => {
-                              userStyles$.deleteCustomStyle(draft.id!)
-                              closeDraft()
-                            },
-                          },
-                        ])
+                        void confirmAsync(t('menus.remove'), t('settings.userStyles.deleteConfirm'), {
+                          ok: t('buttons.remove'),
+                        }).then((confirmed) => {
+                          if (!confirmed) return
+                          userStyles$.deleteCustomStyle(draft.id!)
+                          closeDraft()
+                        })
                       }}
                     />
                   ) : null}
@@ -512,17 +523,13 @@ export const SettingsUserStylesContent = () => {
                     size={20}
                     color={statusColor('danger', isDark)}
                     onPress={() => {
-                      Alert.alert(t('menus.remove'), t('settings.userStyles.deleteConfirm'), [
-                        { text: t('buttons.cancel'), style: 'cancel' },
-                        {
-                          text: t('buttons.remove'),
-                          style: 'destructive',
-                          onPress: () => {
-                            userStyles$.deleteCustomStyle(draft.id!)
-                            closeDraft()
-                          },
-                        },
-                      ])
+                      void confirmAsync(t('menus.remove'), t('settings.userStyles.deleteConfirm'), {
+                        ok: t('buttons.remove'),
+                      }).then((confirmed) => {
+                        if (!confirmed) return
+                        userStyles$.deleteCustomStyle(draft.id!)
+                        closeDraft()
+                      })
                     }}
                   />
                 ) : null}
@@ -586,7 +593,9 @@ export const SettingsUserStylesContent = () => {
                   <MaterialIcons name="code" color={tw('indigo-400')} size={20} />
                 </View>
                 <NouText className="text-xl font-bold tracking-tight">
-                  {scriptDraft.id ? t('settings.userStyles.scripts.editTitle') : t('settings.userStyles.scripts.addTitle')}
+                  {scriptDraft.id
+                    ? t('settings.userStyles.scripts.editTitle')
+                    : t('settings.userStyles.scripts.addTitle')}
                 </NouText>
               </View>
 
@@ -610,7 +619,9 @@ export const SettingsUserStylesContent = () => {
                   title={t('settings.userStyles.scripts.pinToHeader')}
                   hint={t('settings.userStyles.scripts.pinToHeaderHint')}
                   value={scriptDraft.pinToHeader}
-                  onValueChange={(pinToHeader) => setScriptDraft((value) => (value ? { ...value, pinToHeader } : value))}
+                  onValueChange={(pinToHeader) =>
+                    setScriptDraft((value) => (value ? { ...value, pinToHeader } : value))
+                  }
                 />
                 <ToggleRow
                   title={t('settings.userStyles.scripts.runAtStart')}
@@ -618,7 +629,9 @@ export const SettingsUserStylesContent = () => {
                   // there is no earlier slot to offer yet.
                   hint={t('settings.userStyles.scripts.runAtStartDesktopHint')}
                   value={scriptDraft.runAt === 'document-start'}
-                  onValueChange={(early) => setScriptDraft((value) => (value ? { ...value, runAt: runAtOf(early) } : value))}
+                  onValueChange={(early) =>
+                    setScriptDraft((value) => (value ? { ...value, runAt: runAtOf(early) } : value))
+                  }
                   disabled
                   isLast
                 />
@@ -676,17 +689,13 @@ export const SettingsUserStylesContent = () => {
                       size={20}
                       color={statusColor('danger', isDark)}
                       onPress={() => {
-                        Alert.alert(t('menus.remove'), t('settings.userStyles.scripts.deleteConfirm'), [
-                          { text: t('buttons.cancel'), style: 'cancel' },
-                          {
-                            text: t('buttons.remove'),
-                            style: 'destructive',
-                            onPress: () => {
-                              userStyles$.deleteCustomScript(scriptDraft.id!)
-                              closeScriptDraft()
-                            },
-                          },
-                        ])
+                        void confirmAsync(t('menus.remove'), t('settings.userStyles.scripts.deleteConfirm'), {
+                          ok: t('buttons.remove'),
+                        }).then((confirmed) => {
+                          if (!confirmed) return
+                          userStyles$.deleteCustomScript(scriptDraft.id!)
+                          closeScriptDraft()
+                        })
                       }}
                     />
                   ) : null}
@@ -697,7 +706,9 @@ export const SettingsUserStylesContent = () => {
           </View>
         ) : (
           <BaseFullScreenModal
-            title={scriptDraft.id ? t('settings.userStyles.scripts.editTitle') : t('settings.userStyles.scripts.addTitle')}
+            title={
+              scriptDraft.id ? t('settings.userStyles.scripts.editTitle') : t('settings.userStyles.scripts.addTitle')
+            }
             icon="code"
             onClose={closeScriptDraft}
             actions={
@@ -709,17 +720,13 @@ export const SettingsUserStylesContent = () => {
                     size={20}
                     color={statusColor('danger', isDark)}
                     onPress={() => {
-                      Alert.alert(t('menus.remove'), t('settings.userStyles.scripts.deleteConfirm'), [
-                        { text: t('buttons.cancel'), style: 'cancel' },
-                        {
-                          text: t('buttons.remove'),
-                          style: 'destructive',
-                          onPress: () => {
-                            userStyles$.deleteCustomScript(scriptDraft.id!)
-                            closeScriptDraft()
-                          },
-                        },
-                      ])
+                      void confirmAsync(t('menus.remove'), t('settings.userStyles.scripts.deleteConfirm'), {
+                        ok: t('buttons.remove'),
+                      }).then((confirmed) => {
+                        if (!confirmed) return
+                        userStyles$.deleteCustomScript(scriptDraft.id!)
+                        closeScriptDraft()
+                      })
                     }}
                   />
                 ) : null}

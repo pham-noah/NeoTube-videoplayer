@@ -4,13 +4,7 @@ import { isWeb } from '@/lib/utils'
 import { getSystemCaptionStyle } from '@/lib/system-captions'
 import type { WebviewTag } from 'electron'
 
-export const YOUTUBE_HOSTS = [
-  'm.youtube.com',
-  'music.youtube.com',
-  'www.youtube.com',
-  'youtube.com',
-  'youtu.be',
-]
+export const YOUTUBE_HOSTS = ['m.youtube.com', 'music.youtube.com', 'www.youtube.com', 'youtube.com', 'youtu.be']
 
 export const executeQuietly = (webview: WebviewTag | null, script: string) => {
   try {
@@ -50,6 +44,15 @@ export const getContentSettingsSnapshot = () => {
     translationTargetLanguage,
     replaceWatchNavigation,
     useSystemCaptionStyle,
+    playerGestures,
+    gestureFullscreenSwipe,
+    gestureScrub,
+    gestureDoubleTapSeek,
+    gestureEdgeLevels,
+    gestureHoldSpeed,
+    gestureHints,
+    gestureHintsResetAt,
+    watchChapters,
   } = settings$.get()
   return {
     sponsorBlock,
@@ -65,6 +68,17 @@ export const getContentSettingsSnapshot = () => {
     translateComments: !isWeb && translateComments && Boolean(translationTargetLanguage),
     replaceWatchNavigation,
     captionStyle: useSystemCaptionStyle ? getSystemCaptionStyle() : null,
+    // The page decides per touch whether to act, so these travel with every
+    // settings push and a switch applies to the player that is already open.
+    playerGestures,
+    gestureFullscreenSwipe,
+    gestureScrub,
+    gestureDoubleTapSeek,
+    gestureEdgeLevels,
+    gestureHoldSpeed,
+    gestureHints,
+    gestureHintsResetAt,
+    watchChapters,
   }
 }
 

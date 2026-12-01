@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  isNewer,
-  parseRelease,
-  formatSize,
-  repoSlug,
-  checkForAppUpdate,
-  type FetchLike,
-} from '@/lib/app-update'
+import { isNewer, parseRelease, formatSize, repoSlug, checkForAppUpdate, type FetchLike } from '@/lib/app-update'
 
 const response = (status: number, body: unknown) =>
   ({

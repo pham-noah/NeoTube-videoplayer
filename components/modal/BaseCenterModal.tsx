@@ -52,10 +52,7 @@ export const BaseCenterModal: React.FC<{
 
   const topAligned = align === 'top' || (align === 'keyboard' && keyboardVisible)
 
-  const innerCls = clsx(
-    'w-[30rem] lg:w-[40rem] xl:w-[50rem] max-w-[80vw]',
-    containerClassName,
-  )
+  const innerCls = clsx('w-[30rem] lg:w-[40rem] xl:w-[50rem] max-w-[80vw]', containerClassName)
 
   return (
     <Modal transparent visible onRequestClose={onClose}>

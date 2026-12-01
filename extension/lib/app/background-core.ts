@@ -26,7 +26,7 @@ import { fetchFeedDirectly } from './main-client'
 import { saveStoredState } from './store'
 import { syncUserScripts, userScriptsAvailable } from '../user-scripts'
 import { isSaveableBookmarkUrl } from '../context-menu'
-import type { AppSnapshot, RequestMessage, ResponseMessage, StateChangedMessage } from '../messages'
+import type { AppSnapshot, RequestMessage, StateChangedMessage } from '../messages'
 
 export const SYNC_ALARM = 'noutube-sync'
 export const FEED_ALARM = 'noutube-feeds'
@@ -170,7 +170,6 @@ export async function handle(message: RequestMessage): Promise<unknown> {
       throw new Error(`Unknown message: ${(message as { type: string }).type}`)
   }
 }
-
 
 export async function start() {
   const stored = await hydrateAppState()

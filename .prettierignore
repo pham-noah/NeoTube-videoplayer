@@ -1,0 +1,16 @@
+# Generated, so never formatted. `extension/.wxt/` only exists after `wxt prepare`,
+# which CI runs at install time and this machine does not, so leaving it out made the
+# format gate green here and red there on eight generated files.
+assets/scripts/
+android/
+ios/
+dist/
+.expo/
+release/
+extension/.output/
+extension/.wxt/
+node_modules/
+bun.lock
+
+# Vendored native sources and third-party patches.
+modules/nou-tube-view/ios/ytdlp/

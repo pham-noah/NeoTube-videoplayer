@@ -34,7 +34,9 @@ const ITEM_SELECTOR = [
 type VideoContext = { url: string; videoId: string; title: string; channel?: string }
 
 function describeVideo(item: HTMLElement): VideoContext | undefined {
-  const anchor = item.querySelector<HTMLAnchorElement>('a[href*="watch?v="]') || item.closest<HTMLAnchorElement>('a[href*="watch?v="]')
+  const anchor =
+    item.querySelector<HTMLAnchorElement>('a[href*="watch?v="]') ||
+    item.closest<HTMLAnchorElement>('a[href*="watch?v="]')
   const href = anchor?.getAttribute('href')
   if (!href) {
     return undefined
@@ -114,7 +116,10 @@ export function installVideoContextMenu() {
       if (timer === undefined) {
         return
       }
-      if (Math.abs(event.clientX - startX) > MOVE_TOLERANCE_PX || Math.abs(event.clientY - startY) > MOVE_TOLERANCE_PX) {
+      if (
+        Math.abs(event.clientX - startX) > MOVE_TOLERANCE_PX ||
+        Math.abs(event.clientY - startY) > MOVE_TOLERANCE_PX
+      ) {
         // A scroll that began on a row is not a press on it.
         clearTimer()
       }

@@ -19,9 +19,7 @@ describe('parseNotes', () => {
   })
 
   it('joins a wrapped paragraph instead of making one block per line', () => {
-    expect(parseNotes('One line\nthat continues.')).toEqual([
-      { type: 'paragraph', text: 'One line that continues.' },
-    ])
+    expect(parseNotes('One line\nthat continues.')).toEqual([{ type: 'paragraph', text: 'One line that continues.' }])
   })
 
   it('handles CRLF notes and ignores rules', () => {

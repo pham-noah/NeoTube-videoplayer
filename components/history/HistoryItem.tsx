@@ -18,6 +18,7 @@ import { RetryImage } from '../image/RetryImage'
 import { withoutResumeTime } from '@/lib/last-playing'
 import { remainingSeconds, isUnfinished, resumeUrl, formatTime, hasStarted } from '@/lib/watch-progress'
 import { whenOptions, whenShape, type WhenShape } from '@/lib/history-when'
+import { actionPositive } from '@/lib/colors'
 import { useTwColor } from '@/lib/theme'
 import { RowActionSheet } from '../row/RowActionSheet'
 import { SwipeRow } from '../row/SwipeRow'
@@ -177,10 +178,8 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
       onSwipe={remove}
       start={
         watching
-          ? // Teal, not the app's usual blue: a positive action should not look
-            // like navigation. The palette has no teal, so the one inline hex
-            // lives here rather than in theme.ts for a single caller.
-            { label: t('history.finished'), icon: 'check', color: '#0d9488', onSwipe: finish }
+          ? // Green, not the accent: a positive action should not look like navigation.
+            { label: t('history.finished'), icon: 'check', color: actionPositive, onSwipe: finish }
           : undefined
       }
     >

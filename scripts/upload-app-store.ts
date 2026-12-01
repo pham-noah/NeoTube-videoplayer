@@ -18,10 +18,10 @@ const pkg = await packageInfo()
 const iosVersion = pkg.iosVersion ?? pkg.version
 const ipaPath = ipaArg ?? process.env.IPA_PATH ?? resolve(repoRoot, 'ios/build/NouTube.ipa')
 const appIdentifier = process.env.IOS_APP_IDENTIFIER ?? 'jp.nonbili.noutube'
-const changelogSource = process.env.IOS_CHANGELOG_SOURCE
-  ?? resolve(repoRoot, `metadata/en-US/changelogs/${pkg.versionCode}04.txt`)
-const releaseNotesPath = process.env.IOS_RELEASE_NOTES_PATH
-  ?? resolve(repoRoot, 'fastlane/metadata/ios/en-US/release_notes.txt')
+const changelogSource =
+  process.env.IOS_CHANGELOG_SOURCE ?? resolve(repoRoot, `metadata/en-US/changelogs/${pkg.versionCode}04.txt`)
+const releaseNotesPath =
+  process.env.IOS_RELEASE_NOTES_PATH ?? resolve(repoRoot, 'fastlane/metadata/ios/en-US/release_notes.txt')
 const skipBinaryUpload = envFlag('IOS_SKIP_BINARY_UPLOAD', false)
 const skipBuild = envFlag('SKIP_BUILD', skipBinaryUpload)
 const submitForReview = envFlag('IOS_SUBMIT_FOR_REVIEW', false)

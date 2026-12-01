@@ -1,0 +1,21 @@
+0.3.6
+
+The watch page gets its own controls
+- Drag across the video to scrub, with the offset drawn on the video and one
+  node updated in place instead of one rebuilt per frame.
+- Edge swipes for brightness and volume inside fullscreen, through the same
+  level module as the panel's sliders.
+- Rapid taps on one side stack into one seek; holding the video plays at 2x.
+- Two hint cards teach it, one lesson per card, and only the gestures that are
+  switched on.
+- A chapter row in the fullscreen panel, and seek, speed, captions and chapters
+  in the player's own menu. The watch page's description is reachable again.
+
+Settings > NeoTube > Preferences > Watch page
+- A switch for each of the above, plus a master switch that hands the touch
+  back to YouTube's controls. They apply to the video already playing.
+- "Show the hints again" resets the two cards on every watch page.
+
+Also
+- Library rows share one saved-URL set instead of rebuilding it per row; row
+  thumbnails drop to mqdefault; the injected script ships minified.

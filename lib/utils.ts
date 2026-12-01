@@ -16,7 +16,9 @@ export const isAndroid = Platform.OS === 'android'
  * browser build. Ask for the desktop platform explicitly instead.
  */
 export const desktopPlatform = (): string | undefined =>
-  typeof window === 'undefined' ? undefined : (window as { electron?: { process?: { platform?: string } } }).electron?.process?.platform
+  typeof window === 'undefined'
+    ? undefined
+    : (window as { electron?: { process?: { platform?: string } } }).electron?.process?.platform
 
 export const clsx = (...classes: Array<string | boolean | undefined>) => classes.filter(Boolean).join(' ')
 

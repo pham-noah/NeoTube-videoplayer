@@ -156,7 +156,9 @@ async function playNext(tabId: string, webview: ExecutableWebview): Promise<void
   const pageUrl = tabStates.get(tabId)?.pageUrl || ''
   // The page url stops naming the video once the user browses away from it
   // with the player still going, so prefer the player's own.
-  const videoUrl = String((await webview.executeJavaScript('window.NouTube?.getVideoUrl?.() || ""').catch(() => '')) ?? '')
+  const videoUrl = String(
+    (await webview.executeJavaScript('window.NouTube?.getVideoUrl?.() || ""').catch(() => '')) ?? '',
+  )
   const endedUrl = videoUrl.includes('v=') ? videoUrl : pageUrl
   const nextUrl = endedUrl ? advanceQueue(endedUrl, { manual: true, ytMusic: isYtMusicUrl(pageUrl) }) : undefined
   const tabIndex = findTabIndex(tabId)

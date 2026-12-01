@@ -27,6 +27,11 @@ export const status = {
 
 export const statusColor = (role: keyof typeof status, isDark: boolean) => status[role][isDark ? 'dark' : 'light']
 
+// A swipe action that marks something done. Green like status.success and not
+// the accent: a positive action should not look like navigation. Filled, so it
+// takes the light stop on both schemes -- white glyphs on green-300 vanish.
+export const actionPositive = status.success.light
+
 // ---------------------------------------------------------------------------
 // Chrome tokens (designs/neotube-ui-refresh/01-tokens.md §1.2). Everything that
 // draws NeoTube's own surface over a page it does not control reads from here,
@@ -36,8 +41,7 @@ export const statusColor = (role: keyof typeof status, isDark: boolean) => statu
 // The toolbar is the one surface that always sits over an unknown page, so it
 // gets its own opaque-enough material. At a sheet's alpha, white icons land on
 // a mid grey over a light page (~3.4:1); at 0.85 they read at ~10:1.
-export const barCls =
-  'rounded-bar border border-black/[0.06] bg-zinc-100/85 dark:border-white/10 dark:bg-zinc-950/85'
+export const barCls = 'rounded-bar border border-black/[0.06] bg-zinc-100/85 dark:border-white/10 dark:bg-zinc-950/85'
 
 // Hairline. `border-b-2` on a dark surface reads as a gap between cards, not as
 // the seam inside one.

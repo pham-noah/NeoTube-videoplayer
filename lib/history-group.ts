@@ -46,12 +46,7 @@ export const HISTORY_FILTER_ALL = 'all'
 /* Not a day group: everything that was not finished, whenever it was watched. */
 export const HISTORY_FILTER_WATCHING = 'watching'
 export type HistoryFilter =
-  | typeof HISTORY_FILTER_ALL
-  | typeof HISTORY_FILTER_WATCHING
-  | 'today'
-  | 'yesterday'
-  | 'thisWeek'
-  | 'older'
+  typeof HISTORY_FILTER_ALL | typeof HISTORY_FILTER_WATCHING | 'today' | 'yesterday' | 'thisWeek' | 'older'
 
 /*
  * The tabs above the list: one per group, in the order the list shows them.

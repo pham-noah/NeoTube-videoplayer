@@ -25,7 +25,12 @@ if (process.contextIsolated) {
 if (process.isMainFrame) {
   const isEditable = (el: Element | null) => {
     const tag = el?.tagName
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el as HTMLElement | null)?.isContentEditable === true
+    return (
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      (el as HTMLElement | null)?.isContentEditable === true
+    )
   }
   // A new page starts with nothing focused; reset what the previous page left.
   let editing = false

@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { settings$ } from '@/states/settings'
 
 mock.module('@/modules/nou-tube-view', () => ({ default: {} }))
-const requestDirectoryPermissionsAsync = mock(async (_initialUri: string | null): Promise<{
-  granted: boolean
-  directoryUri?: string
-}> => ({ granted: false }))
+const requestDirectoryPermissionsAsync = mock(
+  async (
+    _initialUri: string | null,
+  ): Promise<{
+    granted: boolean
+    directoryUri?: string
+  }> => ({ granted: false }),
+)
 mock.module('expo-file-system/legacy', () => ({
   StorageAccessFramework: { requestDirectoryPermissionsAsync },
 }))
@@ -41,7 +45,9 @@ describe('Android download folder selection', () => {
   })
 
   test('propagates picker failures for the dialog to display', async () => {
-    requestDirectoryPermissionsAsync.mockImplementation(async () => { throw new Error('Picker unavailable') })
+    requestDirectoryPermissionsAsync.mockImplementation(async () => {
+      throw new Error('Picker unavailable')
+    })
     await expect(mainClient.selectFolder()).rejects.toThrow('Picker unavailable')
   })
 })

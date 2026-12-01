@@ -6,8 +6,12 @@ import { noAdPlayerJson, noAdWatchUrl } from '../lib/no-ad-request'
 export function noAdRequestBody(endpoint: string, body: unknown): string | Uint8Array | null {
   try {
     if (typeof body === 'string') return noAdPlayerJson(endpoint, body)
-    const bytes = body instanceof ArrayBuffer ? new Uint8Array(body) :
-      ArrayBuffer.isView(body) ? new Uint8Array(body.buffer, body.byteOffset, body.byteLength) : null
+    const bytes =
+      body instanceof ArrayBuffer
+        ? new Uint8Array(body)
+        : ArrayBuffer.isView(body)
+          ? new Uint8Array(body.buffer, body.byteOffset, body.byteLength)
+          : null
     if (!bytes) return null
     const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b
     const json = noAdPlayerJson(endpoint, strFromU8(gzipped ? gunzipSync(bytes) : bytes))
@@ -18,7 +22,15 @@ export function noAdRequestBody(endpoint: string, body: unknown): string | Uint8
   }
 }
 
-export async function noAdFetchArgs(args: Parameters<typeof fetch>): Promise<Parameters<typeof fetch>> {
+/**
+ * The shape this file works on, spelled rather than taken from `Parameters<typeof fetch>`:
+ * the app and extension programs resolve `fetch` to different typings (RN/DOM against
+ * Bun), and the two disagree about whether a URL is a valid input, so a signature
+ * derived from the global fails in whichever program is not the one it was written for.
+ */
+export type FetchArgs = [input: string | URL | Request, init?: RequestInit]
+
+export async function noAdFetchArgs(args: FetchArgs): Promise<FetchArgs> {
   const [input, init] = args
   const url = new URL(input instanceof Request ? input.url : input.toString(), location.href)
   if (!['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(url.hostname)) return args
@@ -43,10 +55,15 @@ export function installNoAdWatchLinks() {
   }
   // Modify the destination before either YouTube's router or the browser sees
   // the click. Native-issued document loads are covered by watchLoadUrl too.
-  document.addEventListener('click', (event) => {
-    const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement) as HTMLAnchorElement | undefined
-    if (!link) return
-    const url = noAdWatchUrl(link.href, window.NouTube?.getSettings?.()?.blockAds !== false)
-    if (url) link.href = url
-  }, true)
+  document.addEventListener(
+    'click',
+    (event) => {
+      const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement) as
+        HTMLAnchorElement | undefined
+      if (!link) return
+      const url = noAdWatchUrl(link.href, window.NouTube?.getSettings?.()?.blockAds !== false)
+      if (url) link.href = url
+    },
+    true,
+  )
 }

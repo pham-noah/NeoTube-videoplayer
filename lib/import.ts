@@ -1,17 +1,13 @@
 import { Bookmark, bookmarks$, newBookmark } from '@/states/bookmarks'
 import pp from 'papaparse'
 import * as cheerio from 'cheerio/slim'
-import { getPageType, getVideoThumbnail } from './page'
+import { getPageType } from './page'
 import { showToast } from './toast'
 import { normalizeUrl } from './url'
 import JSZip from 'jszip'
 import { folders$ } from '@/states/folders'
 
-async function getOg(
-  url: string,
-  type: string,
-  retries = 2,
-): Promise<{ thumbnail?: string; title?: string }> {
+async function getOg(url: string, type: string, retries = 2): Promise<{ thumbnail?: string; title?: string }> {
   for (let i = 0; i < retries; i++) {
     try {
       const res = await fetch(url)
@@ -20,8 +16,9 @@ async function getOg(
       const $ = cheerio.load(html)
 
       const title = $('meta[property="og:title"]').attr('content')
-      const thumbnail = $('meta[property="og:image"]').attr('content') || $('meta[property="og:thumbnail"]').attr('content')
-      
+      const thumbnail =
+        $('meta[property="og:image"]').attr('content') || $('meta[property="og:thumbnail"]').attr('content')
+
       if (title || thumbnail) {
         return { title, thumbnail }
       }
@@ -106,7 +103,7 @@ export async function importCsv(csv: string, filename?: string): Promise<number>
     for (const [id] of items) {
       if (!id) continue
       const url = `https://m.youtube.com/watch?v=${id}`
-      const { thumbnail, title } = await getOg(url, 'yt-video')
+      const { title } = await getOg(url, 'yt-video')
       bookmarks.push(newBookmark({ url, title: title || '', json: { folder: folder?.id } }))
     }
   } else if (shape === 'music-songs') {

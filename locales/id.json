@@ -382,7 +382,26 @@
     "changedHint": "Pengaturan yang berbeda dari bawaan.",
     "changedNone": "Semua masih bawaan",
     "changedNoneHint": "Ubah pengaturan dan akan muncul di sini.",
-    "resetOne": "Setel ulang"
+    "resetOne": "Setel ulang",
+    "clearDataTitle": "Hapus data WebView",
+    "clearDataMessage": "Semua cookie dan riwayat penjelajahan akan dihapus.",
+    "clearDataDone": "Data WebView dihapus",
+    "ytDlpUpdateFailed": "Gagal memperbarui yt-dlp",
+    "player": {
+      "label": "Halaman tonton",
+      "gestures": "Gestus geser",
+      "fullscreenSwipe": "Geser atas atau bawah untuk layar penuh",
+      "gesturesHint": "Geser atau ketuk video untuk mengontrolnya",
+      "doubleTapSeek": "Ketuk dua kali untuk melompat",
+      "scrub": "Geser menyamping untuk menjelajah",
+      "edgeLevels": "Geser tepi untuk kecerahan dan volume",
+      "holdSpeed": "Tahan untuk memutar 2×",
+      "hints": "Petunjuk gestur",
+      "chapters": "Daftar bab",
+      "chaptersHint": "Lompat ke bab dari panel layar penuh",
+      "replayHints": "Tampilkan petunjuk lagi",
+      "replayHintsDone": "Petunjuk akan muncul di video berikutnya"
+    }
   },
   "sync": {
     "label": "Sinkronisasi",
@@ -590,5 +609,25 @@
   "common": {
     "on": "Aktif",
     "off": "Nonaktif"
+  },
+  "player": {
+    "description": "Deskripsi",
+    "exitFullscreen": "Keluar layar penuh",
+    "lock": "Kunci",
+    "unlock": "Buka kunci",
+    "speed": "Kecepatan",
+    "quality": "Kualitas",
+    "switchSide": "Ganti sisi",
+    "close": "Tutup",
+    "copy": "Salin",
+    "copied": "Disalin",
+    "controls": "Kontrol pemutar",
+    "captions": "Subtitle",
+    "chapters": "Bab"
+  },
+  "gestures": {
+    "dragScrub": "Geser untuk menjelajah",
+    "doubleTap": "Ketuk dua kali di sisi: 10 detik",
+    "holdSpeed": "Tahan untuk 2×"
   }
 }

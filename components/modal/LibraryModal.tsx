@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getPageType } from '@/lib/page'
 import { BookmarkItem } from '../bookmark/BookmarkItem'
 import { Segmented } from '../picker/Segmented'
-import { FlatList, Pressable, View } from 'react-native'
+import { FlatList, View } from 'react-native'
 import { clsx, isWeb, nIf } from '@/lib/utils'
 import { MaterialButton, MaterialCommunityButton } from '../button/IconButtons'
 import { Folder, folders$, newFolder } from '@/states/folders'
@@ -18,6 +18,7 @@ import { useActivePageUrl } from '@/lib/hooks/useActivePageUrl'
 import { SearchField } from '../row/SearchField'
 import { EmptyState } from '../row/EmptyState'
 import { NouMenu, type Item } from '../menu/NouMenu'
+import { useTwColor } from '@/lib/theme'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { RowActionSheet } from '../row/RowActionSheet'
 import { showUndoToast } from '@/states/undo-toast'
@@ -47,6 +48,7 @@ const SORT_LABELS: Record<LibrarySort, string> = {
 }
 
 export const LibraryModal = () => {
+  const tw = useTwColor()
   const libraryModalOpen = useValue(ui$.libraryModalOpen)
   const activePageUrl = useActivePageUrl()
   const isYTMusic = activePageUrl.includes('music.youtube.com')
@@ -98,7 +100,11 @@ export const LibraryModal = () => {
   const historyBookmarks = useValue(history$.bookmarks)
   const progressIndex = useMemo(() => buildProgressIndex(historyBookmarks), [historyBookmarks])
   const watchCounts = useMemo(
-    () => countWatchStates(bookmarks.filter((x) => !x.json.deleted).map((x) => x.url), progressIndex),
+    () =>
+      countWatchStates(
+        bookmarks.filter((x) => !x.json.deleted).map((x) => x.url),
+        progressIndex,
+      ),
     [bookmarks, bookmarksUpdatedAt, progressIndex],
   )
 
@@ -126,7 +132,18 @@ export const LibraryModal = () => {
     })
     return sortBookmarks(inView, sort)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookmarks, bookmarksUpdatedAt, home, tabIndex, selectedFolder, query, sort, watchFilter, watchFilterActive, progressIndex])
+  }, [
+    bookmarks,
+    bookmarksUpdatedAt,
+    home,
+    tabIndex,
+    selectedFolder,
+    query,
+    sort,
+    watchFilter,
+    watchFilterActive,
+    progressIndex,
+  ])
 
   // Inside a folder the list is already a deliberate choice, and on the channels
   // and playlists tabs there is no watch state to filter on.
@@ -223,7 +240,7 @@ export const LibraryModal = () => {
     <MaterialIcons
       name={sort === mode ? 'check-circle' : 'radio-button-unchecked'}
       size={18}
-      color={sort === mode ? '#0d9488' : '#71717a'}
+      color={sort === mode ? tw('indigo-500') : tw('zinc-500')}
     />
   )
 
@@ -338,7 +355,9 @@ export const LibraryModal = () => {
           {nIf(showWatchChips, <WatchChips value={watchFilter} onChange={setWatchFilter} counts={watchCounts} />)}
           <FlatList
             data={visibleItems}
-            keyExtractor={(item) => (item.type === 'folder' ? `folder-${item.folder.id}` : `bookmark-${item.bookmark.url}`)}
+            keyExtractor={(item) =>
+              item.type === 'folder' ? `folder-${item.folder.id}` : `bookmark-${item.bookmark.url}`
+            }
             renderItem={({ item }) =>
               item.type === 'folder' ? (
                 <FolderItem folder={item.folder} onPress={handleOpenFolder} />

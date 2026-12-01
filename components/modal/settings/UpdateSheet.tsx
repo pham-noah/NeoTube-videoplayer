@@ -133,9 +133,7 @@ export const UpdateSheet: React.FC<{
                 </NouText>
               ))
             ) : (
-              <NouText className="text-body leading-6 text-zinc-800 dark:text-zinc-200">
-                {t('update.noNotes')}
-              </NouText>
+              <NouText className="text-body leading-6 text-zinc-800 dark:text-zinc-200">{t('update.noNotes')}</NouText>
             )}
           </View>
         </ScrollView>

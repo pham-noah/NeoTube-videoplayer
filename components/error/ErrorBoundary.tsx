@@ -94,7 +94,9 @@ export class ErrorBoundary extends Component<Props, State> {
             accessibilityLabel={t('error.copy')}
             style={{ flex: 1, borderRadius: 999, borderWidth: 1, borderColor: '#3f3f46', paddingVertical: 12 }}
           >
-            <Text style={{ color: '#fafafa', fontSize: 14, textAlign: 'center' }}>{copied ? t('error.copied') : t('error.copy')}</Text>
+            <Text style={{ color: '#fafafa', fontSize: 14, textAlign: 'center' }}>
+              {copied ? t('error.copied') : t('error.copy')}
+            </Text>
           </Pressable>
           <Pressable
             onPress={this.restart}
@@ -102,11 +104,18 @@ export class ErrorBoundary extends Component<Props, State> {
             accessibilityLabel={t('error.reload')}
             style={{ flex: 1, borderRadius: 999, backgroundColor: '#fafafa', paddingVertical: 12 }}
           >
-            <Text style={{ color: '#09090b', fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{t('error.reload')}</Text>
+            <Text style={{ color: '#09090b', fontSize: 14, fontWeight: '600', textAlign: 'center' }}>
+              {t('error.reload')}
+            </Text>
           </Pressable>
         </View>
 
-        <Pressable onPress={this.retry} accessibilityRole="button" accessibilityLabel={t('error.retry')} style={{ paddingVertical: 14 }}>
+        <Pressable
+          onPress={this.retry}
+          accessibilityRole="button"
+          accessibilityLabel={t('error.retry')}
+          style={{ paddingVertical: 14 }}
+        >
           <Text style={{ color: '#a1a1aa', fontSize: 13, textAlign: 'center' }}>{t('error.retry')}</Text>
         </Pressable>
       </View>

@@ -16,7 +16,9 @@ it('sets the player params in gzipped get_watch and plain player bodies', () => 
   expect(fromWatch).toEqual({ ...watch, playerRequest: { videoId: 'abc', params: NO_AD_PLAYER_PARAMS } })
 
   const player = { context: {}, videoId: 'abc' }
-  const fromPlayer = JSON.parse(noAdPlayerRequestBody('player', new TextEncoder().encode(JSON.stringify(player)), null)!)
+  const fromPlayer = JSON.parse(
+    noAdPlayerRequestBody('player', new TextEncoder().encode(JSON.stringify(player)), null)!,
+  )
   expect(fromPlayer).toEqual({ ...player, params: NO_AD_PLAYER_PARAMS })
 })
 

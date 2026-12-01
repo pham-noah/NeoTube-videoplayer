@@ -66,8 +66,20 @@ describe('unfinished', () => {
 })
 
 describe('the shelf on a dead home feed', () => {
-  const video = { id: 'v', url: 'https://m.youtube.com/watch?v=aaaaaaaaaaa', title: 'A video', current: 100, duration: 600 }
-  const track = { id: 'm', url: 'https://music.youtube.com/watch?v=bbbbbbbbbbb', title: 'A track', current: 100, duration: 600 }
+  const video = {
+    id: 'v',
+    url: 'https://m.youtube.com/watch?v=aaaaaaaaaaa',
+    title: 'A video',
+    current: 100,
+    duration: 600,
+  }
+  const track = {
+    id: 'm',
+    url: 'https://music.youtube.com/watch?v=bbbbbbbbbbb',
+    title: 'A track',
+    current: 100,
+    duration: 600,
+  }
 
   test('each home is offered only its own entries', () => {
     // A substring test for 'youtube.com' also matches music.youtube.com, which

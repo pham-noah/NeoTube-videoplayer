@@ -2,7 +2,6 @@ import { observable } from '@legendapp/state'
 import { syncObservable } from '@legendapp/state/sync'
 import { SETTINGS_DEFAULTS } from '@/lib/settings-defaults'
 import { ObservablePersistMMKV } from '@legendapp/state/persist-plugins/mmkv'
-import { isWeb } from '@/lib/utils'
 import { normalizeAccent, type Accent } from '@/lib/accent'
 import { normalizeI18nLanguage, type SupportedI18nLanguage } from '@/lib/i18n'
 import type { DownloadPreset } from '@/lib/download-format'
@@ -56,6 +55,21 @@ export interface SettingsSnapshot {
   showDislikes: boolean
   showOriginalVideoTitle: boolean
   useSystemCaptionStyle: boolean
+  // The watch page's player gestures, the two cards that teach them, and the
+  // chapter row in the fullscreen panel. The page reads these on every touch or
+  // render rather than at install, so a switch applies without a reload.
+  playerGestures: boolean
+  gestureFullscreenSwipe: boolean
+  gestureScrub: boolean
+  gestureDoubleTapSeek: boolean
+  gestureEdgeLevels: boolean
+  gestureHoldSpeed: boolean
+  gestureHints: boolean
+  /* A counter the hints card compares with its own, so "show the hints again" can
+   * clear a tally that lives inside each webview. Not a preference: it is left out
+   * of SETTINGS_DEFAULTS so it never shows up as a changed setting. */
+  gestureHintsResetAt: number
+  watchChapters: boolean
   showBackButtonInHeader: boolean
   showForwardButtonInHeader: boolean
   showHomeButtonInHeader: boolean
@@ -330,6 +344,15 @@ export const getSettingsSnapshot = (value: Partial<Store> | undefined = settings
   showDislikes: Boolean(value?.showDislikes),
   showOriginalVideoTitle: Boolean(value?.showOriginalVideoTitle),
   useSystemCaptionStyle: Boolean(value?.useSystemCaptionStyle),
+  playerGestures: typeof value?.playerGestures === 'boolean' ? value.playerGestures : true,
+  gestureFullscreenSwipe: typeof value?.gestureFullscreenSwipe === 'boolean' ? value.gestureFullscreenSwipe : true,
+  gestureScrub: typeof value?.gestureScrub === 'boolean' ? value.gestureScrub : true,
+  gestureDoubleTapSeek: typeof value?.gestureDoubleTapSeek === 'boolean' ? value.gestureDoubleTapSeek : true,
+  gestureEdgeLevels: typeof value?.gestureEdgeLevels === 'boolean' ? value.gestureEdgeLevels : true,
+  gestureHoldSpeed: typeof value?.gestureHoldSpeed === 'boolean' ? value.gestureHoldSpeed : true,
+  gestureHints: typeof value?.gestureHints === 'boolean' ? value.gestureHints : true,
+  gestureHintsResetAt: typeof value?.gestureHintsResetAt === 'number' ? value.gestureHintsResetAt : 0,
+  watchChapters: typeof value?.watchChapters === 'boolean' ? value.watchChapters : true,
   showBackButtonInHeader: Boolean(value?.showBackButtonInHeader),
   showForwardButtonInHeader: Boolean(value?.showForwardButtonInHeader),
   showHomeButtonInHeader: Boolean(value?.showHomeButtonInHeader),
@@ -412,6 +435,15 @@ export const settings$ = observable<Store>({
   showDislikes: false,
   showOriginalVideoTitle: false,
   useSystemCaptionStyle: false,
+  playerGestures: true,
+  gestureFullscreenSwipe: true,
+  gestureScrub: true,
+  gestureDoubleTapSeek: true,
+  gestureEdgeLevels: true,
+  gestureHoldSpeed: true,
+  gestureHints: true,
+  gestureHintsResetAt: 0,
+  watchChapters: true,
   showBackButtonInHeader: false,
   showForwardButtonInHeader: false,
   showHomeButtonInHeader: false,

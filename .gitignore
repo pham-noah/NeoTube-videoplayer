@@ -40,6 +40,10 @@ assets/scripts/
 modules/*/android/build/
 
 *-env.d.ts
+# NativeWind asks for this one to be committed, and desktop/tsconfig.web.json
+# includes it: untracked, every shared component loses its `className` prop and
+# the desktop renderer program fails in CI while passing on a dev machine.
+!nativewind-env.d.ts
 
 desktop/out
 

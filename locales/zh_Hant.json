@@ -186,7 +186,26 @@
     "changedHint": "與預設值不同的設定。",
     "changedNone": "全部為預設值",
     "changedNoneHint": "修改設定後會顯示在這裡。",
-    "resetOne": "重設"
+    "resetOne": "重設",
+    "clearDataTitle": "清除 WebView 資料",
+    "clearDataMessage": "所有 Cookie 和瀏覽紀錄都將被刪除。",
+    "clearDataDone": "WebView 資料已清除",
+    "ytDlpUpdateFailed": "yt-dlp 更新失敗",
+    "player": {
+      "label": "觀看頁",
+      "gestures": "滑動手勢",
+      "fullscreenSwipe": "上滑或下滑進入全螢幕",
+      "gesturesHint": "滑動或點擊影片進行操作",
+      "doubleTapSeek": "雙擊快進或倒轉",
+      "scrub": "橫向拖曳跳轉",
+      "edgeLevels": "邊緣滑動調整亮度與音量",
+      "holdSpeed": "長按以 2× 播放",
+      "hints": "手勢提示",
+      "chapters": "章節列表",
+      "chaptersHint": "在全螢幕面板中跳至章節",
+      "replayHints": "再次顯示手勢提示",
+      "replayHintsDone": "提示將在下一部影片出現"
+    }
   },
   "a11y": {
     "dragToReorder": "拖曳以重新排序",
@@ -260,5 +279,25 @@
     "auto": "自動檢查",
     "autoHint": "開啟此頁面時向 GitHub 查詢。",
     "noReleases": "此儲存庫中找不到任何發行版本。"
+  },
+  "player": {
+    "description": "簡介",
+    "exitFullscreen": "退出全螢幕",
+    "lock": "鎖定",
+    "unlock": "解鎖",
+    "speed": "速度",
+    "quality": "畫質",
+    "switchSide": "切換位置",
+    "close": "關閉",
+    "copy": "複製",
+    "copied": "已複製",
+    "controls": "播放器控制",
+    "captions": "字幕",
+    "chapters": "章節"
+  },
+  "gestures": {
+    "dragScrub": "拖曳以跳轉",
+    "doubleTap": "雙擊側邊快進 10 秒",
+    "holdSpeed": "長按 2× 播放"
   }
 }

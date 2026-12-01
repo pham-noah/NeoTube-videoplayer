@@ -411,7 +411,26 @@
     "changedHint": "Configurações que diferem do padrão.",
     "changedNone": "Está tudo no padrão",
     "changedNoneHint": "Altere uma configuração e ela aparecerá aqui.",
-    "resetOne": "Redefinir"
+    "resetOne": "Redefinir",
+    "clearDataTitle": "Limpar dados do WebView",
+    "clearDataMessage": "Todos os cookies e o histórico de navegação serão removidos.",
+    "clearDataDone": "Dados do WebView limpos",
+    "ytDlpUpdateFailed": "Falha ao atualizar o yt-dlp",
+    "player": {
+      "label": "Página de reprodução",
+      "gestures": "Gestos de deslizar",
+      "fullscreenSwipe": "Deslize para cima ou para baixo para tela cheia",
+      "gesturesHint": "Deslize ou toque no vídeo para controlá-lo",
+      "doubleTapSeek": "Toque duplo para avançar",
+      "scrub": "Arraste na horizontal para avançar",
+      "edgeLevels": "Deslize na borda para brilho e volume",
+      "holdSpeed": "Segure para reproduzir em 2×",
+      "hints": "Dicas de gestos",
+      "chapters": "Lista de capítulos",
+      "chaptersHint": "Pule para um capítulo no painel de tela cheia",
+      "replayHints": "Mostrar as dicas novamente",
+      "replayHintsDone": "As dicas aparecem no próximo vídeo"
+    }
   },
   "sync": {
     "label": "Sincronizar",
@@ -653,5 +672,25 @@
     "settings": "Configurações",
     "shortcuts": "Atalhos do teclado",
     "closeModal": "Fechar diálogo ou painel"
+  },
+  "player": {
+    "description": "Descrição",
+    "exitFullscreen": "Sair da tela cheia",
+    "lock": "Bloquear",
+    "unlock": "Desbloquear",
+    "speed": "Velocidade",
+    "quality": "Qualidade",
+    "switchSide": "Trocar de lado",
+    "close": "Fechar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "controls": "Controles do player",
+    "captions": "Legendas",
+    "chapters": "Capítulos"
+  },
+  "gestures": {
+    "dragScrub": "Arrasta para avançar",
+    "doubleTap": "Toque duplo num lado: 10 segundos",
+    "holdSpeed": "Segure para 2×"
   }
 }

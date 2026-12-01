@@ -43,7 +43,6 @@ import { setStringAsync as copyToClipboard } from 'expo-clipboard'
 import { hapticSuccess, hapticTick } from '@/lib/haptics'
 import { SettingsScrollContext, useSettingsScrollView } from './settings-scroll'
 
-const repo = FORK.repoUrl
 // Upstream's developer, shown as credit, not NeoTube's.
 const donateLinks = [
   { label: 'GitHub Sponsors', detail: 'github.com/sponsors/rnons', url: 'https://github.com/sponsors/rnons' },
@@ -338,7 +337,9 @@ export const SettingsTree = forwardRef<
     if (!query.trim()) {
       return (
         <View className="pt-6">
-          <NouText className="text-center text-sm leading-6 text-zinc-500 dark:text-zinc-400">{t('settings.searchHint')}</NouText>
+          <NouText className="text-center text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+            {t('settings.searchHint')}
+          </NouText>
         </View>
       )
     }
@@ -367,7 +368,10 @@ export const SettingsTree = forwardRef<
           >
             <View className="flex-1">
               <NouText className="font-medium">{t(entry.labelKey)}</NouText>
-              <NouText className="mt-0.5 text-xs uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400" numberOfLines={1}>
+              <NouText
+                className="mt-0.5 text-xs uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400"
+                numberOfLines={1}
+              >
                 {entry.sectionKey && t(entry.sectionKey) !== pageMeta[entry.page].title
                   ? `${pageMeta[entry.page].title} · ${t(entry.sectionKey)}`
                   : pageMeta[entry.page].title}
@@ -464,7 +468,9 @@ export const SettingsTree = forwardRef<
               <View className={surfaceCls}>
                 <SettingsNavRow
                   title={t('settings.changed')}
-                  description={changedCount ? t('settings.changedHint', { count: changedCount }) : t('settings.changedNone')}
+                  description={
+                    changedCount ? t('settings.changedHint', { count: changedCount }) : t('settings.changedNone')
+                  }
                   icon="published-with-changes"
                   meta={changedCount > 0 ? String(changedCount) : undefined}
                   onPress={() => pushPage('changed')}
@@ -549,7 +555,7 @@ export const SettingsTree = forwardRef<
               <View className="mt-2 flex-row items-center gap-2">
                 <NouText className="text-xl font-semibold tracking-tight">v{version}</NouText>
                 {versionCopied ? (
-                  <MaterialIcons name="check" size={16} color="#14b8a6" />
+                  <MaterialIcons name="check" size={16} color={tw('indigo-500')} />
                 ) : (
                   <MaterialIcons name="content-copy" size={14} color={tw('zinc-500')} />
                 )}
@@ -719,9 +725,17 @@ export const SettingsTree = forwardRef<
             <MaterialIcons name={searchOpen ? 'close' : 'search'} color={isDark ? 'white' : tw('gray-900')} size={22} />
           </Pressable>
         </View>
-        {nIf(searchOpen, <View className="mt-2">
-          <SearchField value={query} onChangeText={setQuery} placeholder={t('settings.searchPlaceholder')} className="mx-0 mb-0" />
-        </View>)}
+        {nIf(
+          searchOpen,
+          <View className="mt-2">
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('settings.searchPlaceholder')}
+              className="mx-0 mb-0"
+            />
+          </View>,
+        )}
       </View>
 
       <UpdateProgressRow onPress={() => pushPage('about')} />

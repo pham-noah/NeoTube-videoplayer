@@ -103,10 +103,7 @@ export const RetryImage: React.FC<ImageProps> = memo(({ cachePolicy, onError, on
       {!loaded ? (
         <Animated.View
           pointerEvents="none"
-          style={[
-            { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: pulse },
-            props.style as never,
-          ]}
+          style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: pulse }, props.style as never]}
           className="bg-zinc-200 dark:bg-zinc-800"
         />
       ) : null}

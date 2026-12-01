@@ -18,7 +18,9 @@ export function sortBookmarks(items: Bookmark[], sort: LibrarySort): Bookmark[] 
 
   const copy = [...items]
   if (sort === 'title') {
-    return copy.sort((a, b) => (a.title ?? '').localeCompare(b.title ?? '', undefined, { sensitivity: 'base', numeric: true }))
+    return copy.sort((a, b) =>
+      (a.title ?? '').localeCompare(b.title ?? '', undefined, { sensitivity: 'base', numeric: true }),
+    )
   }
   copy.sort((a, b) => when(a) - when(b))
   return sort === 'newest' ? copy.reverse() : copy

@@ -4,7 +4,7 @@ import { useTwColor } from '@/lib/theme'
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useValue, useObserveEffect } from '@legendapp/state/react'
 import { ui$, updateUrl } from '@/states/ui'
-import { tabs$, type Tab } from '@/states/tabs'
+import { tabs$ } from '@/states/tabs'
 import { queue$ } from '@/states/queue'
 import { settings$ } from '@/states/settings'
 import { requestNotificationPermissionForPlayback } from '@/lib/feed-notifications'
@@ -21,7 +21,6 @@ import { getLastPlaying } from '@/lib/last-playing'
 import { normalizeUrl } from '@/lib/url'
 import { showToast } from '@/lib/toast'
 import { clsx, desktopPlatform, isAndroid, isIos, isWeb, nIf } from '@/lib/utils'
-import type { WebviewTag } from 'electron'
 import { NouHeader } from '../header/NouHeader'
 import { WebviewContainer } from './webview-container'
 import { PageLoadError } from './PageLoadError'
@@ -42,7 +41,6 @@ import { syncSupabase } from '@/lib/supabase/sync'
 import { useAccountChoicePrompt } from '@/lib/hooks/useAccountChoicePrompt'
 import { auth$ } from '@/states/auth'
 import { useMe } from '@/lib/hooks/useMe'
-import { ObservableHint } from '@legendapp/state'
 import { mainClient } from '@/lib/main-client'
 import { taskbarControls } from '@/lib/taskbar-controls'
 import { onDownloadProgress } from '@/lib/download-progress'
@@ -61,7 +59,7 @@ import { buildUserScriptSources, userScriptsInvalidationSource } from '@/lib/use
 import { getUserStylesSnapshot, userStyles$ } from '@/states/user-styles'
 import { blocklist$, getBlocklistSnapshot } from '@/states/blocklist'
 import { FORK } from '@/lib/fork'
-import { addSystemCaptionStyleListener, getSystemCaptionStyle } from '@/lib/system-captions'
+import { addSystemCaptionStyleListener } from '@/lib/system-captions'
 import { addSystemDesktopModeListener, getSystemDesktopMode } from '@/lib/desktop-mode'
 import { addPictureInPictureListener } from '@/lib/picture-in-picture'
 import { useDesktopMode } from '@/lib/hooks/useDesktopMode'
@@ -245,6 +243,22 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
     `window.NouTubeStrings = ${JSON.stringify({
       swipeUp: t('gestures.swipeUp'),
       swipeDown: t('gestures.swipeDown'),
+      dragScrub: t('gestures.dragScrub'),
+      doubleTap: t('gestures.doubleTap'),
+      holdSpeed: t('gestures.holdSpeed'),
+      description: t('player.description'),
+      exitFullscreen: t('player.exitFullscreen'),
+      lock: t('player.lock'),
+      unlock: t('player.unlock'),
+      speed: t('player.speed'),
+      quality: t('player.quality'),
+      switchSide: t('player.switchSide'),
+      close: t('player.close'),
+      copy: t('player.copy'),
+      copied: t('player.copied'),
+      controls: t('player.controls'),
+      captions: t('player.captions'),
+      chapters: t('player.chapters'),
     })};`
   const { userId, me } = useMe()
   useAccountChoicePrompt()
@@ -798,7 +812,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
           if (location == 'about:blank') {
             webview.loadUrl(watchLoadUrl(browseUrl))
           }
-        } catch (e) {
+        } catch {
           webview.loadUrl(watchLoadUrl(browseUrl))
         }
       })()
@@ -822,7 +836,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
       if (new URL(value).pathname != '/' && !hasRestored()) {
         markRestored()
       }
-    } catch (e) {}
+    } catch {}
     if (isSplitWatchEnabled() && isWatchUrl(value)) {
       openInPlayer(value)
       return

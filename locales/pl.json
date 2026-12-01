@@ -512,7 +512,26 @@
     "changedHint": "Ustawienia różniące się od domyślnych.",
     "changedNone": "Wszystko jest domyślne",
     "changedNoneHint": "Zmień ustawienie, a pojawi się tutaj.",
-    "resetOne": "Przywróć"
+    "resetOne": "Przywróć",
+    "clearDataTitle": "Wyczyść dane WebView",
+    "clearDataMessage": "Wszystkie pliki cookie i historia przeglądania zostaną usunięte.",
+    "clearDataDone": "Dane WebView wyczyszczone",
+    "ytDlpUpdateFailed": "Nie udało się zaktualizować yt-dlp",
+    "player": {
+      "label": "Strona odtwarzania",
+      "gestures": "Gesty przesuwania",
+      "fullscreenSwipe": "Przesuń w górę lub w dół, aby włączyć pełny ekran",
+      "gesturesHint": "Przesuń lub dotknij wideo, aby nim sterować",
+      "doubleTapSeek": "Dwukrotne dotknięcie, aby przeskoczyć",
+      "scrub": "Przeciągnij w bok, aby przewijać",
+      "edgeLevels": "Przesuń przy krawędzi, aby zmienić jasność i głośność",
+      "holdSpeed": "Przytrzymaj, aby odtwarzać 2×",
+      "hints": "Wskazówki o gestach",
+      "chapters": "Lista rozdziałów",
+      "chaptersHint": "Przejdź do rozdziału z panelu pełnoekranowego",
+      "replayHints": "Pokaż wskazówki ponownie",
+      "replayHintsDone": "Wskazówki pojawią się przy następnym filmie"
+    }
   },
   "native": {
     "format_bestQuality": "Najlepsza jakość",
@@ -663,5 +682,25 @@
     "settings": "Ustawienia",
     "shortcuts": "Skróty klawiszowe",
     "closeModal": "Zamknij okno dialogowe lub panel"
+  },
+  "player": {
+    "description": "Opis",
+    "exitFullscreen": "Wyjdź z pełnego ekranu",
+    "lock": "Zablokuj",
+    "unlock": "Odblokuj",
+    "speed": "Prędkość",
+    "quality": "Jakość",
+    "switchSide": "Przełącz stronę",
+    "close": "Zamknij",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "controls": "Sterowanie odtwarzaczem",
+    "captions": "Napisy",
+    "chapters": "Rozdziały"
+  },
+  "gestures": {
+    "dragScrub": "Przeciągnij, aby przewijać",
+    "doubleTap": "Dwukrotne dotknięcie boku: 10 sekund",
+    "holdSpeed": "Przytrzymaj, aby 2×"
   }
 }

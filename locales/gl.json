@@ -510,7 +510,26 @@
     "disableAutoplay": "Desactivar a reprodución automática",
     "disableAutoplayHint": "Mantén desactivada a opción de reprodución automática de YouTube para evitar que se reproduzan os seguintes vídeos recomendados. As colas e as listas de reprodución seguirán reproducíndose.",
     "forceLandscape": "Forzar a orientación horizontal",
-    "forceLandscapeDescription": "Mantén a aplicación en orientación horizontal nos teléfonos, mesmo cando a rotación automática estea desactivada. É posible que Android ignore isto nas tabletas e nos dispositivos pregables despregados."
+    "forceLandscapeDescription": "Mantén a aplicación en orientación horizontal nos teléfonos, mesmo cando a rotación automática estea desactivada. É posible que Android ignore isto nas tabletas e nos dispositivos pregables despregados.",
+    "clearDataTitle": "Borrar os datos de WebView",
+    "clearDataMessage": "Eliminaranse todas as cookies e o historial de navegación.",
+    "clearDataDone": "Datos de WebView borrados",
+    "ytDlpUpdateFailed": "Non se puido actualizar yt-dlp",
+    "player": {
+      "label": "Páxina de reprodución",
+      "gestures": "Xestos de deslizamento",
+      "fullscreenSwipe": "Desliza arriba ou abaixo para pantalla completa",
+      "gesturesHint": "Desliza ou toca o vídeo para controlalo",
+      "doubleTapSeek": "Dobre toque para saltar",
+      "scrub": "Arrastra en horizontal para avanzar",
+      "edgeLevels": "Desliza no bordo para brillo e volume",
+      "holdSpeed": "Mantén premido para 2×",
+      "hints": "Suxestións de xestos",
+      "chapters": "Lista de capítulos",
+      "chaptersHint": "Salta a un capítulo desde o panel de pantalla completa",
+      "replayHints": "Mostrar as suxestións outra vez",
+      "replayHintsDone": "As suxestións aparecerán no próximo vídeo"
+    }
   },
   "native": {
     "format_bestQuality": "Mellor calidade",
@@ -625,5 +644,25 @@
   "common": {
     "on": "Activado",
     "off": "Desactivado"
+  },
+  "player": {
+    "description": "Descrición",
+    "exitFullscreen": "Saír de pantalla completa",
+    "lock": "Bloquear",
+    "unlock": "Desbloquear",
+    "speed": "Velocidade",
+    "quality": "Calidade",
+    "switchSide": "Cambiar de lado",
+    "close": "Pechar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "controls": "Controis do reprodutor",
+    "captions": "Subtítulos",
+    "chapters": "Capítulos"
+  },
+  "gestures": {
+    "dragScrub": "Arrastra para avanzar",
+    "doubleTap": "Dobre toque nun lado: 10 segundos",
+    "holdSpeed": "Mantén premido para 2×"
   }
 }

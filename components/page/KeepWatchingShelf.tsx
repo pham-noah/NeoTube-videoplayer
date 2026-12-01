@@ -58,14 +58,25 @@ export function KeepWatchingShelf() {
     <View className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
       <View className="flex-row items-center justify-between px-4 pt-2">
         <View className="flex-row items-baseline gap-2">
-          <NouText className="text-[11px] uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">{t('feedGate.shelfTitle')}</NouText>
+          <NouText className="text-[11px] uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+            {t('feedGate.shelfTitle')}
+          </NouText>
           <NouText className="text-[11px] text-zinc-400 dark:text-zinc-500">{t('feedGate.shelfHint')}</NouText>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('menus.close')} hitSlop={8} onPress={() => setHidden(true)}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('menus.close')}
+          hitSlop={8}
+          onPress={() => setHidden(true)}
+        >
           <MaterialIcons name="close" size={16} color={tw('zinc-500')} />
         </Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, gap: 10 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, gap: 10 }}
+      >
         {items.map((entry) => {
           const total = Number(entry.duration) || 0
           const position = Number(entry.current) || 0

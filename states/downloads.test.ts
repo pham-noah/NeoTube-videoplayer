@@ -3,7 +3,13 @@ import { downloads$, failDownload, type DownloadPhase } from './downloads'
 
 const url = 'https://www.youtube.com/watch?v=abcdefghijk'
 const entry = (phase: DownloadPhase = 'downloading') => ({
-  url, title: 'Example', phase, progress: 0, progressLine: '', errorMsg: '', savedPath: '',
+  url,
+  title: 'Example',
+  phase,
+  progress: 0,
+  progressLine: '',
+  errorMsg: '',
+  savedPath: '',
 })
 
 afterEach(() => downloads$.set({}))

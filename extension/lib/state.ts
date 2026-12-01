@@ -16,5 +16,13 @@ export interface ContentSettings {
   translateComments: boolean
   replaceWatchNavigation: boolean
   captionStyle: null
+  playerGestures: boolean
+  gestureFullscreenSwipe: boolean
+  gestureScrub: boolean
+  gestureDoubleTapSeek: boolean
+  gestureEdgeLevels: boolean
+  gestureHoldSpeed: boolean
+  gestureHints: boolean
+  gestureHintsResetAt: number
+  watchChapters: boolean
 }
-

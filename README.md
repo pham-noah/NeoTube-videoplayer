@@ -27,15 +27,20 @@ See [PRIVACY.md](PRIVACY.md). NeoTube is not connected to NouTube's sync service
 
 ## Building (Android)
 
-`build-neotube.bat` rebuilds the injected content script and then calls Gradle. It uses a
-Gradle distribution already cached on disk when one is present and falls back to the
-repository's wrapper otherwise; the wrapper has to reach `services.gradle.org` on first use.
-`JAVA_HOME` and `ANDROID_HOME` are honoured, or the usual install locations are tried.
-
 ```bash
-build-neotube.bat assembleFullRelease   # standalone APK, JS bundled
-build-neotube.bat assembleFullDebug     # ~20s, loads JS from Metro
+bun run check                         # 23 s: tests, typecheck, format, lint, injected content script
+bun scripts/build-release.mjs         # signed arm64 APK -> ../release
+bun scripts/build-release.mjs --clean # ...after throwing the short-path mirror away
+bun scripts/preview.mjs               # web preview on :8099, then --seed for a fixture library
+build-neotube.bat assembleFullDebug   # ~20 s, loads JS from Metro, debug only
 ```
+
+`build-release.mjs` is the path that produces an APK installing over the published one: it syncs a
+short-path mirror (`C:/nt`, since `android/app/.cxx` overruns Windows' 260-character limit), runs
+`expo prebuild --clean` so `app.config.ts` decides the app id, mirrors `package.json`'s version
+into Gradle, and refuses an APK whose signer is not the release key. `build-neotube.bat` only drives
+debug builds inside the gitignored `android/` tree, which lags `app.config.ts` and can stamp
+upstream's `jp.nonbili.noutube`.
 
 Things that will otherwise cost an afternoon:
 
@@ -43,6 +48,10 @@ Things that will otherwise cost an afternoon:
   so `reactNativeArchitectures=arm64-v8a`, the release `signingConfig` and the arm64-only
   `splits` block have to be re-applied afterwards. Prefer `--clean`; stop the Gradle daemon
   first or it silently fails to delete the directory and duplicates the plugin's block.
+- A Gradle daemon keeps the directory it was started in. Switching between the real tree and the
+  mirror reuses it, and every codegen task dies with _"this and base files have different roots"_:
+  `gradle --stop`, then delete the mirror's `android/build` and each
+  `node_modules/*/android/build` (their `autolinking.json` is stamped with the old root).
 - Do **not** pass `-Pandroid.injected.build.abi`. AGP then packages to a temp location, no APK
   lands in `outputs/`, and installs silently reuse the previous build.
 - Check the APK's bundle for a token you just changed before installing anything.

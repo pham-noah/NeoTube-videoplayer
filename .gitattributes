@@ -1,0 +1,25 @@
+# Line endings are LF everywhere. core.autocrlf=true on Windows made 314 of the
+# tracked text files checkout as CRLF while the index held LF, so prettier flagged
+# every one of them and every diff looked rewritten.
+* text=auto eol=lf
+
+# Batch files are the one thing Windows must see in CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Generated / binary
+*.bjs binary
+*.apk binary
+*.aab binary
+*.jks binary
+*.keystore binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.woff2 binary
+*.mp4 binary
+*.zip binary

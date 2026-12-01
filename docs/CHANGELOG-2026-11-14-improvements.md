@@ -23,7 +23,7 @@ landed earlier on the same branch (`64a5669`).
 
 **Deferred:** a real Japanese translation (needs a speaker); the remaining upstream strings still
 missing in `de` (206), `pt` (253), `vi` (288), `zh_Hant` (325), `uk` (122) and the 31–61 gaps in the
-rest. Those fall back to English as before; the new test stops the *fork's* strings from regressing.
+rest. Those fall back to English as before; the new test stops the _fork's_ strings from regressing.
 
 ## 2. Accent + glass reach the desktop and extension shells (backlog #2, F2)
 
@@ -76,16 +76,16 @@ asserts the composited contrasts.
 
 ## Gates
 
-| Check | Result |
-| --- | --- |
-| `bun test` | 524 pass, 16 skip, 0 fail |
-| `bunx tsc --noEmit -p tsconfig.typecheck.json` | clean |
-| `bunx tsc --noEmit -p desktop/tsconfig.web.json` | clean |
-| `cd extension && bunx tsc --noEmit` | clean |
-| `bunx expo export -p web` | exit 0 |
-| `cd desktop && bun run build` | OK |
-| `cd extension && bun run build` | OK (chrome-mv3) |
-| `bunx expo lint` | 0 errors, 47 warnings (unchanged from the audit) |
+| Check                                            | Result                                           |
+| ------------------------------------------------ | ------------------------------------------------ |
+| `bun test`                                       | 524 pass, 16 skip, 0 fail                        |
+| `bunx tsc --noEmit -p tsconfig.typecheck.json`   | clean                                            |
+| `bunx tsc --noEmit -p desktop/tsconfig.web.json` | clean                                            |
+| `cd extension && bunx tsc --noEmit`              | clean                                            |
+| `bunx expo export -p web`                        | exit 0                                           |
+| `cd desktop && bun run build`                    | OK                                               |
+| `cd extension && bun run build`                  | OK (chrome-mv3)                                  |
+| `bunx expo lint`                                 | 0 errors, 47 warnings (unchanged from the audit) |
 
 Not run: the Android build (`build-neotube.bat`), and the 16 skipped sync tests (they need the local
 Supabase stack). Version, tags and releases untouched.

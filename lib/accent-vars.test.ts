@@ -2,8 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { accents, getAccentPalette } from './accent'
 import { ACCENT_STYLE_ID, accentStyleSheet, applyAccentVars, radixAccent, radixAccents } from './accent-vars'
 
-const channels = (hex: string) =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ')
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ')
 
 const declaration = (css: string, name: string) => new RegExp(`--nou-${name}:\\s*([^;}]+)`).exec(css)?.[1]?.trim()
 

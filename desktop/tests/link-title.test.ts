@@ -24,7 +24,9 @@ describe('desktop video link titles', () => {
 
   test('falls back to link text when JavaScript evaluation fails', async () => {
     const webContents = {
-      executeJavaScript: async () => { throw new Error('Page navigated away') },
+      executeJavaScript: async () => {
+        throw new Error('Page navigated away')
+      },
     }
     expect(await resolveVideoLinkTitle(webContents, 'https://youtu.be/abcdefghijk', 'Link title')).toBe('Link title')
   })

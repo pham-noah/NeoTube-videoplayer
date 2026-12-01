@@ -79,7 +79,12 @@ export type UpdateInstallerDeps = {
   }
 }
 
-export const createUpdateInstaller = ({ cacheDirectory, fileSystem, createDownloadResumable, natives }: UpdateInstallerDeps): UpdateInstaller => {
+export const createUpdateInstaller = ({
+  cacheDirectory,
+  fileSystem,
+  createDownloadResumable,
+  natives,
+}: UpdateInstallerDeps): UpdateInstaller => {
   let current: Downloader | null = null
   let cancelled = false
 

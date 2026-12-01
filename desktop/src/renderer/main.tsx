@@ -36,7 +36,6 @@ if (typeof originalAppearance.setColorScheme !== 'function') {
     listeners.forEach((l) => l(appearance))
   }
 
-  const originalGetColorScheme = originalAppearance.getColorScheme
   originalAppearance.getColorScheme = getColorScheme
 
   const originalAddChangeListener = originalAppearance.addChangeListener
@@ -95,7 +94,12 @@ export function Root(): ReactElement {
 
   return (
     <SafeAreaProvider>
-      <Theme className="h-screen" appearance={theme ?? systemAppearance} accentColor={radixAccent(accent)} grayColor="slate">
+      <Theme
+        className="h-screen"
+        appearance={theme ?? systemAppearance}
+        accentColor={radixAccent(accent)}
+        grayColor="slate"
+      >
         <App />
       </Theme>
     </SafeAreaProvider>

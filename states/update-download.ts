@@ -3,11 +3,7 @@ import { t } from 'i18next'
 import { observable } from '@legendapp/state'
 import NouTubeViewModule from '@/modules/nou-tube-view'
 import type { AppRelease } from '@/lib/app-update'
-import {
-  androidUpdateInstaller,
-  type UpdateDownload,
-  type UpdateInstaller,
-} from '@/lib/update-install'
+import { androidUpdateInstaller, type UpdateDownload, type UpdateInstaller } from '@/lib/update-install'
 
 /*
  * The update download, held outside the sheet that starts it.

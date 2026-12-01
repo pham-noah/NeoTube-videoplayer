@@ -18,18 +18,18 @@ background, and adds its own library/feeds/downloads on top. The fork's contribu
 Liquid Glass surfaces, one accent colour in four palettes (Aurora / Crimson / Purple /
 Cappuccino), and its own iconography.
 
-| Layer | What it is |
-| --- | --- |
-| App shell | Expo SDK 58 / React Native 0.88 / React 19.3, `expo-router` (typed routes, static web output) |
-| Language | TypeScript 6.0 (`tsc --noEmit` over `tsconfig.typecheck.json`), Bun 1.4 as package manager, bundler-for-content-script and test runner |
-| Styling | NativeWind 4 + Tailwind 3; `@radix-ui/themes` and custom CSS in the desktop and extension shells |
-| State | `@legendapp/state` 3 (observables + MMKV persistence on native, IndexedDB on web/extension) |
-| Data | `@tanstack/react-query`, `cheerio` + `fast-xml-parser` for the feed reader, `papaparse`, `jszip` |
-| Injected side | `content/` → bundled by Bun to `assets/scripts/main.bjs` (180 KB) and executed inside the WebView: ad blocking, player hooks, SponsorBlock, h264ify, Split View, glass CSS |
-| Platforms | Android (primary — signed APK, arm64-only), iOS (untested here; needs an Apple team), desktop (Electron, `desktop/`), browser extension (WXT/Vite, `extension/`), web/PWA (`web.output: 'static'`) |
-| Fork-specific code | `lib/fork.ts`, `lib/accent.ts`, `lib/glass-css.ts`, `lib/glass-tokens.ts`, `components/glass/`, the `neotube-glass` user style in `states/user-styles.ts`, `plugins/with{Android,Ios}Plugin.ts` |
-| i18n | `react-i18next`, 17 locale files under `locales/` |
-| Sync | Supabase (`lib/supabase/`), **disabled by default** in the fork (`FORK.syncEnabled` is false unless `EXPO_PUBLIC_NEOTUBE_SYNC=1`) |
+| Layer              | What it is                                                                                                                                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App shell          | Expo SDK 58 / React Native 0.88 / React 19.3, `expo-router` (typed routes, static web output)                                                                                                      |
+| Language           | TypeScript 6.0 (`tsc --noEmit` over `tsconfig.typecheck.json`), Bun 1.4 as package manager, bundler-for-content-script and test runner                                                             |
+| Styling            | NativeWind 4 + Tailwind 3; `@radix-ui/themes` and custom CSS in the desktop and extension shells                                                                                                   |
+| State              | `@legendapp/state` 3 (observables + MMKV persistence on native, IndexedDB on web/extension)                                                                                                        |
+| Data               | `@tanstack/react-query`, `cheerio` + `fast-xml-parser` for the feed reader, `papaparse`, `jszip`                                                                                                   |
+| Injected side      | `content/` → bundled by Bun to `assets/scripts/main.bjs` (180 KB) and executed inside the WebView: ad blocking, player hooks, SponsorBlock, h264ify, Split View, glass CSS                         |
+| Platforms          | Android (primary — signed APK, arm64-only), iOS (untested here; needs an Apple team), desktop (Electron, `desktop/`), browser extension (WXT/Vite, `extension/`), web/PWA (`web.output: 'static'`) |
+| Fork-specific code | `lib/fork.ts`, `lib/accent.ts`, `lib/glass-css.ts`, `lib/glass-tokens.ts`, `components/glass/`, the `neotube-glass` user style in `states/user-styles.ts`, `plugins/with{Android,Ios}Plugin.ts`    |
+| i18n               | `react-i18next`, 17 locale files under `locales/`                                                                                                                                                  |
+| Sync               | Supabase (`lib/supabase/`), **disabled by default** in the fork (`FORK.syncEnabled` is false unless `EXPO_PUBLIC_NEOTUBE_SYNC=1`)                                                                  |
 
 NeoTube numbers its own versions from 0.1.0 (`package.json`: version `0.1.0`, versionCode `88`,
 buildNumber `9`), independently of the upstream NouTube tags (`v0.7.x`) that still exist in
@@ -69,18 +69,18 @@ build` (electron-vite). Release procedure and signing: [RELEASING.md](../RELEASI
 
 Everything in this table was executed on 2026-11-14 in `F:\App Projects\NeoTube\neotube`.
 
-| Check | Command | Result |
-| --- | --- | --- |
-| Unit/integration tests | `bun test` | **460 pass, 16 skip, 0 fail**, 1053 assertions, 61 files, 35 s |
-| Typecheck | `bunx tsc --noEmit -p tsconfig.typecheck.json` | **clean**, exit 0 |
-| Lint | `bunx expo lint` | **0 errors, 47 warnings** |
-| Content-script bundle | `bun run bundle` | **OK**, 63 modules → `main.bjs` 180.0 KB in 381 ms |
-| Web export (PWA) | `bunx expo export -p web` | **FAILS**, exit 1 — `Cannot read properties of undefined (reading 'VITE_SUPABASE_URL')` |
-| Web dev server | `bun run web` → `http://localhost:8083` | **FAILS to render** — "Server Error: window is not defined" in the static-render path |
-| Android build | not run in this audit | toolchain is present (JDK/SDK) but a Gradle build was out of scope; the tree already ships `release/NeoTube-0.1.0-arm64-v8a.apk` |
-| GitHub releases / tags | `gh api repos/pham-noah/NeoTube/releases`, `/tags` | **0 releases, 0 tags** |
-| Upstream drift | `git fetch upstream && git rev-list --left-right --count upstream/main...main` | **1 behind** (`6994de8 android: respect landscape navigation bar safe-area insets`), 547 ahead (fork history is re-anchored) |
-| Open issues | `gh issue list` | 1 — #4 "Upstream NouTube has conflicting changes" (auto-filed 2026-11-09, now stale: the merge landed, only that 1 commit remains) |
+| Check                  | Command                                                                        | Result                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Unit/integration tests | `bun test`                                                                     | **460 pass, 16 skip, 0 fail**, 1053 assertions, 61 files, 35 s                                                                     |
+| Typecheck              | `bunx tsc --noEmit -p tsconfig.typecheck.json`                                 | **clean**, exit 0                                                                                                                  |
+| Lint                   | `bunx expo lint`                                                               | **0 errors, 47 warnings**                                                                                                          |
+| Content-script bundle  | `bun run bundle`                                                               | **OK**, 63 modules → `main.bjs` 180.0 KB in 381 ms                                                                                 |
+| Web export (PWA)       | `bunx expo export -p web`                                                      | **FAILS**, exit 1 — `Cannot read properties of undefined (reading 'VITE_SUPABASE_URL')`                                            |
+| Web dev server         | `bun run web` → `http://localhost:8083`                                        | **FAILS to render** — "Server Error: window is not defined" in the static-render path                                              |
+| Android build          | not run in this audit                                                          | toolchain is present (JDK/SDK) but a Gradle build was out of scope; the tree already ships `release/NeoTube-0.1.0-arm64-v8a.apk`   |
+| GitHub releases / tags | `gh api repos/pham-noah/NeoTube/releases`, `/tags`                             | **0 releases, 0 tags**                                                                                                             |
+| Upstream drift         | `git fetch upstream && git rev-list --left-right --count upstream/main...main` | **1 behind** (`6994de8 android: respect landscape navigation bar safe-area insets`), 547 ahead (fork history is re-anchored)       |
+| Open issues            | `gh issue list`                                                                | 1 — #4 "Upstream NouTube has conflicting changes" (auto-filed 2026-11-09, now stale: the merge landed, only that 1 commit remains) |
 
 The 16 skipped tests are the Supabase sync suite (`test/sync-local/`); they only run under
 `bun run test:sync:local` with a local stack, and CI does not run them.
@@ -100,7 +100,6 @@ document): `lib/supabase/client.ts` now guards `import.meta.env`, and
 instead of `window.electron`. That is roughly half of **F1** — the export crash — done ahead of
 this report; the `window is not defined` half in the web dev server and the `web.output` decision
 still stand. `designs/` is the design card's output.
-
 
 ## 4. Findings
 
@@ -144,21 +143,21 @@ pickers and toolbars are still plain surfaces.
 `settings.accent.*` (6 new keys: label, hint, aurora, crimson, purple, cappuccino) exists only in
 `locales/en.json`. Against `en.json`'s 434 keys, measured per file:
 
-| locale | keys | missing | notes |
-| --- | --- | --- | --- |
-| de | 230 | **206** | |
-| es | 397 | 47 | |
-| fr / it / pl / pt_BR / ru | 411–413 | 31 | |
-| gl | 393 | 41 | |
-| id | 381 | 61 | |
-| tr | 403 | 41 | |
-| uk | 320 | 122 | |
-| zh_Hans | 383 | 61 | |
-| pt | 189 | 253 | |
-| vi | 150 | 288 | |
-| zh_Hant | 110 | 325 | |
-| **ja** | **0** | **434** | file is literally `{}` |
-| en | 434 | 0 | |
+| locale                    | keys    | missing | notes                  |
+| ------------------------- | ------- | ------- | ---------------------- |
+| de                        | 230     | **206** |                        |
+| es                        | 397     | 47      |                        |
+| fr / it / pl / pt_BR / ru | 411–413 | 31      |                        |
+| gl                        | 393     | 41      |                        |
+| id                        | 381     | 61      |                        |
+| tr                        | 403     | 41      |                        |
+| uk                        | 320     | 122     |                        |
+| zh_Hans                   | 383     | 61      |                        |
+| pt                        | 189     | 253     |                        |
+| vi                        | 150     | 288     |                        |
+| zh_Hant                   | 110     | 325     |                        |
+| **ja**                    | **0**   | **434** | file is literally `{}` |
+| en                        | 434     | 0       |                        |
 
 `app.config.ts:84` still advertises all 17 locales, so the language picker offers 日本語 and every
 other locale a UI that is partly or wholly English. `ja.json` being `{}` means Japanese gets no
@@ -259,21 +258,21 @@ Effort: **S** ≤ half a day, **M** a day or two, **L** more than that. Risk = c
 something that already works (or of needing a device/account). Score = impact (1-5) ÷ effort
 points (S=1, M=2, L=3), the ranking used below.
 
-| # | Item | Why it matters | Effort | Risk | Score | Touches |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Localize the fork's own strings and repair the locale files** (F3) | 6 keys × 16 locales is a couple of hours; today the one thing that is unambiguously NeoTube (the accent picker) is English everywhere, and `ja` is empty while offered in the menu | S | Low — JSON only, `lib/i18n.test.ts` stays green | **4.0** | `locales/*.json`, `app.config.ts:84`, `lib/i18n.ts` |
-| 2 | **Bring the accent + glass to desktop and the extension shell** (F2) | The fork's whole identity is missing on 2 of its 4 platforms; both are one `<Theme accentColor=…>` away from the palette | M | Low-med — Radix theme tokens vs `lib/accent.ts` mapping needs one decision | **2.5** | `desktop/src/renderer/main.tsx:90`, `extension/components/native/AppShell.tsx:77`, `lib/accent.ts`, `lib/glass-tokens.ts`, `desktop/src/renderer/global.css` |
-| 3 | **Fix the dead web target: SPA output + no module-scope browser globals** (F1, F9) | The advertised `bun run web` and `expo export -p web` both fail; the same fix removes the sync stack from a fork that doesn't use it | M | Med — `web.output: 'single'` changes how the web build is served; needs a manual pass over the browser UI | **2.0** | `app.config.ts:53-57`, `lib/supabase/client.ts:4`, `components/page/MainPage.tsx:3`, `components/page/MainPageContent.tsx:22`, `states/indexeddb.ts` |
-| 4 | **Delete the two dead files** (F6) | Zero-risk cleanup that also deletes 6 lint warnings and an unused 4 KB of surface area | S | None | **2.0** | `components/icon/Icons.tsx`, `components/modal/FeedEditorSheet.tsx` |
-| 5 | **Add a root error boundary with "copy crash details"** (F8) | Turns a blank screen into a recoverable, reportable state — the exact class of bug the last upstream release fixed | S | Low — wraps `app/_layout.tsx` | **2.0** | `app/_layout.tsx`, new `components/error/ErrorBoundary.tsx` |
-| 6 | **Stop forcing dark on web** (F12) | One line; makes the light glass tokens real and respects the OS | S | Low | **2.0** | `states/settings.ts:368` |
-| 7 | **Publish the first tagged release so CI builds it** (F4, F5) | README points at an empty Releases tab, CI has never run, and the update check cannot work until a release exists | S | Med — first release on a new package id, signing/versionCode/changelog body must be right | **1.5** | `README.md:13-18`, `.github/workflows/build.yml`, `package.json`, `metadata/en-US/changelogs/`, `release/` |
-| 8 | **Guard the glass CSS against YouTube markup drift** (F10) | The signature feature can vanish silently; a probe that logs/reports "these selectors matched nothing" turns it into a bug report | M | Low — additive, dev-time only | **1.5** | `lib/glass-css.ts`, `content/css.ts`, `content/noutube.ts` |
-| 9 | **Clear the 47 lint warnings, starting with `set-state-in-effect`** (F7) | 14 of them are a real React 19 anti-pattern (extra render per modal open); clearing them keeps the gate meaningful | M | Low-med — touched modals need a device pass | **1.0** | `components/modal/*`, `components/page/{PlayerFrame,desktop-tab-view,MainPageContent}.tsx`, `components/header/NouHeader.tsx` |
-| 10 | **Write the `prebuild` step down as a script** (F11) | `expo prebuild --clean` + a documented post-patch, so a regeneration is one command instead of a checklist | L | Med — verifies against a real Gradle build | **1.0** | `scripts/`, `plugins/withAndroidPlugin.ts`, `android/gradle.properties`, `android/app/build.gradle` |
-| 11 | **Decide the sync suite's fate: wire it into CI or drop it** (F3-adjacent, 16 skips) | 16 tests that never run are 16 tests that rot; either a Supabase service container in `test.yml` or delete the stack with F9 | M | Low | **1.0** | `test/sync-local/`, `scripts/test-sync-local.ts`, `.github/workflows/test.yml` |
-| 12 | **Extend the glass material past the chrome** (F2, second half) | Only 9 of 67 `.tsx` use it; list rows, pickers and toolbars are the screens a user stares at | M | Med — visual regression across many screens | **1.0** | `components/glass/`, `components/feed/`, `components/bookmark/`, `components/picker/`, `tailwind.config.js` |
-| 13 | **Clear the project-root clutter and the stale backup branch** (F13) | 79 MB of unreferenced artefacts next to the repo; makes "which APK is current" ambiguous | S | None | **1.0** | `F:\App Projects\NeoTube\` (outside git), `backup/pre-graft-20261018` |
+| #   | Item                                                                                 | Why it matters                                                                                                                                                                     | Effort | Risk                                                                                                      | Score   | Touches                                                                                                                                                      |
+| --- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **Localize the fork's own strings and repair the locale files** (F3)                 | 6 keys × 16 locales is a couple of hours; today the one thing that is unambiguously NeoTube (the accent picker) is English everywhere, and `ja` is empty while offered in the menu | S      | Low — JSON only, `lib/i18n.test.ts` stays green                                                           | **4.0** | `locales/*.json`, `app.config.ts:84`, `lib/i18n.ts`                                                                                                          |
+| 2   | **Bring the accent + glass to desktop and the extension shell** (F2)                 | The fork's whole identity is missing on 2 of its 4 platforms; both are one `<Theme accentColor=…>` away from the palette                                                           | M      | Low-med — Radix theme tokens vs `lib/accent.ts` mapping needs one decision                                | **2.5** | `desktop/src/renderer/main.tsx:90`, `extension/components/native/AppShell.tsx:77`, `lib/accent.ts`, `lib/glass-tokens.ts`, `desktop/src/renderer/global.css` |
+| 3   | **Fix the dead web target: SPA output + no module-scope browser globals** (F1, F9)   | The advertised `bun run web` and `expo export -p web` both fail; the same fix removes the sync stack from a fork that doesn't use it                                               | M      | Med — `web.output: 'single'` changes how the web build is served; needs a manual pass over the browser UI | **2.0** | `app.config.ts:53-57`, `lib/supabase/client.ts:4`, `components/page/MainPage.tsx:3`, `components/page/MainPageContent.tsx:22`, `states/indexeddb.ts`         |
+| 4   | **Delete the two dead files** (F6)                                                   | Zero-risk cleanup that also deletes 6 lint warnings and an unused 4 KB of surface area                                                                                             | S      | None                                                                                                      | **2.0** | `components/icon/Icons.tsx`, `components/modal/FeedEditorSheet.tsx`                                                                                          |
+| 5   | **Add a root error boundary with "copy crash details"** (F8)                         | Turns a blank screen into a recoverable, reportable state — the exact class of bug the last upstream release fixed                                                                 | S      | Low — wraps `app/_layout.tsx`                                                                             | **2.0** | `app/_layout.tsx`, new `components/error/ErrorBoundary.tsx`                                                                                                  |
+| 6   | **Stop forcing dark on web** (F12)                                                   | One line; makes the light glass tokens real and respects the OS                                                                                                                    | S      | Low                                                                                                       | **2.0** | `states/settings.ts:368`                                                                                                                                     |
+| 7   | **Publish the first tagged release so CI builds it** (F4, F5)                        | README points at an empty Releases tab, CI has never run, and the update check cannot work until a release exists                                                                  | S      | Med — first release on a new package id, signing/versionCode/changelog body must be right                 | **1.5** | `README.md:13-18`, `.github/workflows/build.yml`, `package.json`, `metadata/en-US/changelogs/`, `release/`                                                   |
+| 8   | **Guard the glass CSS against YouTube markup drift** (F10)                           | The signature feature can vanish silently; a probe that logs/reports "these selectors matched nothing" turns it into a bug report                                                  | M      | Low — additive, dev-time only                                                                             | **1.5** | `lib/glass-css.ts`, `content/css.ts`, `content/noutube.ts`                                                                                                   |
+| 9   | **Clear the 47 lint warnings, starting with `set-state-in-effect`** (F7)             | 14 of them are a real React 19 anti-pattern (extra render per modal open); clearing them keeps the gate meaningful                                                                 | M      | Low-med — touched modals need a device pass                                                               | **1.0** | `components/modal/*`, `components/page/{PlayerFrame,desktop-tab-view,MainPageContent}.tsx`, `components/header/NouHeader.tsx`                                |
+| 10  | **Write the `prebuild` step down as a script** (F11)                                 | `expo prebuild --clean` + a documented post-patch, so a regeneration is one command instead of a checklist                                                                         | L      | Med — verifies against a real Gradle build                                                                | **1.0** | `scripts/`, `plugins/withAndroidPlugin.ts`, `android/gradle.properties`, `android/app/build.gradle`                                                          |
+| 11  | **Decide the sync suite's fate: wire it into CI or drop it** (F3-adjacent, 16 skips) | 16 tests that never run are 16 tests that rot; either a Supabase service container in `test.yml` or delete the stack with F9                                                       | M      | Low                                                                                                       | **1.0** | `test/sync-local/`, `scripts/test-sync-local.ts`, `.github/workflows/test.yml`                                                                               |
+| 12  | **Extend the glass material past the chrome** (F2, second half)                      | Only 9 of 67 `.tsx` use it; list rows, pickers and toolbars are the screens a user stares at                                                                                       | M      | Med — visual regression across many screens                                                               | **1.0** | `components/glass/`, `components/feed/`, `components/bookmark/`, `components/picker/`, `tailwind.config.js`                                                  |
+| 13  | **Clear the project-root clutter and the stale backup branch** (F13)                 | 79 MB of unreferenced artefacts next to the repo; makes "which APK is current" ambiguous                                                                                           | S      | None                                                                                                      | **1.0** | `F:\App Projects\NeoTube\` (outside git), `backup/pre-graft-20261018`                                                                                        |
 
 ### Ranked order (by score)
 

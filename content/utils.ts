@@ -17,7 +17,7 @@ export function parseJson(v: string | null, fallback: any) {
   }
   try {
     return JSON.parse(v)
-  } catch (e) {
+  } catch {
     return fallback
   }
 }

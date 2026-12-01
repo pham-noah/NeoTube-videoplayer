@@ -10,7 +10,6 @@ export const playbackQualities = [
   { value: 'tiny', label: '144p' },
 ] as const
 
-
 export function formatPlaybackQuality(value: string) {
   const quality = playbackQualities.find((q) => q.value === value)
   return quality ? quality.label : 'Auto'

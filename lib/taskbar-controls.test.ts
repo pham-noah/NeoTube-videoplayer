@@ -52,12 +52,12 @@ describe('isTabControllable', () => {
   })
 
   test('is false on YouTube Music home before a track is loaded, true once loaded', () => {
-    expect(
-      isTabControllable(makeTab({ tabId: 't1', pageUrl: 'https://music.youtube.com/', hasVideo: false })),
-    ).toBe(false)
-    expect(
-      isTabControllable(makeTab({ tabId: 't1', pageUrl: 'https://music.youtube.com/', hasVideo: true })),
-    ).toBe(true)
+    expect(isTabControllable(makeTab({ tabId: 't1', pageUrl: 'https://music.youtube.com/', hasVideo: false }))).toBe(
+      false,
+    )
+    expect(isTabControllable(makeTab({ tabId: 't1', pageUrl: 'https://music.youtube.com/', hasVideo: true }))).toBe(
+      true,
+    )
   })
 })
 

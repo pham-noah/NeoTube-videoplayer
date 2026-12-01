@@ -158,7 +158,7 @@ export const builtinUserStyleDefinitions: BuiltinUserStyleDefinition[] = [
       ytm-comments-entry-point-header-renderer,
       ytm-comment-section-renderer,
       #comment-teaser,
-      ytm-engagement-panel-section-list-renderer[target-id="engagement-panel-comments-section"] {
+      ytm-engagement-panel-section-list-renderer[target-id='engagement-panel-comments-section'] {
         display: none !important;
       }
     `,

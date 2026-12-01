@@ -23,7 +23,24 @@ import type { Locale } from 'expo-localization'
 // history, so the picker offered a language with no translation at all. It comes
 // back when there is a real ja.json to offer (see lib/i18n.test.ts, which fails
 // if a supported language has no strings).
-export const supportedI18nLanguages = ['de', 'en', 'es', 'fr', 'gl', 'id', 'it', 'pl', 'pt', 'pt_BR', 'ru', 'tr', 'uk', 'vi', 'zh_Hans', 'zh_Hant'] as const
+export const supportedI18nLanguages = [
+  'de',
+  'en',
+  'es',
+  'fr',
+  'gl',
+  'id',
+  'it',
+  'pl',
+  'pt',
+  'pt_BR',
+  'ru',
+  'tr',
+  'uk',
+  'vi',
+  'zh_Hans',
+  'zh_Hant',
+] as const
 export type SupportedI18nLanguage = (typeof supportedI18nLanguages)[number]
 
 export const i18nLanguageNativeNames: Record<SupportedI18nLanguage, string> = {
@@ -113,9 +130,7 @@ export const resolveI18nLanguageFromExpoLocale = (locale?: Locale): SupportedI18
   }
 
   if (locale.languageCode === 'pt') {
-    const isBR =
-      locale.regionCode?.toLowerCase() === 'br' ||
-      locale.languageTag?.toLowerCase().includes('br')
+    const isBR = locale.regionCode?.toLowerCase() === 'br' || locale.languageTag?.toLowerCase().includes('br')
     return isBR ? 'pt_BR' : 'pt'
   }
 

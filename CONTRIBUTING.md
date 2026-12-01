@@ -1,7 +1,8 @@
 # Contributing
 
 This is NeoTube, a fork of [NouTube](https://github.com/nonbili/NouTube): send changes here
-rather than upstream, and open them against this repository. The guide below is upstream's.
+rather than upstream, and open them against this repository. The guide below is upstream's, apart
+from the install commands; `AGENTS.md` describes this tree's gates and its traps.
 
 Thank you for your interest in contributing to [NouTube](https://github.com/nonbili/NouTube) !
 
@@ -26,7 +27,7 @@ Here you will find instructions to install NouTube.
 - Clone the project:
 
 ```shell
-git clone https://github.com/nonbili/NouTube.git 
+git clone https://github.com/pham-noah/NeoTube.git
 ```
 
 - Install all dependencies:

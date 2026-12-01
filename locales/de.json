@@ -269,7 +269,26 @@
     "changedHint": "Einstellungen, die vom Standard abweichen.",
     "changedNone": "Alles ist auf Standard",
     "changedNoneHint": "Ändere eine Einstellung, dann erscheint sie hier.",
-    "resetOne": "Zurücksetzen"
+    "resetOne": "Zurücksetzen",
+    "clearDataTitle": "WebView-Daten löschen",
+    "clearDataMessage": "Alle Cookies und der Browserverlauf werden entfernt.",
+    "clearDataDone": "WebView-Daten gelöscht",
+    "ytDlpUpdateFailed": "yt-dlp konnte nicht aktualisiert werden",
+    "player": {
+      "label": "Wiedergabeseite",
+      "gestures": "Wischgesten",
+      "fullscreenSwipe": "Nach oben oder unten für Vollbild",
+      "gesturesHint": "Video wischen oder tippen, um es zu steuern",
+      "doubleTapSeek": "Doppeltippen zum Spulen",
+      "scrub": "Seitlich ziehen zum Spulen",
+      "edgeLevels": "Randwischen für Helligkeit und Lautstärke",
+      "holdSpeed": "Gedrückt halten für 2×",
+      "hints": "Gestenhinweise",
+      "chapters": "Kapitelliste",
+      "chaptersHint": "Kapitel im Vollbild-Menü anspringen",
+      "replayHints": "Hinweise erneut anzeigen",
+      "replayHintsDone": "Die Hinweise erscheinen beim nächsten Video"
+    }
   },
   "sync": {
     "label": "Synchronisieren",
@@ -408,5 +427,25 @@
   "common": {
     "on": "An",
     "off": "Aus"
+  },
+  "player": {
+    "description": "Beschreibung",
+    "exitFullscreen": "Vollbild verlassen",
+    "lock": "Sperren",
+    "unlock": "Entsperren",
+    "speed": "Geschwindigkeit",
+    "quality": "Qualität",
+    "switchSide": "Seite wechseln",
+    "close": "Schließen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "controls": "Player-Steuerung",
+    "captions": "Untertitel",
+    "chapters": "Kapitel"
+  },
+  "gestures": {
+    "dragScrub": "Zum Spulen ziehen",
+    "doubleTap": "Doppeltippen an der Seite: 10 Sekunden",
+    "holdSpeed": "Gedrückt halten für 2×"
   }
 }

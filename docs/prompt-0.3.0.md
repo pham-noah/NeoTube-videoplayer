@@ -93,7 +93,7 @@ sync tests) unless Noah says so.
 - Known false alarms on this stack: the dev build can sit on a black screen for
   one relaunch after Metro restarts; the LogBox banner overlays the bottom of
   the screen and has been mistaken for a missing control (`adb shell input tap
-  1043 2208` dismisses it); `adb` screenshots downscale to 540×1200, so multiply
+1043 2208` dismisses it); `adb` screenshots downscale to 540×1200, so multiply
   vision coordinates by 2.
 - The emulator currently has the **release** APK (`dev.neotube.app`), not a
   debug build — reinstall the debug APK before any Metro session.

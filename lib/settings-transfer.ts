@@ -105,4 +105,3 @@ export const applySettingsBackup = (backup: ReturnType<typeof parseSettingsBacku
 
   return restored
 }
-

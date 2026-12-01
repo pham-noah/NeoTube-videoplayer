@@ -14,6 +14,8 @@
     "lib/**/*.ts",
     "states/**/*.ts",
     "plugins/**/*.ts",
+    "scripts/**/*.ts",
+    "test/**/*.ts",
     "types/**/*.d.ts",
     ".expo/types/**/*.ts",
     "expo-env.d.ts",

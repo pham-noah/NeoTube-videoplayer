@@ -40,9 +40,15 @@ it('rewrites embedded objects across arbitrary chunk boundaries', async () => {
 
 it('releases the document before the embedded object is complete', async () => {
   let source!: ReadableStreamDefaultController<Uint8Array>
-  const body = new ReadableStream<Uint8Array>({ start(controller) { source = controller } })
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      source = controller
+    },
+  })
   const reader = transformHtmlStream(body, { ytInitialData: dropAds }).getReader()
-  source.enqueue(new TextEncoder().encode('<head><script src="/base.js"></script></head><script>var ytInitialData = {"a":'))
+  source.enqueue(
+    new TextEncoder().encode('<head><script src="/base.js"></script></head><script>var ytInitialData = {"a":'),
+  )
   const { value } = await reader.read()
   expect(new TextDecoder().decode(value)).toStartWith('<head><script src="/base.js"></script>')
   source.close()
@@ -56,7 +62,9 @@ it('escapes script-breaking characters and keeps the original on failure', async
       throw new Error('boom')
     },
   })
-  expect(result).toBe('<script>var ytInitialData = {"t":"\\u003c/script\\u003e\\u0026"};var ytInitialPlayerResponse = {"broken":1};</script>')
+  expect(result).toBe(
+    '<script>var ytInitialData = {"t":"\\u003c/script\\u003e\\u0026"};var ytInitialPlayerResponse = {"broken":1};</script>',
+  )
 })
 
 it('passes through pages without markers and truncated objects', async () => {

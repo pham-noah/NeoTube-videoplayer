@@ -9,7 +9,13 @@ export const formatErrorReport = (
   context?: { app?: string; version?: string; platform?: string },
 ) => {
   const message =
-    error instanceof Error ? `${error.name}: ${error.message}` : typeof error === 'string' ? error : error ? JSON.stringify(error) : 'Unknown error'
+    error instanceof Error
+      ? `${error.name}: ${error.message}`
+      : typeof error === 'string'
+        ? error
+        : error
+          ? JSON.stringify(error)
+          : 'Unknown error'
   const stack = error instanceof Error && error.stack ? error.stack : ''
   const head = [context?.app, context?.version, context?.platform].filter(Boolean).join(' ')
 

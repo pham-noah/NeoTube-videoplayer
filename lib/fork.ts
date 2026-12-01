@@ -11,7 +11,10 @@ export const FORK = {
   // This is the public repository that carries the releases, not the private
   // development one: an unauthenticated release check on a private repository
   // answers 404, and the app would decide it is up to date forever.
-  repoUrl: (process.env.EXPO_PUBLIC_NEOTUBE_REPO || 'https://github.com/pham-noah/NeoTube-videoplayer').replace(/\/+$/, ''),
+  repoUrl: (process.env.EXPO_PUBLIC_NEOTUBE_REPO || 'https://github.com/pham-noah/NeoTube-videoplayer').replace(
+    /\/+$/,
+    '',
+  ),
   // Where "made by" points. Kept apart from repoUrl because the fork's owner and
   // the person who wrote the app are not always the same account.
   ownerUrl: 'https://github.com/pham-noah',

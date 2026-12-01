@@ -21,11 +21,7 @@ export const SettingsChangedContent = () => {
 
   if (!changed.length) {
     return (
-      <EmptyState
-        icon="check-circle-outline"
-        title={t('settings.changedNone')}
-        hint={t('settings.changedNoneHint')}
-      />
+      <EmptyState icon="check-circle-outline" title={t('settings.changedNone')} hint={t('settings.changedNoneHint')} />
     )
   }
 

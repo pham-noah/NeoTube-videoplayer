@@ -51,7 +51,10 @@ export type UiInterface = typeof interfaces
 type UiInterfaceKey = keyof UiInterface
 
 function setupChannel(): void {
-  window.electron.ipcRenderer.on(UI_CHANNEL, (e, v) => {
+  // The parameters are spelled because this module is also compiled by the app's
+  // program (through the desktop download test), where `window.electron` has no
+  // preload declaration and the listener would infer `any` for both.
+  window.electron.ipcRenderer.on(UI_CHANNEL, (e: unknown, v: { name: string; args: unknown[] }) => {
     const { name, args } = v
     console.log(UI_CHANNEL, name, JSON.stringify(args).slice(0, 100))
     const fn = interfaces[name as UiInterfaceKey]

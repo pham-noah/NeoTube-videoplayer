@@ -470,7 +470,26 @@
     "changedHint": "Ajustes que difieren de los predeterminados.",
     "changedNone": "Todo está en su valor predeterminado",
     "changedNoneHint": "Cambia un ajuste y aparecerá aquí.",
-    "resetOne": "Restablecer"
+    "resetOne": "Restablecer",
+    "clearDataTitle": "Borrar datos de WebView",
+    "clearDataMessage": "Se eliminarán todas las cookies y el historial de navegación.",
+    "clearDataDone": "Datos de WebView borrados",
+    "ytDlpUpdateFailed": "No se pudo actualizar yt-dlp",
+    "player": {
+      "label": "Página de reproducción",
+      "gestures": "Gestos de deslizamiento",
+      "fullscreenSwipe": "Desliza arriba o abajo para pantalla completa",
+      "gesturesHint": "Desliza o toca el vídeo para controlarlo",
+      "doubleTapSeek": "Doble toque para saltar",
+      "scrub": "Arrastra en horizontal para avanzar",
+      "edgeLevels": "Desliza en el borde para brillo y volumen",
+      "holdSpeed": "Mantén pulsado para 2×",
+      "hints": "Sugerencias de gestos",
+      "chapters": "Lista de capítulos",
+      "chaptersHint": "Salta a un capítulo desde el panel de pantalla completa",
+      "replayHints": "Mostrar las sugerencias otra vez",
+      "replayHintsDone": "Las sugerencias aparecerán en el próximo vídeo"
+    }
   },
   "native": {
     "format_bestQuality": "Mejor calidad",
@@ -612,5 +631,25 @@
   "common": {
     "on": "Activado",
     "off": "Desactivado"
+  },
+  "player": {
+    "description": "Descripción",
+    "exitFullscreen": "Salir de pantalla completa",
+    "lock": "Bloquear",
+    "unlock": "Desbloquear",
+    "speed": "Velocidad",
+    "quality": "Calidad",
+    "switchSide": "Cambiar de lado",
+    "close": "Cerrar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "controls": "Controles del reproductor",
+    "captions": "Subtítulos",
+    "chapters": "Capítulos"
+  },
+  "gestures": {
+    "dragScrub": "Arrastra para avanzar",
+    "doubleTap": "Doble toque a un lado: 10 segundos",
+    "holdSpeed": "Mantén pulsado para 2×"
   }
 }

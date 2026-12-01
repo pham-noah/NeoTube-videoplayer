@@ -63,13 +63,19 @@ describe('isPlayed', () => {
 
 describe('holdsPlayedEntry', () => {
   test('a played music row is not walked back by the first tick of a replay', () => {
-    expect(holdsPlayedEntry({ current: 120, duration: 300 }, { home: 'yt-music', current: 0.4, duration: 300 })).toBe(true)
+    expect(holdsPlayedEntry({ current: 120, duration: 300 }, { home: 'yt-music', current: 0.4, duration: 300 })).toBe(
+      true,
+    )
     expect(holdsPlayedEntry({ current: 120, duration: 300 }, { home: 'yt-music', current: 0 })).toBe(true)
   })
 
   test('the row is written again once the replay has played', () => {
-    expect(holdsPlayedEntry({ current: 120, duration: 300 }, { home: 'yt-music', current: 6, duration: 300 })).toBe(false)
-    expect(holdsPlayedEntry({ current: 120, duration: 300 }, { home: 'yt-music', current: 121, duration: 300 })).toBe(false)
+    expect(holdsPlayedEntry({ current: 120, duration: 300 }, { home: 'yt-music', current: 6, duration: 300 })).toBe(
+      false,
+    )
+    expect(holdsPlayedEntry({ current: 120, duration: 300 }, { home: 'yt-music', current: 121, duration: 300 })).toBe(
+      false,
+    )
   })
 
   test('only a row that already played holds its position', () => {

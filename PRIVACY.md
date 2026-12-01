@@ -2,14 +2,14 @@
 
 NeoTube has no analytics, crash reporting or advertising code. This is every outside service the app can contact, and when.
 
-| Service | Why | When |
-|---|---|---|
-| youtube.com, music.youtube.com, ytimg.com | The app is a wrapper around YouTube's own pages. | Always. YouTube sees your IP address and whatever you do on its site. |
-| sponsor.ajay.app (SponsorBlock) | Fetch skippable segments for the video you open. Sends the video ID. | On by default. Turn off under Settings. |
-| returnyoutubedislikeapi.com | Show dislike counts. Sends the video ID. | Off by default. |
-| discord.com | Discord presence and login. | Only if you turn Discord presence on. |
-| github.com | Changelog (release feed of the repository set by `EXPO_PUBLIC_NEOTUBE_REPO`). | Only if that repository is set. |
-| Sync backend | Sign-in and cloud sync of bookmarks and history. | Off. See below. |
+| Service                                   | Why                                                                           | When                                                                  |
+| ----------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| youtube.com, music.youtube.com, ytimg.com | The app is a wrapper around YouTube's own pages.                              | Always. YouTube sees your IP address and whatever you do on its site. |
+| sponsor.ajay.app (SponsorBlock)           | Fetch skippable segments for the video you open. Sends the video ID.          | On by default. Turn off under Settings.                               |
+| returnyoutubedislikeapi.com               | Show dislike counts. Sends the video ID.                                      | Off by default.                                                       |
+| discord.com                               | Discord presence and login.                                                   | Only if you turn Discord presence on.                                 |
+| github.com                                | Changelog (release feed of the repository set by `EXPO_PUBLIC_NEOTUBE_REPO`). | Only if that repository is set.                                       |
+| Sync backend                              | Sign-in and cloud sync of bookmarks and history.                              | Off. See below.                                                       |
 
 ## Sync
 

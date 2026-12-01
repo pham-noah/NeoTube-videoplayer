@@ -5,26 +5,15 @@
     "ignoreDeprecations": "6.0",
     "strict": true,
     "jsx": "react-jsx",
-    "lib": [
-      "esnext",
-      "dom",
-      "dom.iterable"
-    ],
+    "lib": ["esnext", "dom", "dom.iterable"],
     "paths": {
-      "@/*": [
-        "../*"
-      ],
-      "main/*": [
-        "../desktop/src/main/*"
-      ]
+      "@/*": ["../*"],
+      "main/*": ["../desktop/src/main/*"]
     },
     "noUncheckedIndexedAccess": false,
     "verbatimModuleSyntax": false,
     "skipLibCheck": true,
-    "types": [
-      "bun",
-      "nativewind/types"
-    ]
+    "types": ["bun", "nativewind/types"]
   },
   "include": [
     "**/*.ts",
@@ -36,8 +25,5 @@
     ".wxt/wxt.d.ts",
     ".wxt/types/*.d.ts"
   ],
-  "exclude": [
-    "node_modules",
-    ".output"
-  ]
+  "exclude": ["node_modules", ".output"]
 }

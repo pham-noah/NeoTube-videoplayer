@@ -32,7 +32,8 @@ export const radixAccents: Record<Accent, NonNullable<ThemeProps['accentColor']>
   cappuccino: 'brown',
 }
 
-export const radixAccent = (accent: unknown): NonNullable<ThemeProps['accentColor']> => radixAccents[normalizeAccent(accent)]
+export const radixAccent = (accent: unknown): NonNullable<ThemeProps['accentColor']> =>
+  radixAccents[normalizeAccent(accent)]
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ')
 

@@ -6,7 +6,7 @@ export function installH264ify() {
     const videoElem = document.createElement('video')
     const origCanPlayType = videoElem.canPlayType.bind(videoElem)
     ;(HTMLVideoElement.prototype as any).canPlayType = makeSupportChecker(origCanPlayType)
-  } catch (e) {}
+  } catch {}
 
   try {
     const mse: any = (window as any).MediaSource
@@ -14,5 +14,5 @@ export function installH264ify() {
       const origIsTypeSupported = mse.isTypeSupported.bind(mse)
       mse.isTypeSupported = makeSupportChecker(origIsTypeSupported)
     }
-  } catch (e) {}
+  } catch {}
 }

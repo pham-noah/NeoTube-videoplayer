@@ -388,7 +388,26 @@
     "changedHint": "与默认值不同的设置。",
     "changedNone": "全部为默认值",
     "changedNoneHint": "修改设置后会显示在这里。",
-    "resetOne": "重置"
+    "resetOne": "重置",
+    "clearDataTitle": "清除 WebView 数据",
+    "clearDataMessage": "所有 Cookie 和浏览记录都将被删除。",
+    "clearDataDone": "WebView 数据已清除",
+    "ytDlpUpdateFailed": "yt-dlp 更新失败",
+    "player": {
+      "label": "观看页",
+      "gestures": "滑动手势",
+      "fullscreenSwipe": "上滑或下滑进入全屏",
+      "gesturesHint": "滑动或点击视频进行操作",
+      "doubleTapSeek": "双击快进或快退",
+      "scrub": "横向拖动跳转",
+      "edgeLevels": "边缘滑动调节亮度和音量",
+      "holdSpeed": "长按以 2× 播放",
+      "hints": "手势提示",
+      "chapters": "章节列表",
+      "chaptersHint": "在全屏面板中跳转到章节",
+      "replayHints": "再次显示手势提示",
+      "replayHintsDone": "提示将在下一个视频出现"
+    }
   },
   "sync": {
     "label": "同步",
@@ -596,5 +615,25 @@
   "common": {
     "on": "开",
     "off": "关"
+  },
+  "player": {
+    "description": "简介",
+    "exitFullscreen": "退出全屏",
+    "lock": "锁定",
+    "unlock": "解锁",
+    "speed": "速度",
+    "quality": "画质",
+    "switchSide": "切换位置",
+    "close": "关闭",
+    "copy": "复制",
+    "copied": "已复制",
+    "controls": "播放器控制",
+    "captions": "字幕",
+    "chapters": "章节"
+  },
+  "gestures": {
+    "dragScrub": "拖动以跳转",
+    "doubleTap": "双击侧边快进 10 秒",
+    "holdSpeed": "长按 2× 播放"
   }
 }

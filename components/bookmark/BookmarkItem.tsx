@@ -5,27 +5,18 @@ import { tabs$ } from '@/states/tabs'
 import { ui$, updateUrl } from '@/states/ui'
 import { NouText } from '../NouText'
 import { isWeb, isIos } from '@/lib/utils'
-import { getPageType, getVideoThumbnail } from '@/lib/page'
+import { getPageType, getThumbnail } from '@/lib/page'
 import { NouMenu, type Item } from '../menu/NouMenu'
 import { t } from 'i18next'
 import { MaterialButton } from '../button/IconButtons'
 import { share } from '@/lib/share'
 import { RetryImage } from '../image/RetryImage'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
+import { onAccent } from '@/lib/colors'
 import { useTwColor } from '@/lib/theme'
 import { RowActionSheet } from '../row/RowActionSheet'
 import { SwipeRow } from '../row/SwipeRow'
 import { hapticTick } from '@/lib/haptics'
-
-/* https://www.youtube.com/watch?v=<id> */
-function getThumbnail(url: string) {
-  try {
-    const id = new URL(url).searchParams.get('v')
-    return id ? getVideoThumbnail(id) : undefined
-  } catch {
-    return undefined
-  }
-}
 
 const blurhash =
   '|rF?hV%2WCj[ayj[a|j[az_NaeWBj@ayfRayfQfQM{M|azj[azf6fQfQfQIpWXofj[ayj[j[fQayWCoeoeaya}j[ayfQa{oLj?j[WVj[ayayj[fQoff7azayj[ayj[j[ayofayayayj[fQj[ayayj[ayfjj[j[ayjuayj['
@@ -93,7 +84,9 @@ export const BookmarkItem: React.FC<{
     },
     {
       label: t('menus.moveTo'),
-      icon: <MaterialIcons name="drive-file-move-outline" size={18} color={isDark ? tw('zinc-300') : tw('slate-600')} />,
+      icon: (
+        <MaterialIcons name="drive-file-move-outline" size={18} color={isDark ? tw('zinc-300') : tw('slate-600')} />
+      ),
       systemImage: 'folder',
       handler: () => ui$.moveBookmarkModalBookmark.set(bookmark),
     },
@@ -136,11 +129,11 @@ export const BookmarkItem: React.FC<{
             <View
               className={
                 selected
-                  ? 'absolute left-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-teal-600'
+                  ? 'absolute left-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-accent-600'
                   : 'absolute left-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-black/45'
               }
             >
-              <MaterialIcons name={selected ? 'check' : 'radio-button-unchecked'} size={16} color="#fff" />
+              <MaterialIcons name={selected ? 'check' : 'radio-button-unchecked'} size={16} color={onAccent} />
             </View>
           ) : null}
         </Pressable>
@@ -164,7 +157,12 @@ export const BookmarkItem: React.FC<{
           />
         </View>
       </View>
-      <RowActionSheet open={actionsOpen} onClose={() => setActionsOpen(false)} title={bookmark.title} items={menuItems} />
+      <RowActionSheet
+        open={actionsOpen}
+        onClose={() => setActionsOpen(false)}
+        title={bookmark.title}
+        items={menuItems}
+      />
     </SwipeRow>
   )
 })

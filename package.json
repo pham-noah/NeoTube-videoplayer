@@ -6,12 +6,15 @@
   "name": "noutube",
   "private": true,
   "main": "index.js",
-  "version": "0.3.5",
-  "versionCode": 95,
-  "buildNumber": "11",
+  "version": "0.3.6",
+  "versionCode": 96,
+  "buildNumber": "12",
   "scripts": {
-    "bundle": "bun build --target browser content/main.ts --outfile assets/scripts/main.bjs",
+    "bundle": "bun build --target browser content/main.ts --outfile assets/scripts/main.bjs --minify",
     "bundle:es": "bun run bundle",
+    "check": "bun scripts/check.mjs",
+    "check:all": "bun scripts/check.mjs --all",
+    "format": "prettier --write",
     "build:release": "bun scripts/build-release.mjs",
     "verify:apk": "bun scripts/build-release.mjs --verify-only",
     "dev": "bun bundle --watch",
@@ -19,9 +22,10 @@
     "android": "expo run:android --variant fullDebug",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint",
+    "lint": "eslint .",
     "test:sync:local": "bun scripts/test-sync-local.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json"
+    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
+    "preview": "bun scripts/preview.mjs"
   },
   "dependencies": {
     "@expo/ui": "~58.0.27",
@@ -33,7 +37,6 @@
     "@react-native-vector-icons/ant-design": "^13.1.2",
     "@react-native-vector-icons/material-design-icons": "^13.1.2",
     "@react-native-vector-icons/material-icons": "^13.1.2",
-    "@react-navigation/drawer": "^7.3.9",
     "@react-navigation/native": "^7.1.6",
     "@supabase/supabase-js": "^2.54.0",
     "@tanstack/react-query": "^5.84.2",
@@ -92,6 +95,7 @@
     "eslint": "^9.25.0",
     "eslint-config-expo": "~58.0.4",
     "linkedom": "^0.18.13",
+    "prettier": "3.10.1",
     "ts-node": "^10.9.2",
     "typescript": "~6.0.3"
   }

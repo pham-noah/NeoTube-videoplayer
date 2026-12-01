@@ -1,12 +1,18 @@
-import { describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { parseHTML } from 'linkedom'
+import { SEEK_STEP_SECONDS } from '../lib/seek'
 import { attachPlayerGestureListeners, isPlayerGesturesSupported } from './player-gestures'
+import { resetSeekChain, seekTo } from './seek'
+
+// The tap streak is module state because it outlives one player instance; each
+// test starts from a playhead it set itself, so it has to start from no streak.
+beforeEach(() => resetSeekChain())
 
 function createTouchEvent(
   EventCtor: typeof Event,
   type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel',
   target: Element,
-  touches: Array<{ clientX: number; clientY: number }>,
+  touches: { clientX: number; clientY: number }[],
   changedTouches = touches,
 ) {
   const event = new EventCtor(type, { bubbles: true, cancelable: true }) as unknown as TouchEvent
@@ -16,13 +22,15 @@ function createTouchEvent(
   return event
 }
 
-function setupDom(options: {
-  url?: string
-  fullscreen?: boolean
-  hasFullscreenButton?: boolean
-  extraHtml?: string
-  innerHeight?: number
-} = {}) {
+function setupDom(
+  options: {
+    url?: string
+    fullscreen?: boolean
+    hasFullscreenButton?: boolean
+    extraHtml?: string
+    innerHeight?: number
+  } = {},
+) {
   const {
     url = 'https://m.youtube.com/watch?v=abcdefghijk',
     fullscreen = false,
@@ -85,12 +93,7 @@ function setupDom(options: {
   }
 }
 
-function swipe(
-  document: Document,
-  target: Element,
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-) {
+function swipe(document: Document, target: Element, from: { x: number; y: number }, to: { x: number; y: number }) {
   const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
   const start = createTouchEvent(EventCtor, 'touchstart', target, [{ clientX: from.x, clientY: from.y }])
   target.dispatchEvent(start)
@@ -185,7 +188,12 @@ describe('player gestures', () => {
       fullscreen: true,
       extraHtml: '<div id="_nou_lock_overlay"></div>',
     })
-    const lockedSwipe = swipe(locked.document, locked.document.querySelector('video')!, { x: 200, y: 150 }, { x: 200, y: 240 })
+    const lockedSwipe = swipe(
+      locked.document,
+      locked.document.querySelector('video')!,
+      { x: 200, y: 150 },
+      { x: 200, y: 240 },
+    )
     expect(lockedSwipe.move.defaultPrevented).toBe(false)
     expect(locked.getExitFullscreenCalls()).toBe(0)
     locked.detach()
@@ -303,10 +311,7 @@ describe('player gestures', () => {
       ),
     ).toBe(true)
     expect(
-      isPlayerGesturesSupported(
-        { isAndroid: true } as unknown as Window,
-        { fullscreenEnabled: false } as Document,
-      ),
+      isPlayerGesturesSupported({ isAndroid: true } as unknown as Window, { fullscreenEnabled: false } as Document),
     ).toBe(true)
   })
 })
@@ -332,7 +337,7 @@ describe('player gestures on the fullscreen states a phone actually reports', ()
     detach()
   })
 
-  test('swiping down exits the video element\'s own fullscreen', () => {
+  test("swiping down exits the video element's own fullscreen", () => {
     const { document, detach } = setupDom({ hasFullscreenButton: false })
     const video = document.querySelector('video') as HTMLVideoElement & {
       webkitDisplayingFullscreen?: boolean
@@ -351,7 +356,7 @@ describe('player gestures on the fullscreen states a phone actually reports', ()
     detach()
   })
 
-  test('swiping up enters the video element\'s fullscreen when it is the only route', () => {
+  test("swiping up enters the video element's fullscreen when it is the only route", () => {
     const { document, detach } = setupDom({ hasFullscreenButton: false })
     const video = document.querySelector('video') as HTMLVideoElement & {
       webkitEnterFullscreen?: () => void
@@ -376,6 +381,231 @@ describe('player gestures on the fullscreen states a phone actually reports', ()
     swipe(document, document.querySelector('video')!, { x: 200, y: 150 }, { x: 200, y: 240 })
 
     expect(getExitFullscreenCalls()).toBe(1)
+    detach()
+  })
+})
+
+/*
+ * Three gestures that used to be missing rather than broken: a horizontal drag
+ * is a scrub, a vertical drag down either edge is brightness or volume, and a
+ * run of double taps adds up from where the run started instead of compounding.
+ */
+describe('scrub, edge levels and stacked seeks', () => {
+  const setPlayback = (video: Element, currentTime: number, duration: number) => {
+    Object.defineProperty(video, 'currentTime', { value: currentTime, writable: true, configurable: true })
+    Object.defineProperty(video, 'duration', { value: duration, writable: true, configurable: true })
+  }
+
+  const setWidth = (window: Window, width: number) => {
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+  }
+
+  const tap = (document: Document, target: Element, x: number, y: number) => {
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    target.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', target, [{ clientX: x, clientY: y }]))
+    const end = createTouchEvent(EventCtor, 'touchend', target, [], [{ clientX: x, clientY: y }])
+    target.dispatchEvent(end)
+    return end
+  }
+
+  test('a horizontal drag scrubs, and says where it is aiming', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 60, 600)
+
+    const { move } = swipe(document, video, { x: 50, y: 300 }, { x: 350, y: 302 })
+
+    // preventDefault keeps the page from scrolling under the finger.
+    expect(move.defaultPrevented).toBe(true)
+    // Three quarters of the screen across, of the 120 s span.
+    expect(video.currentTime).toBe(150)
+    const badge = document.getElementById('_nou_player_badge')
+    expect(badge?.textContent).toContain('+90 s')
+    expect(badge?.textContent).toContain('2:30 / 10:00')
+    detach()
+  })
+
+  test('a vertical drag down the left edge dims instead of leaving fullscreen', () => {
+    const { document, window, getExitFullscreenCalls, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    const writes: number[] = []
+    window.NouTubeToken = 'token'
+    window.NouTubeI = {
+      setBrightness: (_token: string, value: number) => writes.push(value),
+      getBrightness: () => 0.5,
+    } as unknown as Window['NouTubeI']
+    const video = document.querySelector('video')!
+
+    swipe(document, video, { x: 20, y: 100 }, { x: 22, y: 300 })
+
+    expect(getExitFullscreenCalls()).toBe(0)
+    expect(writes.length).toBeGreaterThan(0)
+    expect(writes[writes.length - 1]).toBeLessThan(0.1)
+    expect(document.getElementById('_nou_player_badge')?.textContent).toContain('%')
+    detach()
+  })
+
+  test('the right edge moves the media volume instead', () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    const indices: number[] = []
+    window.NouTubeToken = 'token'
+    window.NouTubeI = {
+      getVolumeSteps: () => 15,
+      getVolumeIndex: () => 4,
+      setVolumeIndex: (_token: string, index: number) => indices.push(index),
+    } as unknown as Window['NouTubeI']
+    const video = document.querySelector('video')!
+
+    swipe(document, video, { x: 380, y: 300 }, { x: 378, y: 120 })
+
+    expect(indices.length).toBeGreaterThan(0)
+    expect(indices[indices.length - 1]).toBeGreaterThan(4)
+    detach()
+  })
+
+  test('repeated double taps add up from where the run started', () => {
+    const { document, detach } = setupDom()
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+
+    tap(document, video, 300, 200)
+    tap(document, video, 300, 200)
+    expect(video.currentTime).toBe(100 + SEEK_STEP_SECONDS)
+
+    // Every tap after the first adds one step to the run: a third tap lands two
+    // steps in, measured from 100, not one step on from the 110 the last jump
+    // left behind.
+    tap(document, video, 300, 200)
+    expect(video.currentTime).toBe(100 + SEEK_STEP_SECONDS * 2)
+    detach()
+  })
+
+  test('swallows the click YouTube would answer with its own skip', () => {
+    const { document, detach } = setupDom()
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    tap(document, video, 300, 200)
+    tap(document, video, 300, 200)
+
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const click = new EventCtor('click', { bubbles: true, cancelable: true })
+    video.dispatchEvent(click)
+
+    expect(click.defaultPrevented).toBe(true)
+    detach()
+  })
+
+  test('the next finger down gets its click back after a double tap', () => {
+    const { document, detach } = setupDom()
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    tap(document, video, 300, 200)
+    tap(document, video, 300, 200)
+
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    // The page never delivers the double tap's own click in some WebViews, so the
+    // window used to stay armed and eat the honest pause tap that follows. Putting
+    // a finger back down is proof the earlier click is done with.
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 300, clientY: 200 }]))
+    const click = new EventCtor('click', { bubbles: true, cancelable: true })
+    video.dispatchEvent(click)
+
+    expect(click.defaultPrevented).toBe(false)
+    detach()
+  })
+
+  test('a jump from a scrub or a chapter ends the tap run', () => {
+    const { document, detach } = setupDom()
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    tap(document, video, 300, 200)
+    tap(document, video, 300, 200)
+    expect(video.currentTime).toBe(100 + SEEK_STEP_SECONDS)
+
+    // The playhead is somewhere the streak never visited, so the next tap has to
+    // count from there: +10 from 300, not the third step of a run that started at 100.
+    expect(seekTo(document, 300)).toBe(true)
+    tap(document, video, 300, 200)
+    expect(video.currentTime).toBe(300 + SEEK_STEP_SECONDS)
+    detach()
+  })
+
+  test('a drag moves one badge instead of rebuilding it on every frame', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const touch = (type: 'touchstart' | 'touchmove', x: number) =>
+      video.dispatchEvent(createTouchEvent(EventCtor, type, video, [{ clientX: x, clientY: 300 }]))
+
+    touch('touchstart', 150)
+    touch('touchmove', 200)
+    const first = document.getElementById('_nou_player_badge')
+    touch('touchmove', 240)
+    const second = document.getElementById('_nou_player_badge')
+
+    expect(first).not.toBeNull()
+    expect(second).toBe(first)
+    expect(document.querySelectorAll('#_nou_player_badge').length).toBe(1)
+    detach()
+  })
+
+  test('a switched-off gesture leaves the drag to the page', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    ;(window as any).NouTube = { getSettings: () => ({ playerGestures: false }) }
+
+    swipe(document, video, { x: 150, y: 300 }, { x: 240, y: 305 })
+
+    expect(video.currentTime).toBe(100)
+    expect(document.getElementById('_nou_player_badge')).toBeNull()
+    detach()
+  })
+
+  test('double tap can be switched off while the scrub still works', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    ;(window as any).NouTube = { getSettings: () => ({ gestureDoubleTapSeek: false }) }
+
+    tap(document, video, 300, 200)
+    tap(document, video, 302, 201)
+    expect(video.currentTime).toBe(100)
+
+    swipe(document, video, { x: 150, y: 300 }, { x: 240, y: 305 })
+    expect(video.currentTime).toBeGreaterThan(100)
+    detach()
+  })
+
+  /* The control is inside the test: the same flick, on the same document, one step
+   * before and after the switch, so a swipe that was never recognised cannot make
+   * this pass. */
+  test('the swipe up to fullscreen has its own switch', () => {
+    const { document, window, getFsClicks, detach } = setupDom()
+    const video = document.querySelector('video')!
+    ;(window as unknown as { NouTube?: unknown }).NouTube = {
+      getSettings: () => ({ gestureFullscreenSwipe: false }),
+    }
+    const clicksBefore = getFsClicks()
+    const intentBefore = window.NouTubeFsIntent
+
+    swipe(document, video, { x: 200, y: 200 }, { x: 205, y: 120 })
+
+    // Nothing moved: no button click, no fullscreen intent.
+    expect(getFsClicks()).toBe(clicksBefore)
+    expect(window.NouTubeFsIntent).toBe(intentBefore)
+
+    delete (window as { NouTube?: unknown }).NouTube
+    swipe(document, video, { x: 200, y: 200 }, { x: 205, y: 120 })
+
+    expect(getFsClicks()).toBe(clicksBefore + 1)
+    expect(window.NouTubeFsIntent).toBeTruthy()
     detach()
   })
 })

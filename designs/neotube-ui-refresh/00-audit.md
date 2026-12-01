@@ -9,10 +9,10 @@ Evidence: real device frames extracted from `store-assets/app-preview/captures/*
 NeoTube is a WebView shell around YouTube, not a native UI over an API. Two layers are
 visible on every screen and they never agree:
 
-| Layer | Owner | Look today |
-| --- | --- | --- |
-| The page (watch page, YouTube home, YouTube Music) | YouTube's own CSS, patched by `lib/glass-css.ts` (forced dark + glass bars) | YouTube markup wearing NeoTube's glass recipe; YouTube's own light theme when the injection is not applied |
-| Native chrome: toolbar, drawer, sheets, modals, toasts | `components/**` + `lib/glass-tokens.ts` | Liquid Glass on iOS/web, an opaque "frost" fallback on Android, plus a stock iOS-settings look in Settings |
+| Layer                                                  | Owner                                                                       | Look today                                                                                                 |
+| ------------------------------------------------------ | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| The page (watch page, YouTube home, YouTube Music)     | YouTube's own CSS, patched by `lib/glass-css.ts` (forced dark + glass bars) | YouTube markup wearing NeoTube's glass recipe; YouTube's own light theme when the injection is not applied |
+| Native chrome: toolbar, drawer, sheets, modals, toasts | `components/**` + `lib/glass-tokens.ts`                                     | Liquid Glass on iOS/web, an opaque "frost" fallback on Android, plus a stock iOS-settings look in Settings |
 
 So the design problem is not "make it prettier". It is: **the native chrome has to be
 unmistakably NeoTube and legible on top of a page it does not control.**
@@ -53,15 +53,15 @@ unmistakably NeoTube and legible on top of a page it does not control.**
 ## Top 5 problems
 
 **1. The toolbar's contrast is decided by the page, not by the app.**
-`headerControlColor` picks the icon colour from the colour *scheme*
+`headerControlColor` picks the icon colour from the colour _scheme_
 (`colors.iconLight = slate-700`, `colors.icon = slate-100`), and the bar itself draws no
 surface and no scrim. Measured against what is actually behind it:
 
-| Behind the bar | Icon colour | Contrast |
-| --- | --- | --- |
-| a white page, light scheme | `slate-700` #334155 | 10.35:1 |
-| the video frame it floats over | `slate-700` | **1.55:1** |
-| a light page, dark scheme | `slate-100` #f1f5f9 | **1.10:1** |
+| Behind the bar                 | Icon colour         | Contrast   |
+| ------------------------------ | ------------------- | ---------- |
+| a white page, light scheme     | `slate-700` #334155 | 10.35:1    |
+| the video frame it floats over | `slate-700`         | **1.55:1** |
+| a light page, dark scheme      | `slate-100` #f1f5f9 | **1.10:1** |
 
 Same bar, same icons, three completely different answers, because the wallpaper picks them.
 The speed/quality pills are `bg-zinc-200/80 border-zinc-300` with `zinc-500` labels —
@@ -74,7 +74,7 @@ surfaces). The store recordings in `current-ui/` show the page without the injec
 is precisely the case the bar has to survive.
 
 **2. The material exists in the page but not in the chrome; surfaces read as gaps.**
-`lib/glass-css.ts` gives YouTube's own bars fill + gloss + inset rim + lift, so the *page*
+`lib/glass-css.ts` gives YouTube's own bars fill + gloss + inset rim + lift, so the _page_
 looks designed. The native chrome has none of that on the main screen, and where it does have
 cards the token works against it: `bg-white/[0.07]` on a `#000` page, separated by
 `border-b-2 border-zinc-950` — on black that is not a hairline, it is a gap, so the card's
@@ -83,7 +83,6 @@ problem: its Android frost is deliberately near-opaque (0.95, no blur), but the 
 it is `bg-zinc-300/50`, which over a white page is an **11 % dim** — so the panel reads as a
 cut in the screen rather than a layer. The proposed scrim dims by 26 %. Nothing here is a
 missing redesign; it is three surfaces whose material is invisible in the state they ship in.
-
 
 **3. Settings reads as stock iOS, not NeoTube.**
 One card holds six toggle rows separated by 2 px `zinc-950` dividers (on black that is a

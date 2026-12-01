@@ -412,7 +412,26 @@
     "changedHint": "Réglages qui diffèrent des valeurs par défaut.",
     "changedNone": "Tout est à sa valeur par défaut",
     "changedNoneHint": "Modifiez un réglage et il apparaîtra ici.",
-    "resetOne": "Réinitialiser"
+    "resetOne": "Réinitialiser",
+    "clearDataTitle": "Effacer les données WebView",
+    "clearDataMessage": "Tous les cookies et l’historique de navigation seront supprimés.",
+    "clearDataDone": "Données WebView effacées",
+    "ytDlpUpdateFailed": "Échec de la mise à jour de yt-dlp",
+    "player": {
+      "label": "Page de lecture",
+      "gestures": "Gestes de balayage",
+      "fullscreenSwipe": "Balaye vers le haut ou le bas pour le plein écran",
+      "gesturesHint": "Balaye ou tape la vidéo pour la contrôler",
+      "doubleTapSeek": "Double tape pour avancer",
+      "scrub": "Fais glisser sur le côté pour te déplacer",
+      "edgeLevels": "Balaye le bord pour la luminosité et le volume",
+      "holdSpeed": "Maintiens pour 2×",
+      "hints": "Astuces de gestes",
+      "chapters": "Liste des chapitres",
+      "chaptersHint": "Va à un chapitre depuis le panneau plein écran",
+      "replayHints": "Réafficher les astuces",
+      "replayHintsDone": "Les astuces apparaîtront sur la prochaine vidéo"
+    }
   },
   "sync": {
     "label": "Synchronisation",
@@ -639,5 +658,25 @@
   "common": {
     "on": "Activé",
     "off": "Désactivé"
+  },
+  "player": {
+    "description": "Description",
+    "exitFullscreen": "Quitter le plein écran",
+    "lock": "Verrouiller",
+    "unlock": "Déverrouiller",
+    "speed": "Vitesse",
+    "quality": "Qualité",
+    "switchSide": "Changer de côté",
+    "close": "Fermer",
+    "copy": "Copier",
+    "copied": "Copié",
+    "controls": "Commandes du lecteur",
+    "captions": "Sous-titres",
+    "chapters": "Chapitres"
+  },
+  "gestures": {
+    "dragScrub": "Fais glisser pour te déplacer",
+    "doubleTap": "Double tape sur un côté : 10 secondes",
+    "holdSpeed": "Maintiens pour 2×"
   }
 }

@@ -16,7 +16,9 @@ export type FormatOption = {
 }
 
 type Asyncify<T> = {
-  [K in keyof T]: T[K] extends (...args: infer Args) => infer Result ? (...args: Args) => Promise<Awaited<Result>> : never
+  [K in keyof T]: T[K] extends (...args: infer Args) => infer Result
+    ? (...args: Args) => Promise<Awaited<Result>>
+    : never
 }
 
 export type MainClient = Asyncify<MainInterface>
@@ -32,7 +34,11 @@ function ipcRenderer(): { invoke: (channel: string, ...args: unknown[]) => Promi
   if (typeof window === 'undefined') {
     return undefined
   }
-  return (window as unknown as { electron?: { ipcRenderer?: { invoke: (channel: string, ...args: unknown[]) => Promise<unknown> } } }).electron?.ipcRenderer
+  return (
+    window as unknown as {
+      electron?: { ipcRenderer?: { invoke: (channel: string, ...args: unknown[]) => Promise<unknown> } }
+    }
+  ).electron?.ipcRenderer
 }
 
 export const mainClient = new Proxy({} as MainClient, {

@@ -350,7 +350,9 @@ export const SettingsModalTabSync = () => {
             {nIf(
               restorableBackups.length > 0,
               <View className="mt-4 gap-2">
-                <NouText className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">{t('sync.mergeBackupHint')}</NouText>
+                <NouText className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                  {t('sync.mergeBackupHint')}
+                </NouText>
                 {restorableBackups.map(({ key, syncer, label }) => (
                   <NouButton key={key} variant="outline" onPress={() => syncer.restoreBackup()}>
                     {t('sync.restoreMergeBackup', {

@@ -83,6 +83,22 @@ const forkKeys = [
   'menus.copyLink',
   'menus.copiedLink',
   'library.newFolder',
+  'settings.clearDataTitle',
+  'settings.clearDataMessage',
+  'settings.clearDataDone',
+  'settings.ytDlpUpdateFailed',
+  'player.description',
+  'player.exitFullscreen',
+  'player.lock',
+  'player.unlock',
+  'player.speed',
+  'player.quality',
+  'player.switchSide',
+  'player.close',
+  'player.copy',
+  'player.copied',
+  'player.controls',
+  'player.captions',
 ]
 
 describe('i18n', () => {
@@ -138,4 +154,3 @@ describe('i18n', () => {
     }
   })
 })
-

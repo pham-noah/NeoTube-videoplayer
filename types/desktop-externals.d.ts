@@ -43,4 +43,3 @@ declare namespace Electron {
   type Event = any
   type Input = any
 }
-

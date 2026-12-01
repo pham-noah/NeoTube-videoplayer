@@ -83,7 +83,9 @@ export const SleepTimerModal = () => {
         <NouText className="mb-2 text-lg font-semibold">{t('sleepTimer.label')}</NouText>
         {showingActiveState ? (
           <>
-            <NouText className="mb-3 text-sm leading-5 text-gray-400 dark:text-zinc-400">{t('sleepTimer.activeHint')}</NouText>
+            <NouText className="mb-3 text-sm leading-5 text-gray-400 dark:text-zinc-400">
+              {t('sleepTimer.activeHint')}
+            </NouText>
             <NouText className="mb-6 text-4xl font-semibold tracking-tight">
               {formatSleepTimerRemaining(remainingMs)}
             </NouText>
@@ -98,7 +100,9 @@ export const SleepTimerModal = () => {
           </>
         ) : (
           <>
-            <NouText className="mb-5 text-sm leading-5 text-gray-400 dark:text-zinc-400">{t('sleepTimer.hint')}</NouText>
+            <NouText className="mb-5 text-sm leading-5 text-gray-400 dark:text-zinc-400">
+              {t('sleepTimer.hint')}
+            </NouText>
 
             <View className="mb-5 flex-row flex-wrap gap-2">
               {SLEEP_TIMER_MINUTES_PRESETS.map((minutes) => (

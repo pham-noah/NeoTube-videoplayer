@@ -16,7 +16,11 @@ export type FullscreenVideo = HTMLVideoElement & {
 type FullscreenWindow = { NouTubeFullscreenActive?: boolean }
 
 export function getFullscreenElement(doc: Document): Element | null {
-  return doc.fullscreenElement || (doc as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement || null
+  return (
+    doc.fullscreenElement ||
+    (doc as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement ||
+    null
+  )
 }
 
 /* The player's own video, which is the element that goes fullscreen by itself on

@@ -250,7 +250,11 @@ describe('unread counts per channel', () => {
       feedBookmarks: [],
       unreadBookmarks: [
         makeFeedVideo({ id: 'post', created_at: new Date('2026-03-18T00:00:00.000Z') }),
-        makeFeedVideo({ id: 'deleted', created_at: new Date('2026-03-18T00:00:00.000Z'), json: { id: 'channel-1', deleted: true } }),
+        makeFeedVideo({
+          id: 'deleted',
+          created_at: new Date('2026-03-18T00:00:00.000Z'),
+          json: { id: 'channel-1', deleted: true },
+        }),
       ],
       folders: [],
       now: new Date('2026-03-19T00:00:00.000Z'),

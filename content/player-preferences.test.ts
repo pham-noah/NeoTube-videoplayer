@@ -3,13 +3,18 @@ import { fileURLToPath } from 'node:url'
 
 function run(mode: string) {
   const result = Bun.spawnSync([
-    process.execPath, '--tsconfig-override', fileURLToPath(new URL('../tsconfig.json', import.meta.url)),
-    fileURLToPath(new URL('../test/player-preferences.ts', import.meta.url)), mode,
+    process.execPath,
+    '--tsconfig-override',
+    fileURLToPath(new URL('../tsconfig.json', import.meta.url)),
+    fileURLToPath(new URL('../test/player-preferences.ts', import.meta.url)),
+    mode,
   ])
   if (result.exitCode !== 0) throw new Error(result.stderr.toString())
   return JSON.parse(result.stdout.toString().trim().split('\n').at(-1)!) as {
     beforeResponse: { rates: number[]; qualities: string[] }
-    rates: number[]; qualities: string[]; overlays: number
+    rates: number[]
+    qualities: string[]
+    overlays: number
   }
 }
 

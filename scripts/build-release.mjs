@@ -55,8 +55,8 @@ function die(msg) {
 
 function run(cmd, args, opts = {}) {
   // 64 MB, not the default 1 MB: robocopy and gradle both print more than that on
-// a real build, and an ENOBUFS here surfaces as "exited null" with no message.
-const res = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts })
+  // a real build, and an ENOBUFS here surfaces as "exited null" with no message.
+  const res = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts })
   if (res.status !== 0) {
     die(
       `${cmd} ${args.join(' ')} exited ${res.status}${res.error ? ` (${res.error.message})` : ''}\n${res.stdout ?? ''}\n${res.stderr ?? ''}`,
@@ -72,7 +72,15 @@ function which(exe) {
 }
 
 function parseArgs(argv) {
-  const opts = { ...DEFAULTS, clean: false, purge: true, bundle: true, prebuild: true, verifyOnly: null, expectCert: RELEASE_CERT_SHA256 }
+  const opts = {
+    ...DEFAULTS,
+    clean: false,
+    purge: true,
+    bundle: true,
+    prebuild: true,
+    verifyOnly: null,
+    expectCert: RELEASE_CERT_SHA256,
+  }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     // Both `--flag value` and `--flag=value`; a path with spaces is the common case.
@@ -81,8 +89,10 @@ function parseArgs(argv) {
     else if (arg === '--no-bundle') opts.bundle = false
     else if (arg === '--no-prebuild') opts.prebuild = false
     else if (arg === '--no-purge') opts.purge = false
-    else if (arg === '--help' || arg === '-h') { printHelp(); process.exit(0) }
-    else if (arg === '--mirror' || arg.startsWith('--mirror=')) opts.mirror = path.resolve(value())
+    else if (arg === '--help' || arg === '-h') {
+      printHelp()
+      process.exit(0)
+    } else if (arg === '--mirror' || arg.startsWith('--mirror=')) opts.mirror = path.resolve(value())
     else if (arg === '--staging' || arg.startsWith('--staging=')) opts.staging = path.resolve(value())
     else if (arg === '--out' || arg.startsWith('--out=')) opts.out = path.resolve(value())
     else if (arg === '--expect-cert' || arg.startsWith('--expect-cert=')) opts.expectCert = value().toLowerCase()
@@ -255,8 +265,22 @@ function syncMirror(opts) {
   // alone, which is what lets the native build cache survive between runs.
   const res = spawnSync(
     'robocopy',
-    [ROOT, opts.mirror, opts.purge ? '/MIR' : '/E', '/XJ', '/R:1', '/W:1', '/MT:16', '/NFL', '/NDL', '/NJH', '/NJS', '/NP',
-      '/XD', ...MIRROR_EXCLUDES],
+    [
+      ROOT,
+      opts.mirror,
+      opts.purge ? '/MIR' : '/E',
+      '/XJ',
+      '/R:1',
+      '/W:1',
+      '/MT:16',
+      '/NFL',
+      '/NDL',
+      '/NJH',
+      '/NJS',
+      '/NP',
+      '/XD',
+      ...MIRROR_EXCLUDES,
+    ],
     // Robocopy lists every file it touches on a warm mirror -- tens of thousands
     // of lines. The default 1 MB stdout buffer overflows, and an ENOBUFS comes back
     // as "status null", which reads like robocopy crashed.
@@ -275,8 +299,9 @@ function syncMirror(opts) {
     // [^\r\n]+ and not (.+?)\s*$: robocopy separates lines with CRLF, and \s
     // spans it, so the lazy capture walked into the following "*EXTRA File" line
     // and every locked file looked missing under a nonsense relative path.
-    const locked = [...(res.stdout ?? '').matchAll(/ERROR \d+ \(0x[0-9a-f]+\) Copying File ([^\r\n]+)/gi)]
-      .map((match) => match[1].replace(/\s+$/, ''))
+    const locked = [...(res.stdout ?? '').matchAll(/ERROR \d+ \(0x[0-9a-f]+\) Copying File ([^\r\n]+)/gi)].map(
+      (match) => match[1].replace(/\s+$/, ''),
+    )
     const missing = []
     for (const source of locked) {
       const relative = path.relative(ROOT, source)
@@ -307,7 +332,10 @@ function installKeystore(opts) {
   fs.copyFileSync(src, path.join(opts.mirror, 'keystore.properties'))
 
   const props = Object.fromEntries(
-    fs.readFileSync(src, 'utf8').split(/\r?\n/).filter((l) => l.includes('=') && !l.trim().startsWith('#'))
+    fs
+      .readFileSync(src, 'utf8')
+      .split(/\r?\n/)
+      .filter((l) => l.includes('=') && !l.trim().startsWith('#'))
       .map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]),
   )
   for (const key of ['storeFile', 'storePassword', 'keyAlias', 'keyPassword']) {
@@ -327,6 +355,7 @@ function prebuildAndroid(opts, toolchain) {
     log('  skipped (--no-prebuild)')
     return
   }
+  stopGradleDaemons(opts)
   step('generating android/ with expo prebuild')
   const env = { ...process.env, ANDROID_HOME: toolchain.androidHome, ANDROID_SDK_ROOT: toolchain.androidHome }
   const res = spawnSync('bun', ['x', 'expo', 'prebuild', '-p', 'android', '--clean', '--no-install'], {
@@ -336,7 +365,66 @@ function prebuildAndroid(opts, toolchain) {
     shell: process.platform === 'win32',
   })
   if (res.status !== 0) die('`expo prebuild` failed')
+  clearStaleBuildRoots(opts)
   log('  ok')
+}
+
+/**
+ * A Gradle daemon keeps the directory it was started in, and `expo prebuild --clean`
+ * cannot delete `android/` while that daemon holds files in it. Whatever survives is
+ * stamped with the old root, and every codegen task then dies with "this and base
+ * files have different roots", which reads like a broken tree and is not one. Stop the
+ * daemons before the deletion, and clear what is left after it.
+ */
+function stopGradleDaemons(opts) {
+  const wrapper = path.join(opts.mirror, 'android', process.platform === 'win32' ? 'gradlew.bat' : 'gradlew')
+  if (!fs.existsSync(wrapper)) return false
+  step('stopping Gradle daemons')
+  const res = spawnSync(wrapper, ['--stop'], {
+    cwd: path.dirname(wrapper),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    shell: process.platform === 'win32',
+  })
+  if (res.status !== 0) {
+    const first = (res.stderr ?? '').split(/\r?\n/).filter(Boolean)[0] ?? `exit ${res.status}`
+    log(`  could not stop them (${first}) — if the build fails on differing roots, run gradlew --stop yourself`)
+    return false
+  }
+  log('  ok')
+  return true
+}
+
+const STALE_BUILD_DIRS = ['android/build', 'android/app/build', 'android/app/.cxx', 'android/.gradle']
+
+/** Returns the directories it removed, relative to the mirror. */
+function clearStaleBuildRoots(opts) {
+  const stale = STALE_BUILD_DIRS.map((rel) => path.join(opts.mirror, rel)).filter((dir) => fs.existsSync(dir))
+  stale.push(...moduleAndroidBuildDirs(path.join(opts.mirror, 'node_modules')))
+  if (!stale.length) return []
+  step('clearing build output stamped with another build root')
+  for (const dir of stale) {
+    fs.rmSync(dir, { recursive: true, force: true })
+    log(`  removed ${path.relative(opts.mirror, dir)}`)
+  }
+  return stale.map((dir) => path.relative(opts.mirror, dir))
+}
+
+/** expo's autolinking writes its root into every native module's android/build, scoped
+ *  packages included (@react-native/gradle-plugin is the one that matters). */
+function moduleAndroidBuildDirs(modules) {
+  if (!fs.existsSync(modules)) return []
+  const dirs = []
+  for (const name of fs.readdirSync(modules)) {
+    const packages = name.startsWith('@')
+      ? fs.readdirSync(path.join(modules, name)).map((child) => path.join(name, child))
+      : [name]
+    for (const pkg of packages) {
+      const dir = path.join(modules, pkg, 'android', 'build')
+      if (fs.existsSync(dir)) dirs.push(dir)
+    }
+  }
+  return dirs
 }
 
 /** The generated gradle is what stamps the APK. Mirror package.json into it. */
@@ -352,7 +440,9 @@ function syncVersion(opts) {
   if (!before) die('could not find versionCode/versionName in android/app/build.gradle')
   if (before[1] !== String(pkg.versionCode) || before[2] !== pkg.version) {
     log(`  gradle said ${before[2]} (${before[1]}), package.json says ${pkg.version} (${pkg.versionCode}) — mirrored`)
-    log('  NOTE: the tracked tree\'s generated android/ is stale; run `bun expo prebuild -p android` if you care about it')
+    log(
+      "  NOTE: the tracked tree's generated android/ is stale; run `bun expo prebuild -p android` if you care about it",
+    )
   } else {
     log(`  ok — ${pkg.version} (${pkg.versionCode})`)
   }
@@ -385,7 +475,7 @@ function stageCmake(opts) {
   const block = [
     '    // Local build-host workaround, not a project decision: the default CMake staging',
     '    // directory lives under android/app/.cxx, which pushes ninja object paths for the',
-    '    // react-native codegen sources past Windows\' 260-character limit on this machine',
+    "    // react-native codegen sources past Windows' 260-character limit on this machine",
     '    // (LongPathsEnabled is 0 and enabling it needs admin). Staging elsewhere shortens',
     '    // the prefix enough to build.',
     '    externalNativeBuild {',
@@ -403,7 +493,11 @@ function stageCmake(opts) {
 
 function buildBundle(opts) {
   step('bundling the injected content script')
-  const res = spawnSync('bun', ['run', 'bundle'], { cwd: opts.mirror, stdio: 'inherit', shell: process.platform === 'win32' })
+  const res = spawnSync('bun', ['run', 'bundle'], {
+    cwd: opts.mirror,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  })
   if (res.status !== 0) die('`bun run bundle` failed')
   const out = path.join(opts.mirror, 'assets/scripts/main.bjs')
   if (!fs.existsSync(out)) die(`${out} was not produced`)
@@ -426,18 +520,26 @@ function gradeBuild(opts, toolchain) {
     JAVA_HOME: toolchain.javaHome,
     ANDROID_HOME: toolchain.androidHome,
     ANDROID_SDK_ROOT: toolchain.androidHome,
-    PATH: [path.dirname(which('node') ?? ''), path.join(toolchain.javaHome, 'bin'), process.env.PATH].join(path.delimiter),
+    PATH: [path.dirname(which('node') ?? ''), path.join(toolchain.javaHome, 'bin'), process.env.PATH].join(
+      path.delimiter,
+    ),
   }
   const fd = fs.openSync(logFile, 'w')
-  const child = spawn(
-    gradlew,
-    ['assembleFullRelease', '-PreactNativeArchitectures=arm64-v8a', '--console=plain'],
-    { cwd: path.join(opts.mirror, 'android'), env, shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'] },
-  )
+  const child = spawn(gradlew, ['assembleFullRelease', '-PreactNativeArchitectures=arm64-v8a', '--console=plain'], {
+    cwd: path.join(opts.mirror, 'android'),
+    env,
+    shell: process.platform === 'win32',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   const echo = (chunk) => {
     fs.writeSync(fd, chunk)
     for (const line of String(chunk).split(/\r?\n/)) {
-      if (/^> Task :app:(package|assemble|merge)|^BUILD |^FAILURE|^> Task :react-native.*:|error:|^What went wrong/.test(line)) log(`  ${line.trim()}`)
+      if (
+        /^> Task :app:(package|assemble|merge)|^BUILD |^FAILURE|^> Task :react-native.*:|error:|^What went wrong/.test(
+          line,
+        )
+      )
+        log(`  ${line.trim()}`)
     }
   }
   child.stdout.on('data', echo)
@@ -496,10 +598,7 @@ async function main() {
   await gradeBuild(opts, toolchain)
 
   step('verifying the artefact the build produced')
-  const built = path.join(
-    opts.mirror,
-    'android/app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk',
-  )
+  const built = path.join(opts.mirror, 'android/app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk')
   const info = inspectApk(built, toolchain)
   const ok = reportApk(info, opts.expectCert)
   if (!ok) die('the build is not signed with the release key — do not publish it')
@@ -511,7 +610,11 @@ async function main() {
   if (destHash !== info.sha256) die('copy differs from the build — check the disk')
   log(`\n  copied      ${dest}`)
   log(`  identical   yes (sha256 ${destHash.slice(0, 16)}…)`)
-  log(`\nNext: install it, then publish.`)
+  log('\nNext: install it, then publish.')
 }
 
-main()
+if (import.meta.main) main()
+
+// The hazard guards are worth a test, and a test needs to import this file without
+// running a release: `main()` only runs when it is the entry point.
+export { clearStaleBuildRoots, stopGradleDaemons }

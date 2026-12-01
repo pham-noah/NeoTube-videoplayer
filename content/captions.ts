@@ -86,3 +86,92 @@ export function installSystemCaptionStyle() {
   window.addEventListener(noutubeSettingsEvent, () => applyCaptionFontScale())
   applyCaptionFontScale()
 }
+
+const captionButtonSelector =
+  '.ytp-subtitles-button, .ytp-button[aria-label*="ubtitles" i], ytm-captions-button, button[aria-label*="ubtitles" i]'
+
+const targetPlayer = (el?: any) =>
+  el || player || (typeof document === 'undefined' ? null : document.getElementById('movie_player'))
+
+const captionsModuleLoaded = (target: any) => {
+  const modules = target?.getOptions?.()
+  return Array.isArray(modules) && modules.includes('captions')
+}
+
+/** The track YouTube is drawing right now, or null while subtitles are off. */
+export function activeCaptionTrack(el?: any): { languageCode?: string } | null {
+  const target = targetPlayer(el)
+  if (!target || typeof target.getOption !== 'function') {
+    return null
+  }
+  try {
+    const track = target.getOption('captions', 'track')
+    return track && typeof track === 'object' && track.languageCode ? track : null
+  } catch {
+    return null
+  }
+}
+
+export function captionsAreOn(el?: any): boolean {
+  return activeCaptionTrack(el) !== null
+}
+
+/* A manual track beats an auto-generated one when both exist, and the viewer's
+ * own language beats whatever YouTube lists first. */
+function pickCaptionTrack(list: unknown, language: string) {
+  const tracks = Array.isArray(list) ? list.filter((track) => track && typeof track === 'object') : []
+  if (!tracks.length) {
+    return null
+  }
+  const base = (language || '').toLowerCase().split('-')[0]
+  const spoken = tracks.filter((track) => (track as { kind?: string }).kind !== 'asr')
+  const candidates = spoken.length ? spoken : tracks
+  return (
+    candidates.find(
+      (track) => (track as { languageCode?: string }).languageCode?.toLowerCase().split('-')[0] === base,
+    ) || candidates[0]
+  )
+}
+
+/**
+ * Subtitles on/off, as a return value rather than a side effect: the panel row
+ * draws the switch from it. Returns null when there is no captions API to talk
+ * to at all, so the caller can leave the row alone instead of lying about state.
+ */
+export function toggleCaptions(el?: any): boolean | null {
+  const target = targetPlayer(el)
+  if (!target) {
+    return null
+  }
+
+  if (typeof target.getOption === 'function' && captionsModuleLoaded(target)) {
+    if (activeCaptionTrack(target)) {
+      try {
+        target.setOption('captions', 'track', {})
+        return false
+      } catch {
+        return null
+      }
+    }
+    const track = pickCaptionTrack(target.getOption?.('captions', 'tracklist'), document.documentElement.lang)
+    if (!track) {
+      return null
+    }
+    try {
+      target.setOption('captions', 'track', track)
+      return true
+    } catch {
+      return null
+    }
+  }
+
+  // The module loads lazily; ask for it and let the player's own control do the
+  // work this time, since it is the only thing that knows how to initialise it.
+  target.loadModule?.('captions')
+  const button = document.querySelector<HTMLButtonElement>(captionButtonSelector)
+  if (!button || button.disabled) {
+    return null
+  }
+  button.click()
+  return !captionsAreOn(target)
+}

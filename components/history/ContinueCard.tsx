@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native'
 import { t } from 'i18next'
+import { actionPositive } from '@/lib/colors'
 import { NouText } from '../NouText'
 import { RetryImage } from '../image/RetryImage'
 import { getThumbnail } from '@/lib/page'
@@ -51,7 +52,7 @@ export const ContinueCard = ({ bookmark }: { bookmark: History }) => {
     <SwipeRow
       label={t('menus.remove')}
       onSwipe={remove}
-      start={{ label: t('history.finished'), icon: 'check', color: '#0d9488', onSwipe: finish }}
+      start={{ label: t('history.finished'), icon: 'check', color: actionPositive, onSwipe: finish }}
     >
       <Pressable
         onPress={resume}
@@ -66,7 +67,7 @@ export const ContinueCard = ({ bookmark }: { bookmark: History }) => {
       >
         <View className="relative overflow-hidden rounded-xl">
           <RetryImage
-            source={bookmark.thumbnail || getThumbnail(bookmark.url)}
+            source={bookmark.thumbnail || getThumbnail(bookmark.url, 'card')}
             contentFit="cover"
             style={{ width: '100%', aspectRatio: 16 / 9 }}
           />

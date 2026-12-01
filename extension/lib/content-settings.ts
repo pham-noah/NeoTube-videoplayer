@@ -25,9 +25,20 @@ export const getContentSettings = (settings: RawSettings): ContentSettings => ({
   translateComments: false,
   replaceWatchNavigation: bool(settings?.replaceWatchNavigation),
   captionStyle: null,
+  playerGestures: bool(settings?.playerGestures, true),
+  gestureFullscreenSwipe: bool(settings?.gestureFullscreenSwipe, true),
+  gestureScrub: bool(settings?.gestureScrub, true),
+  gestureDoubleTapSeek: bool(settings?.gestureDoubleTapSeek, true),
+  gestureEdgeLevels: bool(settings?.gestureEdgeLevels, true),
+  gestureHoldSpeed: bool(settings?.gestureHoldSpeed, true),
+  gestureHints: bool(settings?.gestureHints, true),
+  gestureHintsResetAt: typeof settings?.gestureHintsResetAt === 'number' ? settings.gestureHintsResetAt : 0,
+  watchChapters: bool(settings?.watchChapters, true),
 })
 
 export const getHideShorts = (settings: RawSettings) => bool(settings?.hideShorts, true)
 export const getPreferH264 = (settings: RawSettings) => bool(settings?.preferH264)
 export const getClickbaitThumbnail = (settings: RawSettings) =>
-  ['hq1', 'hq2', 'hq3'].includes(settings?.clickbaitThumbnail || '') ? (settings!.clickbaitThumbnail as string) : 'default'
+  ['hq1', 'hq2', 'hq3'].includes(settings?.clickbaitThumbnail || '')
+    ? (settings!.clickbaitThumbnail as string)
+    : 'default'

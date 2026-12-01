@@ -9,7 +9,7 @@ import {
   transformSearchResponse,
 } from '@/lib/intercept'
 import { transformWatchResponseStream } from '@/lib/watch-response-stream'
-import { noAdFetchArgs, noAdRequestBody } from './no-ad-request'
+import { noAdFetchArgs, noAdRequestBody, type FetchArgs } from './no-ad-request'
 
 const adsBlocked = () => window.NouTube?.getSettings?.()?.blockAds !== false
 
@@ -87,7 +87,7 @@ export function intercept() {
     configurable: true,
   })
 
-  const winFetch = fetch
+  const winFetch = fetch as unknown as (...args: FetchArgs) => Promise<Response>
   // ts-ignore rather than ts-expect-error: react-native's global fetch typing
   // makes this assignment an error in the app's program but not in the
   // extension's, where an unused expect-error would itself fail the build.
@@ -95,7 +95,11 @@ export function intercept() {
   window.fetch = async (...args) => {
     const request = args[0]
     const url = request instanceof Request ? request.url : request.toString()
-    let res = await winFetch(...((window as any).NouTubeNoAdRequests && adsBlocked() ? await noAdFetchArgs(args) : args))
+    // `args` is typed by this program's `fetch`; the forwarding tuple is pinned to the
+    // shape both programs agree on instead of to one of them.
+    const forward: FetchArgs =
+      (window as any).NouTubeNoAdRequests && adsBlocked() ? await noAdFetchArgs(args as FetchArgs) : (args as FetchArgs)
+    let res = await winFetch(...forward)
     // Relative to the page, as fetch itself resolves it: without a base a relative
     // url throws here and turns a response that arrived fine into a rejection.
     const match = new URL(url, location.origin).pathname.match(RE_INTERCEPT)
@@ -151,7 +155,8 @@ export function intercept() {
   const playerEndpoints = new WeakMap<XMLHttpRequest, string>()
   XMLHttpRequest.prototype.send = function (body) {
     const endpoint = playerEndpoints.get(this)
-    const rewritten = (window as any).NouTubeNoAdRequests && adsBlocked() && endpoint ? noAdRequestBody(endpoint, body) : null
+    const rewritten =
+      (window as any).NouTubeNoAdRequests && adsBlocked() && endpoint ? noAdRequestBody(endpoint, body) : null
     return xhrSend.call(this, (rewritten ?? body) as XMLHttpRequestBodyInit)
   }
   XMLHttpRequest.prototype.open = function (...args: any[]) {
@@ -159,8 +164,11 @@ export function intercept() {
     const parsed = new URL(url, location.origin)
     const endpoint = parsed.pathname.match(/^\/youtubei\/v1\/(player|get_watch)$/)?.[1]
     playerEndpoints.delete(this)
-    if (args[0].toUpperCase() === 'POST' && endpoint &&
-        ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(parsed.hostname)) {
+    if (
+      args[0].toUpperCase() === 'POST' &&
+      endpoint &&
+      ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(parsed.hostname)
+    ) {
       playerEndpoints.set(this, endpoint)
     }
     const match = new URL(url, location.origin).pathname.match(RE_INTERCEPT)
@@ -169,8 +177,12 @@ export function intercept() {
     let filteredJson: any
     const read = (asText: boolean) => {
       const original = () => (asText ? textGetter : responseGetter).call(this)
-      if (!match || this.readyState !== 4 || this.status !== 200 ||
-          (this.responseType !== '' && this.responseType !== 'text' && this.responseType !== 'json')) {
+      if (
+        !match ||
+        this.readyState !== 4 ||
+        this.status !== 200 ||
+        (this.responseType !== '' && this.responseType !== 'text' && this.responseType !== 'json')
+      ) {
         return original()
       }
       // Preserve the native InvalidStateError for responseText on JSON XHRs.

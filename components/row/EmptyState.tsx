@@ -23,7 +23,9 @@ export const EmptyState: React.FC<{
         <MaterialIcons name={icon as any} size={26} color={tw('zinc-400')} />
       </View>
       <NouText className="text-center text-base font-medium">{title}</NouText>
-      {hint ? <NouText className="mt-1.5 text-center text-sm leading-5 text-gray-400 dark:text-zinc-400">{hint}</NouText> : null}
+      {hint ? (
+        <NouText className="mt-1.5 text-center text-sm leading-5 text-gray-400 dark:text-zinc-400">{hint}</NouText>
+      ) : null}
       {actionLabel && onAction ? (
         <Pressable
           onPress={onAction}

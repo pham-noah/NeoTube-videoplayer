@@ -560,7 +560,26 @@
       "moveUp": "Move up",
       "moveDown": "Move down"
     },
-    "toolbarHint": "Hold to edit the toolbar"
+    "toolbarHint": "Hold to edit the toolbar",
+    "clearDataTitle": "Clear WebView data",
+    "clearDataMessage": "All cookies and the browsing history will be removed.",
+    "clearDataDone": "WebView data cleared",
+    "ytDlpUpdateFailed": "Failed to update yt-dlp",
+    "player": {
+      "label": "Watch page",
+      "gestures": "Swipe gestures",
+      "fullscreenSwipe": "Swipe up or down for fullscreen",
+      "gesturesHint": "Swipe or tap the video to control it",
+      "doubleTapSeek": "Double tap to skip",
+      "scrub": "Drag across to seek",
+      "edgeLevels": "Edge swipe for brightness and volume",
+      "holdSpeed": "Hold to play at 2x",
+      "hints": "Gesture hints",
+      "chapters": "Chapter list",
+      "chaptersHint": "Jump to a chapter from the fullscreen panel",
+      "replayHints": "Show the hints again",
+      "replayHintsDone": "The hints will show on the next video"
+    }
   },
   "native": {
     "format_bestQuality": "Best quality",
@@ -724,6 +743,24 @@
   },
   "gestures": {
     "swipeUp": "Swipe up for fullscreen",
-    "swipeDown": "Swipe down to leave fullscreen"
+    "swipeDown": "Swipe down to leave fullscreen",
+    "dragScrub": "Drag across to scrub",
+    "doubleTap": "Double tap a side to skip 10 seconds",
+    "holdSpeed": "Hold to speed up 2x"
+  },
+  "player": {
+    "description": "Description",
+    "exitFullscreen": "Exit fullscreen",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "speed": "Speed",
+    "quality": "Quality",
+    "switchSide": "Switch side",
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
+    "controls": "Player controls",
+    "captions": "Captions",
+    "chapters": "Chapters"
   }
 }

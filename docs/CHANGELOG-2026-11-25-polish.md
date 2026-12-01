@@ -79,7 +79,7 @@ MAX_PATH on `F:\App Projects\...` breaks the reanimated CMake build) and drove
 it on `neotube_35` (Android 15, Pixel 6) through Metro. Confirmed by screenshot:
 the main page boots with no crash, the toolbar collapses optional leading
 controls into the overflow menu, the History toggle hides and restores its
-icon, settings search opens and typing "glass" finds *Liquid Glass theme* and
+icon, settings search opens and typing "glass" finds _Liquid Glass theme_ and
 jumps to Appearance, and the History and Library sheets show their empty states.
 
 Running it turned up three things static checks could not:
@@ -156,7 +156,7 @@ Verified on the emulator (`neotube_35`, dev build against Metro):
 - Back closes the Library and leaves the app running.
 - Select-all picks every row; long-pressing a second row picks the range
   ("2 selected").
-- Delete → Undo restores *both* rows of a batch delete. This was open from the
+- Delete → Undo restores _both_ rows of a batch delete. This was open from the
   last pass: those taps had landed after the 5 s window, and the dev-only LogBox
   banner sits over the chip and swallows taps. Re-run with the banner dismissed
   and a longer window, the button works; the 5 s window is restored in the
@@ -203,10 +203,9 @@ What the device showed:
 - Clearing the queue raised the "Queue cleared / Undo" toast on the main page,
   which is the app-level `ToastHost` path rather than the in-sheet one.
 
-Still unproven: the drag against a *real* queue (these rows were seeded, so a
+Still unproven: the drag against a _real_ queue (these rows were seeded, so a
 row's press-to-play and the ⋮ menu were not exercised on queue data), and
 haptics.
-
 
 ## About: updates, credits and source — 2026-11-26
 
@@ -235,7 +234,7 @@ and the install permission, which is a second downloader carried by every build
 for one screen.
 
 `FORK.repoUrl` now defaults to `pham-noah/NeoTube-videoplayer` instead of empty.
-That is the *published* repository, not the private development one: an
+That is the _published_ repository, not the private development one: an
 unauthenticated release check against a private repository answers 404, so the
 phone would decide it is up to date forever. `FORK.ownerUrl` is separate, and
 `FORK.ownerUrl` is separate from it: the fork's owner and the person who wrote

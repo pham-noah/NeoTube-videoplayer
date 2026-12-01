@@ -1,5 +1,22 @@
 import { formatPlaybackQuality, playbackQualities } from '../lib/playback-quality'
 import { formatPlaybackRate, playbackRatesWith } from '../lib/playback-rate'
+import { parseChapters } from '../lib/seek'
+import { captionsAreOn, toggleCaptions } from './captions'
+import { openDescriptionPanel } from './description'
+import { exitFullscreen } from './player-gestures'
+import { playerOptions } from './player-options'
+import { seekTo } from './seek'
+import { readVideoInfo } from './video-info'
+import {
+  applySavedBrightness,
+  getCurrentBrightness,
+  getVolumeIndex,
+  getVolumeSteps,
+  hasNativeBrightness,
+  hasNativeVolume,
+  resetBrightness,
+  setBrightness,
+} from './player-levels'
 import { nouPolicy, nouStorage, parseJson } from './utils'
 
 const btnId = '_nou_fs_btn'
@@ -14,41 +31,75 @@ const activeClass = 'active'
 const revealClass = 'reveal'
 const hiddenClass = 'hidden'
 const revealMs = 3000
-const brightnessKey = 'nou:brightness'
 const sideKey = 'nou:fsControlsSide'
 const rightClass = 'right'
 
-const iconTune = /* HTML */ `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-  <path
-    d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"
-  ></path>
-</svg>`
+const iconTune = /* HTML */ `
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+    <path
+      d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"
+    ></path>
+  </svg>
+`
 
-const iconLock = /* HTML */ `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-  <path
-    d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2zM9 7a3 3 0 0 1 6 0v2H9V7zm8 12H7v-8h10v8z"
-  ></path>
-</svg>`
+const iconLock = /* HTML */ `
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+    <path d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2zM9 7a3 3 0 0 1 6 0v2H9V7zm8 12H7v-8h10v8z"></path>
+  </svg>
+`
 
-const iconLockOpen = /* HTML */ `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-  <path
-    d="M17 9H9V7a3 3 0 0 1 5.83-1l1.9-.62A5 5 0 0 0 7 7v2H5v12h14V9zm0 10H7v-8h10v8z"
-  ></path>
-</svg>`
+const iconLockOpen = /* HTML */ `
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+    <path d="M17 9H9V7a3 3 0 0 1 5.83-1l1.9-.62A5 5 0 0 0 7 7v2H5v12h14V9zm0 10H7v-8h10v8z"></path>
+  </svg>
+`
 
-const iconSwap = /* HTML */ `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-  <path d="M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"></path>
-</svg>`
+const iconSwap = /* HTML */ `
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+    <path d="M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"></path>
+  </svg>
+`
 
-const iconVolume = /* HTML */ `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-  <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.06A4.5 4.5 0 0 0 16.5 12z"></path>
-</svg>`
+const iconVolume = /* HTML */ `
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.06A4.5 4.5 0 0 0 16.5 12z"></path>
+  </svg>
+`
 
-const iconBrightness = /* HTML */ `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-  <path
-    d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM1 11h3v2H1v-2zm19 0h3v2h-3v-2zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zM5.6 19.8l-1.4-1.4 2.1-2.1 1.4 1.4-2.1 2.1zM18.4 4.2l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1z"
-  ></path>
-</svg>`
+const iconBrightness = /* HTML */ `
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+    <path
+      d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM1 11h3v2H1v-2zm19 0h3v2h-3v-2zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zM5.6 19.8l-1.4-1.4 2.1-2.1 1.4 1.4-2.1 2.1zM18.4 4.2l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1z"
+    ></path>
+  </svg>
+`
+
+// Info and "leave fullscreen" rather than words on the panel's first row: the
+// panel is 420 px wide at most, and these two glyphs are the ones YouTube's own
+// player already teaches.
+const iconDescription = /* HTML */ `
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+    <path
+      d="M11 7h2v2h-2V7zm0 4h2v6h-2v-6zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"
+    ></path>
+  </svg>
+`
+
+const iconCaptions = /* HTML */ `
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+    <path
+      d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z"
+    ></path>
+  </svg>
+`
+
+const iconExitFullscreen = /* HTML */ `
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+    <path
+      d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"
+    ></path>
+  </svg>
+`
 
 let revealTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -80,11 +131,6 @@ const isWebPlayer = () => !window.isAndroid
 
 // Only the main frame is given the token, so the device-level bridge calls
 // below are unreachable from ad iframes.
-const bridgeToken = () => window.NouTubeToken || ''
-
-const hasNativeBrightness = () => typeof window.NouTubeI?.setBrightness == 'function'
-
-const hasNativeVolume = () => typeof window.NouTubeI?.setVolumeIndex == 'function'
 
 const swallowedEvents = [
   'touchstart',
@@ -178,7 +224,7 @@ function lockScreen() {
   overlay.id = overlayId
   applySide(overlay)
   overlay.innerHTML = nouPolicy.createHTML(/* HTML */ `
-    <button type="button" class="${unlockBtnClass}" aria-label="Unlock">${iconLockOpen}</button>
+    <button type="button" class="${unlockBtnClass}" aria-label="${panelStrings().unlock}">${iconLockOpen}</button>
   `)
   const unlockBtn = overlay.querySelector<HTMLButtonElement>(`.${unlockBtnClass}`)!
   unlockBtn.addEventListener('click', () => unlockScreen())
@@ -187,70 +233,6 @@ function lockScreen() {
   host.append(overlay)
   setEventBlocking(true)
   revealUnlockButton(overlay)
-}
-
-function getSavedBrightness() {
-  const saved = Number(nouStorage.getItem(brightnessKey))
-  return Number.isFinite(saved) && saved > 0 && saved <= 100 ? saved : undefined
-}
-
-// Without a saved value the slider has to start where the screen actually is,
-// not at full, so fall back to what the window reports.
-function getCurrentBrightness() {
-  const saved = getSavedBrightness()
-  if (saved !== undefined) {
-    return saved
-  }
-  const native = window.NouTubeI?.getBrightness?.(bridgeToken())
-  return typeof native == 'number' && native > 0 ? Math.round(linearToGamma(native) * 100) : 100
-}
-
-// Android's brightness slider is gamma-encoded (the HLG curve in the platform's
-// BrightnessUtils), but the window override takes the linear value, so 50% on
-// the system slider is only ~0.07 linear. Convert both ways so our slider
-// travels the same perceptual scale the system one does.
-const gammaA = 0.17883277
-const gammaB = 0.28466892
-const gammaC = 0.55991073
-
-function gammaToLinear(gamma: number) {
-  const value = gamma <= 0.5 ? (gamma / 0.5) ** 2 : Math.exp((gamma - gammaC) / gammaA) + gammaB
-  return Math.min(Math.max(value / 12, 0), 1)
-}
-
-function linearToGamma(linear: number) {
-  const value = Math.min(Math.max(linear, 0), 1) * 12
-  const gamma = value <= 1 ? 0.5 * Math.sqrt(value) : gammaA * Math.log(value - gammaB) + gammaC
-  return Math.min(Math.max(gamma, 0), 1)
-}
-
-function applyBrightness(percent: number) {
-  // The native side takes 0..1, with -1 meaning "hand control back to Android".
-  window.NouTubeI?.setBrightness?.(bridgeToken(), percent >= 100 ? -1 : gammaToLinear(percent / 100))
-}
-
-function applySavedBrightness() {
-  const saved = getSavedBrightness()
-  if (saved !== undefined) {
-    applyBrightness(saved)
-  }
-}
-
-export function resetBrightness() {
-  window.NouTubeI?.setBrightness?.(bridgeToken(), -1)
-}
-
-// Android WebView ignores writes to the media element's volume, so the slider
-// drives the system media stream instead. That stream is stepped (typically 15
-// notches), so the slider runs in step indices, not percent.
-function getVolumeSteps() {
-  const steps = window.NouTubeI?.getVolumeSteps?.(bridgeToken())
-  return typeof steps == 'number' && steps > 0 ? steps : 0
-}
-
-function getVolumeIndex() {
-  const index = window.NouTubeI?.getVolumeIndex?.(bridgeToken())
-  return typeof index == 'number' && Number.isFinite(index) ? index : 0
 }
 
 // The web player has no media-stream bridge, but the media element does obey
@@ -351,8 +333,7 @@ function setWebVolume(value: number) {
   setBoost(value <= 100 ? 1 : value / 100)
 }
 
-const formatVolume = (value: number, max: number) =>
-  `${Math.round(hasNativeVolume() ? (value / max) * 100 : value)}%`
+const formatVolume = (value: number, max: number) => `${Math.round(hasNativeVolume() ? (value / max) * 100 : value)}%`
 
 function getAvailableQualities() {
   const levels = getPlayer()?.getAvailableQualityLevels?.()
@@ -380,6 +361,23 @@ function paintSlider(input: HTMLInputElement | null) {
   input.style.setProperty('--_nou_fill', `${Math.round(ratio * 100)}%`)
 }
 
+/*
+ * Chapter labels are the author's words scraped out of the description, so they
+ * go through the policy as text rather than being spliced in as markup. The chip
+ * carries the clock and, when there is one, the label; both are already trimmed by
+ * parseChapters.
+ */
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot', "'": '#39' }[char]};`)
+
+const chapterChips = (seconds: number, chapters: ReturnType<typeof parseChapters>) =>
+  chapters
+    .map((chapter) => {
+      const label = chapter.label ? `${chapter.clock} ${chapter.label}` : chapter.clock
+      return chip('chapter', String(chapter.seconds), escapeHtml(label), Math.abs(chapter.seconds - seconds) < 1)
+    })
+    .join('')
+
 const chip = (group: string, value: string, label: string, active: boolean) => /* HTML */ `
   <button
     type="button"
@@ -391,6 +389,33 @@ const chip = (group: string, value: string, label: string, active: boolean) => /
   </button>
 `
 
+/*
+ * Labels come from the app, like the gesture hints: one bundle, sixteen
+ * languages, and the panel used to be the one part of the player that stayed
+ * English because its strings were typed straight into the markup.
+ */
+function panelStrings() {
+  const source = (window as Window & { NouTubeStrings?: Record<string, string> }).NouTubeStrings
+  return {
+    description: source?.description || 'Description',
+    exitFullscreen: source?.exitFullscreen || 'Exit fullscreen',
+    lock: source?.lock || 'Lock',
+    unlock: source?.unlock || 'Unlock',
+    speed: source?.speed || 'Speed',
+    quality: source?.quality || 'Quality',
+    switchSide: source?.switchSide || 'Switch side',
+    controls: source?.controls || 'Player controls',
+    captions: source?.captions || 'Captions',
+    chapters: source?.chapters || 'Chapters',
+  }
+}
+
+/*
+ * The panel is the only place where every control of the player is in the same
+ * list, so it is also the only place someone can look when they cannot get out:
+ * fullscreen replaces YouTube's chrome, and until now this panel offered speed,
+ * quality, volume and brightness with no exit and no description.
+ */
 function renderPanelContent(panel: HTMLElement) {
   // The video element, not getPlaybackRate(): player.setPlaybackRate is
   // overridden to write the element directly for rates the player itself will
@@ -401,6 +426,17 @@ function renderPanelContent(panel: HTMLElement) {
   const currentQuality = getCurrentQuality()
   const brightness = getCurrentBrightness()
   const volume = getVolumeControl()
+  const strings = panelStrings()
+  // Read before the markup is built: the row draws the state it found, not the
+  // state it hopes for.
+  const captionsOn = captionsAreOn()
+  // The description is where an author's chapter list actually lives, and the
+  // card that shows it is one screen away; in fullscreen that meant closing the
+  // panel to use a list of destinations the panel could carry itself.
+  const chapters = playerOptions(window).chapters
+    ? parseChapters(readVideoInfo(window, document)?.description ?? '', 10)
+    : []
+  const seconds = video && Number.isFinite(video.currentTime) ? video.currentTime : 0
 
   const speedChips = playbackRatesWith(currentRate)
     .map((r) => chip('rate', String(r), formatPlaybackRate(r), r === currentRate))
@@ -411,51 +447,113 @@ function renderPanelContent(panel: HTMLElement) {
 
   panel.innerHTML = nouPolicy.createHTML(/* HTML */ `
     <div class="${rowClass}">
-      ${window.isAndroid
-        ? /* HTML */ `<button type="button" id="_nou_fs_lock">${iconLock}<span>Lock</span></button>`
-        : ''}
-      <button type="button" id="_nou_fs_side" aria-label="Switch side">${iconSwap}</button>
+      <button type="button" id="_nou_fs_desc">
+        ${iconDescription}
+        <span>${strings.description}</span>
+      </button>
+      <button type="button" id="_nou_fs_exit" aria-label="${strings.exitFullscreen}" title="${strings.exitFullscreen}">
+        ${iconExitFullscreen}
+      </button>
     </div>
     <div class="${rowClass}">
-      <span class="_nou_fs_label">Speed</span>
+      ${
+        window.isAndroid
+          ? /* HTML */ `
+              <button type="button" id="_nou_fs_lock">
+                ${iconLock}
+                <span>${strings.lock}</span>
+              </button>
+            `
+          : ''
+      }
+      <button type="button" id="_nou_fs_side" aria-label="${strings.switchSide}" title="${strings.switchSide}">
+        ${iconSwap}
+      </button>
+    </div>
+    <div class="${rowClass}">
+      <button type="button" id="_nou_fs_captions" aria-pressed="${captionsOn ? 'true' : 'false'}">
+        ${iconCaptions}
+        <span>${strings.captions}</span>
+        <span class="_nou_fs_switch" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="${rowClass}">
+      <span class="_nou_fs_label">${strings.speed}</span>
       <div class="_nou_fs_chips">${speedChips}</div>
     </div>
     <div class="${rowClass}">
-      <span class="_nou_fs_label">Quality</span>
+      <span class="_nou_fs_label">${strings.quality}</span>
       <div class="_nou_fs_chips">${qualityChips}</div>
     </div>
-    ${volume
-      ? /* HTML */ `<div class="${rowClass}">
-          ${iconVolume}
-          <input
-            class="${sliderClass}"
-            id="_nou_fs_volume"
-            type="range"
-            min="0"
-            max="${volume.max}"
-            step="1"
-            value="${volume.value}"
-          />
-          <span class="_nou_fs_value" id="_nou_fs_volume_value"
-            >${formatVolume(volume.value, volume.max)}</span
-          >
-        </div>`
-      : ''}
-    ${hasNativeBrightness()
-      ? /* HTML */ `<div class="${rowClass}">
-          ${iconBrightness}
-          <input
-            class="${sliderClass}"
-            id="_nou_fs_brightness"
-            type="range"
-            min="1"
-            max="100"
-            step="1"
-            value="${brightness}"
-          />
-        </div>`
-      : ''}
+    ${
+      chapters.length
+        ? /* HTML */ `
+            <div class="${rowClass}">
+              <span class="_nou_fs_label">${strings.chapters}</span>
+              <div class="_nou_fs_chips">${chapterChips(seconds, chapters)}</div>
+            </div>
+          `
+        : ''
+    }
+    ${
+      volume
+        ? /* HTML */ `
+            <div class="${rowClass}">
+              ${iconVolume}
+              <input
+                class="${sliderClass}"
+                id="_nou_fs_volume"
+                type="range"
+                min="0"
+                max="${volume.max}"
+                step="1"
+                value="${volume.value}"
+              />
+              <span class="_nou_fs_value" id="_nou_fs_volume_value">${formatVolume(volume.value, volume.max)}</span>
+            </div>
+          `
+        : ''
+    }
+    ${
+      hasNativeBrightness()
+        ? /* HTML */ `
+            <div class="${rowClass}">
+              ${iconBrightness}
+              <input
+                class="${sliderClass}"
+                id="_nou_fs_brightness"
+                type="range"
+                min="1"
+                max="100"
+                step="1"
+                value="${brightness}"
+              />
+            </div>
+          `
+        : ''
+    }
   `)
+
+  panel.querySelector<HTMLButtonElement>('#_nou_fs_desc')?.addEventListener('click', () => {
+    closePanel()
+    openDescriptionPanel()
+  })
+
+  panel.querySelector<HTMLButtonElement>('#_nou_fs_exit')?.addEventListener('click', () => {
+    closePanel()
+    exitFullscreen(document)
+  })
+
+  const captionsButton = panel.querySelector<HTMLButtonElement>('#_nou_fs_captions')
+  captionsButton?.addEventListener('click', () => {
+    const next = toggleCaptions()
+    // null means the player would not say: leave the switch where it was rather
+    // than flip it and be wrong.
+    if (next === null) {
+      return
+    }
+    captionsButton.setAttribute('aria-pressed', next ? 'true' : 'false')
+  })
 
   panel.querySelector<HTMLButtonElement>('#_nou_fs_lock')?.addEventListener('click', () => {
     closePanel()
@@ -474,7 +572,13 @@ function renderPanelContent(panel: HTMLElement) {
       return
     }
     const { group, value } = button.dataset
-    if (group === 'rate') {
+    if (group === 'chapter') {
+      // The panel covers the picture it is about to seek in, so a jump closes it
+      // the way the description card does.
+      if (seekTo(document, Number(value))) {
+        closePanel()
+      }
+    } else if (group === 'rate') {
       getPlayer()?.setPlaybackRate?.(Number(value))
     } else if (group === 'quality') {
       const player = getPlayer()
@@ -484,6 +588,9 @@ function renderPanelContent(panel: HTMLElement) {
         player?.setPlaybackQuality?.(value)
       }
     } else {
+      return
+    }
+    if (group === 'chapter') {
       return
     }
     for (const sibling of button.parentElement!.querySelectorAll(`.${chipClass}`)) {
@@ -496,7 +603,7 @@ function renderPanelContent(panel: HTMLElement) {
   volumeInput?.addEventListener('input', () => {
     const value = Number(volumeInput.value)
     if (volume?.native) {
-      window.NouTubeI?.setVolumeIndex?.(bridgeToken(), value)
+      window.NouTubeI?.setVolumeIndex?.(window.NouTubeToken || '', value)
     } else {
       setWebVolume(value)
     }
@@ -509,9 +616,9 @@ function renderPanelContent(panel: HTMLElement) {
 
   const brightnessInput = panel.querySelector<HTMLInputElement>('#_nou_fs_brightness')
   brightnessInput?.addEventListener('input', () => {
-    const percent = Number(brightnessInput.value)
-    nouStorage.setItem(brightnessKey, String(percent))
-    applyBrightness(percent)
+    // The same entry point the fullscreen swipe uses, so both remember the level
+    // and both convert it the same way.
+    setBrightness(Number(brightnessInput.value))
     paintSlider(brightnessInput)
   })
   paintSlider(brightnessInput)
@@ -584,7 +691,7 @@ function renderControlsButton() {
   const btn = document.createElement('button')
   btn.id = btnId
   btn.type = 'button'
-  btn.setAttribute('aria-label', 'Player controls')
+  btn.setAttribute('aria-label', panelStrings().controls)
   btn.innerHTML = nouPolicy.createHTML(iconTune)
   applySide(btn)
   btn.onclick = () => openPanel()

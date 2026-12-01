@@ -15,7 +15,7 @@ import {
 } from 'main/lib/discord.js'
 import { setTaskbarControls } from 'main/lib/thumbar.js'
 import { ipcMain, session, app, shell, dialog, net } from 'electron'
-import { spawn, exec } from 'child_process'
+import { spawn } from 'child_process'
 import fs from 'fs/promises'
 import path from 'path'
 

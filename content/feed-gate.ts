@@ -75,7 +75,8 @@ const consentElement = () => {
 }
 
 const FEED_PREFIXES = ['/feed', '/results', '/@', '/channel', '/user', '/playlist']
-const isFeedPage = () => location.pathname === '/' || FEED_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))
+const isFeedPage = () =>
+  location.pathname === '/' || FEED_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))
 
 const feedHasItems = () => {
   if (FEED_ITEM_SELECTORS.some((selector) => document.querySelector(selector))) {

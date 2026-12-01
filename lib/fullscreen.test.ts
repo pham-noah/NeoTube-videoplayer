@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'bun:test'
 import { getFullscreenElement, getFullscreenVideo, isFullscreenNow, isFullscreenSession } from './fullscreen'
 
-type FakeDoc = {
+const fakeDoc = (options: {
   fullscreenElement?: Element | null
   webkitFullscreenElement?: Element | null
-  querySelector: (selector: string) => unknown
-}
-
-const fakeDoc = (options: { fullscreenElement?: Element | null; webkitFullscreenElement?: Element | null; video?: unknown }): Document =>
+  video?: unknown
+}): Document =>
   ({
     fullscreenElement: options.fullscreenElement ?? null,
     webkitFullscreenElement: options.webkitFullscreenElement ?? null,

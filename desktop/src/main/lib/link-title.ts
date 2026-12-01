@@ -4,9 +4,7 @@ export async function resolveVideoLinkTitle(
   fallback: string,
 ): Promise<string> {
   try {
-    const title = await webContents.executeJavaScript(
-      `window.NouTube?.getVideoLinkTitle?.(${JSON.stringify(url)})`,
-    )
+    const title = await webContents.executeJavaScript(`window.NouTube?.getVideoLinkTitle?.(${JSON.stringify(url)})`)
     if (typeof title === 'string' && title.trim()) return title
   } catch {
     // The page may have navigated away or the content bundle may be unavailable.

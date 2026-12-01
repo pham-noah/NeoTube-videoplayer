@@ -6,19 +6,19 @@ implementation has a target.
 Open **`mockups.html`** in a browser (self-contained, no network) — that is the deliverable.
 The PNGs next to it are the same sections, for quick viewing or for a PR description.
 
-| File | What it is |
-| --- | --- |
-| `mockups.html` | The design sheet: tokens, four before/after screens, states. 390×844 phone frames drawn in the proposed tokens. |
-| `00-tokens.png` | Tokens panel — colour, measured contrast, type scale, radius, motion. |
-| `01-watch.png` | Watch + toolbar, before/after. |
-| `02-feeds.png` | Feeds, before/after. |
-| `03-library.png` | Library drawer, before/after. |
-| `04-appearance.png` | Settings → Appearance, before/after. |
-| `05-states.png` | Empty + loading states. |
-| `00-audit.md` | Current UI as built, screen inventory, current tokens, the top 5 problems with evidence. |
-| `01-tokens.md` | The visual language: colour tokens (measured), type scale, spacing, radius, elevation, motion, and what to delete. |
-| `02-spec.md` | Per-screen implementation notes: files, component APIs, states, i18n keys, verification, risks. |
-| `current-ui/` | Real device frames extracted from `store-assets/app-preview/captures/*.mp4` (1206×2622) — the "before" evidence. |
+| File                | What it is                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `mockups.html`      | The design sheet: tokens, four before/after screens, states. 390×844 phone frames drawn in the proposed tokens.    |
+| `00-tokens.png`     | Tokens panel — colour, measured contrast, type scale, radius, motion.                                              |
+| `01-watch.png`      | Watch + toolbar, before/after.                                                                                     |
+| `02-feeds.png`      | Feeds, before/after.                                                                                               |
+| `03-library.png`    | Library drawer, before/after.                                                                                      |
+| `04-appearance.png` | Settings → Appearance, before/after.                                                                               |
+| `05-states.png`     | Empty + loading states.                                                                                            |
+| `00-audit.md`       | Current UI as built, screen inventory, current tokens, the top 5 problems with evidence.                           |
+| `01-tokens.md`      | The visual language: colour tokens (measured), type scale, spacing, radius, elevation, motion, and what to delete. |
+| `02-spec.md`        | Per-screen implementation notes: files, component APIs, states, i18n keys, verification, risks.                    |
+| `current-ui/`       | Real device frames extracted from `store-assets/app-preview/captures/*.mp4` (1206×2622) — the "before" evidence.   |
 
 ## The five problems, in one line each
 

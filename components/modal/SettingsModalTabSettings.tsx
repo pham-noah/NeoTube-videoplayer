@@ -18,7 +18,12 @@ import { showToast } from '@/lib/toast'
 import { showConfirm } from '@/lib/confirm'
 import JSZip from 'jszip'
 import { exportBookmarksCsv } from '@/lib/export'
-import { applySettingsBackup, exportSettingsJson, parseSettingsBackup, settingsBackupFilename } from '@/lib/settings-transfer'
+import {
+  applySettingsBackup,
+  exportSettingsJson,
+  parseSettingsBackup,
+  settingsBackupFilename,
+} from '@/lib/settings-transfer'
 import { t } from 'i18next'
 import { saveFile } from '@/lib/file'
 import { NouText } from '../NouText'
@@ -35,10 +40,7 @@ import {
   toBcp47Locale,
 } from '@/lib/i18n'
 import { getTranslationSupportedLanguages } from '@/lib/translation'
-import {
-  builtinUserStyleDefinitionById,
-  type BuiltinUserStyleId,
-} from '@/lib/user-styles'
+import { builtinUserStyleDefinitionById, type BuiltinUserStyleId } from '@/lib/user-styles'
 import { userStyles$ } from '@/states/user-styles'
 import { surfaceCls } from '@/lib/colors'
 import { useTwColor } from '@/lib/theme'
@@ -262,9 +264,15 @@ const ProxyTextInput = ({ field, ...props }: TextInputProps & { field: ProxyFiel
     <TextInput
       {...props}
       value={draft}
-      onChangeText={(text) => { setDraft(text); commit(text) }}
+      onChangeText={(text) => {
+        setDraft(text)
+        commit(text)
+      }}
       onBlur={() => commit.flush()}
-      onEndEditing={({ nativeEvent }) => { commit(nativeEvent.text); commit.flush() }}
+      onEndEditing={({ nativeEvent }) => {
+        commit(nativeEvent.text)
+        commit.flush()
+      }}
     />
   )
 }
@@ -283,6 +291,14 @@ export const SettingsPreferencesContent = () => {
     pullToRefreshEnabled: useValue(settings$.pullToRefreshEnabled),
     replaceWatchNavigation: useValue(settings$.replaceWatchNavigation),
     restoreOnStart: useValue(settings$.restoreOnStart),
+    playerGestures: useValue(settings$.playerGestures),
+    gestureFullscreenSwipe: useValue(settings$.gestureFullscreenSwipe),
+    gestureDoubleTapSeek: useValue(settings$.gestureDoubleTapSeek),
+    gestureScrub: useValue(settings$.gestureScrub),
+    gestureEdgeLevels: useValue(settings$.gestureEdgeLevels),
+    gestureHoldSpeed: useValue(settings$.gestureHoldSpeed),
+    gestureHints: useValue(settings$.gestureHints),
+    watchChapters: useValue(settings$.watchChapters),
   }
   // Authenticated proxies need iOS 17+ (NSURLSession); the fork's relay has the same floor.
   const supportsProxy = !isIos || Number.parseInt(String(Platform.Version), 10) >= 17
@@ -336,6 +352,94 @@ export const SettingsPreferencesContent = () => {
           )}
         </View>
       </SettingsSection>
+
+      {/*
+        The watch page's gestures are invisible and, until now, all-or-nothing:
+        someone who only wanted the edge swipes had to accept the scrub taking
+        every horizontal drag on the picture. The rows under the master switch
+        only exist while it is on, so no switch here is ever shown doing nothing.
+      */}
+      <View className="mt-8">
+        <SettingsSection label={t('settings.player.label')}>
+          <View className={surfaceCls}>
+            <SettingsToggleRow
+              label={t('settings.player.gestures')}
+              description={t('settings.player.gesturesHint')}
+              icon="touch-app"
+              value={settings.playerGestures}
+              onPress={() => settings$.playerGestures.set(!settings.playerGestures)}
+              isLast={!settings.playerGestures}
+            />
+            {nIf(
+              settings.playerGestures,
+              <>
+                <SettingsToggleRow
+                  label={t('settings.player.fullscreenSwipe')}
+                  icon="fullscreen"
+                  value={settings.gestureFullscreenSwipe}
+                  onPress={() => settings$.gestureFullscreenSwipe.set(!settings.gestureFullscreenSwipe)}
+                />
+                <SettingsToggleRow
+                  label={t('settings.player.doubleTapSeek')}
+                  icon="fast-forward"
+                  value={settings.gestureDoubleTapSeek}
+                  onPress={() => settings$.gestureDoubleTapSeek.set(!settings.gestureDoubleTapSeek)}
+                />
+                <SettingsToggleRow
+                  label={t('settings.player.scrub')}
+                  icon="swap-horiz"
+                  value={settings.gestureScrub}
+                  onPress={() => settings$.gestureScrub.set(!settings.gestureScrub)}
+                />
+                <SettingsToggleRow
+                  label={t('settings.player.edgeLevels')}
+                  icon="brightness-6"
+                  value={settings.gestureEdgeLevels}
+                  onPress={() => settings$.gestureEdgeLevels.set(!settings.gestureEdgeLevels)}
+                />
+                <SettingsToggleRow
+                  label={t('settings.player.holdSpeed')}
+                  icon="speed"
+                  value={settings.gestureHoldSpeed}
+                  onPress={() => settings$.gestureHoldSpeed.set(!settings.gestureHoldSpeed)}
+                />
+                <SettingsToggleRow
+                  label={t('settings.player.hints')}
+                  icon="lightbulb-outline"
+                  value={settings.gestureHints}
+                  onPress={() => settings$.gestureHints.set(!settings.gestureHints)}
+                />
+                {/*
+                  The two cards are spent after they have each shown once, and the
+                  count that decides that lives inside each webview. This is the only
+                  way back to them, so it sits under the switch that turns them on --
+                  and goes with it, since replaying hints you have switched off is a
+                  row that does nothing.
+                */}
+                {nIf(
+                  settings.gestureHints,
+                  <SettingsActionRow
+                    label={t('settings.player.replayHints')}
+                    icon="replay"
+                    onPress={() => {
+                      settings$.gestureHintsResetAt.set(Date.now())
+                      showToast(t('settings.player.replayHintsDone'))
+                    }}
+                  />,
+                )}
+              </>,
+            )}
+            <SettingsToggleRow
+              label={t('settings.player.chapters')}
+              description={t('settings.player.chaptersHint')}
+              icon="view-list"
+              value={settings.watchChapters}
+              onPress={() => settings$.watchChapters.set(!settings.watchChapters)}
+              isLast
+            />
+          </View>
+        </SettingsSection>
+      </View>
 
       <View className="mt-8">
         <SettingsSection label={t('settings.proxy.label')}>
@@ -393,13 +497,18 @@ export const SettingsPreferencesContent = () => {
                 {nIf(
                   supportsProxy,
                   (['proxyUsername', 'proxyPassword'] as const).map((key) => (
-                    <View key={key} className="flex-row items-center justify-between gap-3 border-t border-zinc-300 px-4 py-4 dark:border-zinc-800">
+                    <View
+                      key={key}
+                      className="flex-row items-center justify-between gap-3 border-t border-zinc-300 px-4 py-4 dark:border-zinc-800"
+                    >
                       <NouText className="w-24 font-medium">
                         {t(key === 'proxyUsername' ? 'settings.proxy.username' : 'settings.proxy.password')}
                       </NouText>
                       <ProxyTextInput
                         className="flex-1 rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-2 text-right text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
-                        accessibilityLabel={t(key === 'proxyUsername' ? 'settings.proxy.username' : 'settings.proxy.password')}
+                        accessibilityLabel={t(
+                          key === 'proxyUsername' ? 'settings.proxy.username' : 'settings.proxy.password',
+                        )}
                         field={key}
                         secureTextEntry={key === 'proxyPassword'}
                         autoCapitalize="none"
@@ -419,7 +528,6 @@ export const SettingsPreferencesContent = () => {
           </View>
         </SettingsSection>
       </View>
-
     </View>
   )
 }
@@ -781,7 +889,11 @@ export const SettingsAppearanceContent = () => {
           <View className={surfaceCls}>
             <View className="flex-row items-center gap-3 px-4 py-4 border-b-2 border-zinc-100 dark:border-zinc-950">
               <View className={iconWrapCls}>
-                <MaterialIcons name="vertical-align-bottom" color={isDark ? tw('zinc-300') : tw('slate-600')} size={18} />
+                <MaterialIcons
+                  name="vertical-align-bottom"
+                  color={isDark ? tw('zinc-300') : tw('slate-600')}
+                  size={18}
+                />
               </View>
               <NouText className="flex-1 font-medium">{t('settings.headerPosition.label')}</NouText>
               <Segmented
@@ -1067,7 +1179,9 @@ export const SettingsAppearanceContent = () => {
               </NouText>
               <AccentDots
                 value={settings.accent}
-                labels={Object.fromEntries(accents.map((a) => [a, t(`settings.accent.${a}`)])) as Record<Accent, string>}
+                labels={
+                  Object.fromEntries(accents.map((a) => [a, t(`settings.accent.${a}`)])) as Record<Accent, string>
+                }
                 onChange={(a) => settings$.accent.set(a)}
               />
             </View>
@@ -1117,9 +1231,9 @@ export const SettingsToolsContent = () => {
   const [updatingYtDlp, setUpdatingYtDlp] = useState(false)
 
   const clearWebviewData = () => {
-    showConfirm('Clear webview data', 'All cookies, browsing history will be removed.', () => {
+    showConfirm(t('settings.clearDataTitle'), t('settings.clearDataMessage'), () => {
       onClearData$.fire()
-      showToast('WebView data cleared')
+      showToast(t('settings.clearDataDone'))
     })
   }
 
@@ -1130,7 +1244,7 @@ export const SettingsToolsContent = () => {
       showToast(t('buttons.ytDlpUpdated'))
     } catch (e: any) {
       console.error('updateYtDlp failed', e)
-      showToast(e.message || 'Failed to update yt-dlp')
+      showToast(e.message || t('settings.ytDlpUpdateFailed'))
     } finally {
       setUpdatingYtDlp(false)
     }
@@ -1186,7 +1300,7 @@ export const SettingsToolsContent = () => {
               onPress={handleUpdateYtDlp}
               loading={updatingYtDlp}
               isLast
-              />,
+            />,
           )}
         </View>
       </SettingsSection>

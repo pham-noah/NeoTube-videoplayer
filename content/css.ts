@@ -17,12 +17,10 @@ const cssContentMobile = css`
    * (ytp-hide-fullscreen-title), and forcing height:auto on #movie_player
    * collapses it to 0, clipping the video away.
    */
-  :is(
-      [class*='headline' i],
-      [class*='title' i],
-      [class*='subhead' i],
-      [class*='channel-name' i]
-    ):not(#movie_player, #movie_player *) {
+  :is([class*='headline' i], [class*='title' i], [class*='subhead' i], [class*='channel-name' i]):not(
+    #movie_player,
+    #movie_player *
+  ) {
     height: auto !important;
     max-height: none !important;
   }
@@ -123,9 +121,7 @@ const cssContentMobile = css`
     margin-right: 140px;
   }
 
-  #player-container-id:fullscreen
-    #player-control-overlay:has(player-fullscreen-top-controls)
-    #_nou_fullscreen_title {
+  #player-container-id:fullscreen #player-control-overlay:has(player-fullscreen-top-controls) #_nou_fullscreen_title {
     display: none;
   }
 
@@ -143,9 +139,7 @@ const cssContentMobile = css`
     display: none;
   }
 
-  #player-container-id:fullscreen:has(#player-control-overlay.fadein):not(
-      :has(#_nou_lock_overlay, #_nou_fs_panel)
-    )
+  #player-container-id:fullscreen:has(#player-control-overlay.fadein):not(:has(#_nou_lock_overlay, #_nou_fs_panel))
     > #_nou_fs_btn {
     display: flex;
     position: fixed;
@@ -165,9 +159,7 @@ const cssContentMobile = css`
   }
 
   /* Same chain as above so it outweighs the left-edge rule. */
-  #player-container-id:fullscreen:has(#player-control-overlay.fadein):not(
-      :has(#_nou_lock_overlay, #_nou_fs_panel)
-    )
+  #player-container-id:fullscreen:has(#player-control-overlay.fadein):not(:has(#_nou_lock_overlay, #_nou_fs_panel))
     > #_nou_fs_btn.right {
     left: auto;
     right: calc(16px + var(--_nou_cutout_right, 0px));
@@ -321,11 +313,39 @@ const cssFullscreenPanel = css`
     font-variant-numeric: tabular-nums;
   }
 
-  #_nou_fs_panel #_nou_fs_lock {
+  #_nou_fs_panel #_nou_fs_desc {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
     gap: 8px;
-    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+    font-size: 14px;
+  }
+
+  #_nou_fs_panel #_nou_fs_exit {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+  }
+
+  #_nou_fs_panel #_nou_fs_lock {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
     padding: 8px 10px;
     border: none;
     border-radius: 10px;
@@ -370,11 +390,7 @@ const cssFullscreenPanel = css`
   #_nou_fs_panel ._nou_fs_slider::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 2px;
-    background: linear-gradient(
-      to right,
-      #4f46e5 var(--_nou_fill, 0%),
-      rgba(255, 255, 255, 0.3) var(--_nou_fill, 0%)
-    );
+    background: linear-gradient(to right, #4f46e5 var(--_nou_fill, 0%), rgba(255, 255, 255, 0.3) var(--_nou_fill, 0%));
   }
 
   #_nou_fs_panel ._nou_fs_slider::-webkit-slider-thumb {
@@ -386,6 +402,314 @@ const cssFullscreenPanel = css`
     background: white;
     -webkit-appearance: none;
     appearance: none;
+  }
+`
+
+/*
+ * The description, in the two places it can be reached: the collapsed line on a
+ * watch page, and the reader that both that line and the fullscreen panel open.
+ *
+ * The whole way into a phone description is the word "more" at the end of the
+ * grey metadata line: 36×18 CSS px, well under the 44 px a thumb can hit. The
+ * ::after grows the target to 56×44 without moving a glyph or changing the line
+ * height, so the layout YouTube measured stays exactly as it was.
+ */
+const cssDescription = css`
+  .ytVideoSubtitleViewModelShowMore {
+    position: relative;
+    /* Above the neighbouring grey text spans, which would otherwise take the taps
+       that land on the enlarged area. */
+    z-index: 1;
+  }
+
+  .ytVideoSubtitleViewModelShowMore::after {
+    content: '';
+    position: absolute;
+    inset: -13px -10px;
+  }
+
+  #_nou_desc_scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  /*
+   * Deliberately not themed: this card is opened over video as often as over a
+   * page, and a translucent dark surface reads on both. It also matches the
+   * fullscreen panel it is one tap from.
+   */
+  #_nou_desc_panel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2147483647;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: min(560px, calc(100vw - 32px));
+    max-height: min(78vh, 620px);
+    border-radius: 16px;
+    background: rgba(24, 24, 27, 0.97);
+    color: #f4f4f5;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    font:
+      500 13px/1.5 system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    overflow: hidden;
+  }
+
+  ._nou_desc_head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 4px 4px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  ._nou_desc_heading {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #a1a1aa;
+  }
+
+  ._nou_desc_close {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #f4f4f5;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  ._nou_desc_close:active {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  ._nou_desc_body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 14px 18px 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  ._nou_desc_title {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  ._nou_desc_meta {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: #a1a1aa;
+  }
+
+  ._nou_desc_text {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  ._nou_desc_foot {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    padding: 8px 18px 14px;
+  }
+
+  ._nou_desc_button {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: transparent;
+    color: #f4f4f5;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  ._nou_desc_button:active {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Chapter chips: the times people write into a description, made pressable. */
+  ._nou_desc_chapters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 12px 0 4px;
+  }
+
+  ._nou_desc_chapters button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4f4f5;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  ._nou_desc_chapters button:active {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  ._nou_desc_chapters button > span {
+    flex: none;
+    color: #a1a1aa;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  ._nou_desc_chapters button > b {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Captions row: the panel is the only control list in fullscreen, so the
+     switch is drawn rather than labelled. */
+  #_nou_fs_panel #_nou_fs_captions {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+    font-size: 14px;
+  }
+
+  #_nou_fs_panel #_nou_fs_captions ._nou_fs_switch {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    margin-left: auto;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.26);
+    transition: background 0.15s;
+  }
+
+  #_nou_fs_panel #_nou_fs_captions ._nou_fs_switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: white;
+    transition: transform 0.15s;
+  }
+
+  #_nou_fs_panel #_nou_fs_captions[aria-pressed='true'] ._nou_fs_switch {
+    background: white;
+  }
+
+  #_nou_fs_panel #_nou_fs_captions[aria-pressed='true'] ._nou_fs_switch::after {
+    transform: translateX(14px);
+    background: #18181b;
+  }
+
+  /* The answer to a seek or a held rate, drawn where the thumb landed and gone
+     in about half a second. */
+  #_nou_player_badge {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 2147483645;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 132px;
+    height: 132px;
+    margin: -66px 0 0 -66px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.3) 72%, transparent);
+    color: #fff;
+    text-align: center;
+    pointer-events: none;
+    animation: _nou_badge 620ms ease-out forwards;
+  }
+
+  #_nou_player_badge b {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+
+  #_nou_player_badge span {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.76);
+    font-variant-numeric: tabular-nums;
+  }
+
+  #_nou_player_badge._nou_badge_pill {
+    top: 14px;
+    left: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.62);
+  }
+
+  #_nou_player_badge._nou_badge_pill b {
+    font-size: 14px;
+  }
+
+  @keyframes _nou_badge {
+    0% {
+      opacity: 0;
+      transform: scale(0.88);
+    }
+
+    22% {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(1.04);
+    }
   }
 `
 
@@ -701,7 +1025,8 @@ export const getCoreCss = () => {
     cssContent +
     (isApp ? cssContentMobile : cssContentDesktop) +
     (isAndroid ? cssAndroidDesktopWatch : '') +
-    cssFullscreenPanel
+    cssFullscreenPanel +
+    cssDescription
   )
 }
 

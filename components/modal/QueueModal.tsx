@@ -59,29 +59,38 @@ export const QueueModal = () => {
       <View className="mt-3 mb-4 px-4 flex-row items-center justify-between">
         <View className="flex-row items-baseline">
           <NouText className="font-medium text-lg">{t('modals.queue')}</NouText>
-          {nIf(size > 0, <NouText className="text-sm text-gray-400 dark:text-zinc-400 pl-4">
-            {playingIndex + 1} / {size}
-          </NouText>)}
+          {nIf(
+            size > 0,
+            <NouText className="text-sm text-gray-400 dark:text-zinc-400 pl-4">
+              {playingIndex + 1} / {size}
+            </NouText>,
+          )}
         </View>
-        {nIf(size > 0, <Pressable
-          onPress={clear}
-          accessibilityRole="button"
-          accessibilityLabel={clearArmed ? t('modals.clearQueueBody') : t('buttons.clear')}
-          accessibilityState={{ expanded: clearArmed }}
-          className={
-            clearArmed
-              ? 'rounded-full bg-red-600 px-4 py-1.5 active:opacity-80'
-              : 'rounded-full border border-gray-600 px-4 py-1.5 active:bg-black/[0.05] dark:active:bg-white/[0.08]'
-          }
-        >
-          <NouText className={clearArmed ? 'text-white text-sm' : 'text-center text-sm'}>
-            {clearArmed ? t('modals.clearQueueConfirm') : t('buttons.clear')}
-          </NouText>
-        </Pressable>)}
+        {nIf(
+          size > 0,
+          <Pressable
+            onPress={clear}
+            accessibilityRole="button"
+            accessibilityLabel={clearArmed ? t('modals.clearQueueBody') : t('buttons.clear')}
+            accessibilityState={{ expanded: clearArmed }}
+            className={
+              clearArmed
+                ? 'rounded-full bg-red-600 px-4 py-1.5 active:opacity-80'
+                : 'rounded-full border border-gray-600 px-4 py-1.5 active:bg-black/[0.05] dark:active:bg-white/[0.08]'
+            }
+          >
+            <NouText className={clearArmed ? 'text-white text-sm' : 'text-center text-sm'}>
+              {clearArmed ? t('modals.clearQueueConfirm') : t('buttons.clear')}
+            </NouText>
+          </Pressable>,
+        )}
       </View>
-      {nIf(clearArmed, <View className="mb-3 px-4">
-        <NouText className="text-xs leading-5 text-gray-400 dark:text-zinc-400">{t('modals.clearQueueBody')}</NouText>
-      </View>)}
+      {nIf(
+        clearArmed,
+        <View className="mb-3 px-4">
+          <NouText className="text-xs leading-5 text-gray-400 dark:text-zinc-400">{t('modals.clearQueueBody')}</NouText>
+        </View>,
+      )}
       <FlatList
         ref={listRef}
         onScroll={(event) => {

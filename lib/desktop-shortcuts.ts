@@ -66,8 +66,7 @@ export function matchShortcut(input: ShortcutInput, platform: string): ShortcutM
   const key = input.key.toLowerCase()
   const shift = Boolean(input.shift)
   const definition = desktopShortcuts.find(
-    (shortcut) =>
-      shortcut.keys.includes(key) && (shortcut.action === 'shortcuts' || Boolean(shortcut.shift) === shift),
+    (shortcut) => shortcut.keys.includes(key) && (shortcut.action === 'shortcuts' || Boolean(shortcut.shift) === shift),
   )
   if (!definition) {
     return null

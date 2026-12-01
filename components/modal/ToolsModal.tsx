@@ -38,7 +38,9 @@ const clearDownloadEntry = (dUrl: string) => {
 }
 
 const openSavedFile = (savedPath: string) => {
-  const open = isIos ? Sharing.shareAsync(`file://${encodeURI(savedPath)}`, { UTI: 'public.mpeg-4' }) : mainClient.openFile(savedPath)
+  const open = isIos
+    ? Sharing.shareAsync(`file://${encodeURI(savedPath)}`, { UTI: 'public.mpeg-4' })
+    : mainClient.openFile(savedPath)
   Promise.resolve(open).catch((err: any) => {
     console.error('failed to open file', err)
   })
@@ -53,111 +55,108 @@ const DownloadRow = memo(function DownloadRow({ url }: { url: string }) {
   const isDark = useColorScheme() === 'dark'
   const tw = useTwColor()
   if (!d) return null
-    return (
-      <View
-                className={
-          d.phase === 'done'
-            ? 'rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900 p-4 gap-2'
-            : d.phase === 'error'
-              ? 'rounded-xl border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 gap-2'
-              : 'rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/30 p-4 gap-2'
-        }
-      >
-        <View className="flex-row items-start justify-between gap-3">
-          <Pressable
-            className="flex-1 gap-1"
-            disabled={d.phase !== 'done' || !d.savedPath}
-            onPress={() => openSavedFile(d.savedPath)}
-          >
-            <NouText className="text-sm font-semibold text-zinc-900 dark:text-zinc-100" numberOfLines={2}>
-              {d.title || url}
-            </NouText>
-          </Pressable>
-          {nIf(
-            d.phase === 'error',
-            <MaterialIcons name="error-outline" size={18} color={statusColor('danger', isDark)} />,
-          )}
-          {nIf(
-            d.phase === 'downloading',
-            <ActivityIndicator size="small" color={isDark ? tw('sky-300') : tw('sky-600')} />,
-          )}
-        </View>
-        {d.phase === 'downloading' && (
-          <View className="h-2 overflow-hidden rounded-full bg-sky-100 dark:bg-sky-950">
-            <View
-              className="h-full rounded-full bg-sky-500 dark:bg-sky-400"
-              style={{ width: `${Math.max(2, getProgressValue(d.progress))}%` }}
-            />
-          </View>
-        )}
-        {d.phase === 'downloading' && (
-          <NouText className="text-sm text-sky-700 dark:text-sky-200 font-mono" numberOfLines={2}>
-            {d.progressLine || t('modals.starting')}
+  return (
+    <View
+      className={
+        d.phase === 'done'
+          ? 'rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900 p-4 gap-2'
+          : d.phase === 'error'
+            ? 'rounded-xl border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 gap-2'
+            : 'rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/30 p-4 gap-2'
+      }
+    >
+      <View className="flex-row items-start justify-between gap-3">
+        <Pressable
+          className="flex-1 gap-1"
+          disabled={d.phase !== 'done' || !d.savedPath}
+          onPress={() => openSavedFile(d.savedPath)}
+        >
+          <NouText className="text-sm font-semibold text-zinc-900 dark:text-zinc-100" numberOfLines={2}>
+            {d.title || url}
           </NouText>
+        </Pressable>
+        {nIf(
+          d.phase === 'error',
+          <MaterialIcons name="error-outline" size={18} color={statusColor('danger', isDark)} />,
         )}
-        {d.phase === 'done' && (
-          <View className="gap-2">
-            <View className="mt-1 flex-row items-center gap-2">
-              <View className="flex-1 shrink flex-row items-center gap-2 mr-auto">
-                <MaterialIcons name="check-circle" size={18} color={statusColor('success', isDark)} />
-                <NouText className="flex-1 text-xs text-zinc-500 dark:text-zinc-400" numberOfLines={2}>
-                  {isAndroid ? 'Saved to the Downloads folder' : t('modals.downloadComplete')}
-                </NouText>
-              </View>
-              {!!d.savedPath && (
-                <Pressable
-                  onPress={() => openSavedFile(d.savedPath)}
-                  className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
-                >
-                  <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    {isIos ? t('modals.exportDownload') : t('buttons.open')}
-                  </NouText>
-                </Pressable>
-              )}
-              {nIf(!!d.savedPath && !isAndroid && !isIos,
-                <Pressable
-                  onPress={() => mainClient.openFolder(d.savedPath)}
-                  className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
-                >
-                  <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    {t('buttons.show')}
-                  </NouText>
-                </Pressable>,
-              )}
-              <Pressable
-                onPress={() => {
-                  clearDownloadEntry(url)
-                }}
-                className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
-              >
-                <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  {t('buttons.clear')}
-                </NouText>
-              </Pressable>
-            </View>
-          </View>
-        )}
-        {d.phase === 'error' && (
-          <View className="gap-2">
-            <NouText className="text-sm text-red-700 dark:text-red-300 font-medium">
-              {d.errorMsg || t('modals.downloadFailed')}
-            </NouText>
-            <View className="flex-row justify-end mt-1">
-              <Pressable
-                onPress={() => {
-                  clearDownloadEntry(url)
-                }}
-                className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
-              >
-                <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  {t('buttons.clear')}
-                </NouText>
-              </Pressable>
-            </View>
-          </View>
+        {nIf(
+          d.phase === 'downloading',
+          <ActivityIndicator size="small" color={isDark ? tw('sky-300') : tw('sky-600')} />,
         )}
       </View>
-    )
+      {d.phase === 'downloading' && (
+        <View className="h-2 overflow-hidden rounded-full bg-sky-100 dark:bg-sky-950">
+          <View
+            className="h-full rounded-full bg-sky-500 dark:bg-sky-400"
+            style={{ width: `${Math.max(2, getProgressValue(d.progress))}%` }}
+          />
+        </View>
+      )}
+      {d.phase === 'downloading' && (
+        <NouText className="text-sm text-sky-700 dark:text-sky-200 font-mono" numberOfLines={2}>
+          {d.progressLine || t('modals.starting')}
+        </NouText>
+      )}
+      {d.phase === 'done' && (
+        <View className="gap-2">
+          <View className="mt-1 flex-row items-center gap-2">
+            <View className="flex-1 shrink flex-row items-center gap-2 mr-auto">
+              <MaterialIcons name="check-circle" size={18} color={statusColor('success', isDark)} />
+              <NouText className="flex-1 text-xs text-zinc-500 dark:text-zinc-400" numberOfLines={2}>
+                {isAndroid ? 'Saved to the Downloads folder' : t('modals.downloadComplete')}
+              </NouText>
+            </View>
+            {!!d.savedPath && (
+              <Pressable
+                onPress={() => openSavedFile(d.savedPath)}
+                className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+              >
+                <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                  {isIos ? t('modals.exportDownload') : t('buttons.open')}
+                </NouText>
+              </Pressable>
+            )}
+            {nIf(
+              !!d.savedPath && !isAndroid && !isIos,
+              <Pressable
+                onPress={() => mainClient.openFolder(d.savedPath)}
+                className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+              >
+                <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                  {t('buttons.show')}
+                </NouText>
+              </Pressable>,
+            )}
+            <Pressable
+              onPress={() => {
+                clearDownloadEntry(url)
+              }}
+              className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+            >
+              <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('buttons.clear')}</NouText>
+            </Pressable>
+          </View>
+        </View>
+      )}
+      {d.phase === 'error' && (
+        <View className="gap-2">
+          <NouText className="text-sm text-red-700 dark:text-red-300 font-medium">
+            {d.errorMsg || t('modals.downloadFailed')}
+          </NouText>
+          <View className="flex-row justify-end mt-1">
+            <Pressable
+              onPress={() => {
+                clearDownloadEntry(url)
+              }}
+              className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+            >
+              <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('buttons.clear')}</NouText>
+            </Pressable>
+          </View>
+        </View>
+      )}
+    </View>
+  )
 })
 
 export const ToolsModal = () => {
@@ -181,7 +180,10 @@ export const ToolsModal = () => {
   // The sheet only needs to know which rows exist; the bytes moving through them arrive
   // far more often than that and belong to the rows themselves.
   const downloadRowKeys = useValue(() => Object.keys(downloads$.get()).join('\n'))
-  const activeDownloadUrls = useMemo(() => (downloadRowKeys ? downloadRowKeys.split('\n') : []).reverse(), [downloadRowKeys])
+  const activeDownloadUrls = useMemo(
+    () => (downloadRowKeys ? downloadRowKeys.split('\n') : []).reverse(),
+    [downloadRowKeys],
+  )
 
   // Downloads are tracked per URL, so a second format of the same video would take over the
   // progress of the running one — one at a time per video.
@@ -304,7 +306,6 @@ export const ToolsModal = () => {
     settings$.downloadPresets.set(togglePinnedFormat(presets, opt, pinnedByFormatId.get(opt.formatId)))
   }
 
-
   return (
     <BaseModal onClose={onClose}>
       <ScrollView
@@ -362,17 +363,18 @@ export const ToolsModal = () => {
               </NouText>
               <NouText className="text-xs text-zinc-400 dark:text-zinc-500">{t('buttons.browse')}</NouText>
             </Pressable>
-            {nIf(isAndroid && !!downloadPath,
-              <Pressable onPress={() => {
-                settings$.downloadPath.set('')
-                setFolderError('')
-              }}>
+            {nIf(
+              isAndroid && !!downloadPath,
+              <Pressable
+                onPress={() => {
+                  settings$.downloadPath.set('')
+                  setFolderError('')
+                }}
+              >
                 <NouText className="text-sm text-zinc-500 dark:text-zinc-400">{t('modals.useDownloadsFolder')}</NouText>
               </Pressable>,
             )}
-            {nIf(!!folderError,
-              <NouText className="text-sm text-red-500">{folderError}</NouText>,
-            )}
+            {nIf(!!folderError, <NouText className="text-sm text-red-500">{folderError}</NouText>)}
           </View>,
         )}
 
@@ -390,22 +392,15 @@ export const ToolsModal = () => {
               <NouText className="flex-1 font-medium">{t('modals.downloadUseCookies')}</NouText>
               <GlassSwitch value={useCookies} />
             </Pressable>
-            <NouText className="text-xs text-zinc-500 dark:text-zinc-400">
-              {t('modals.downloadUseCookiesHint')}
-            </NouText>
+            <NouText className="text-xs text-zinc-500 dark:text-zinc-400">{t('modals.downloadUseCookiesHint')}</NouText>
           </View>,
         )}
 
         {nIf(
           isIos,
           <View className="gap-2">
-            <NouText className="text-xs text-zinc-500 dark:text-zinc-400">
-              {t('modals.downloadIosHint')}
-            </NouText>
-            <NouButton
-              disabled={!url.trim() || isTypedUrlDownloading}
-              onPress={() => handleDownload('mp4')}
-            >
+            <NouText className="text-xs text-zinc-500 dark:text-zinc-400">{t('modals.downloadIosHint')}</NouText>
+            <NouButton disabled={!url.trim() || isTypedUrlDownloading} onPress={() => handleDownload('mp4')}>
               {t('modals.downloadVideo')}
             </NouButton>
           </View>,
@@ -444,7 +439,9 @@ export const ToolsModal = () => {
                 }}
                 className="px-2 py-1 rounded-md active:bg-zinc-200 dark:active:bg-zinc-800"
               >
-                <NouText className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{t('buttons.clearAll')}</NouText>
+                <NouText className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
+                  {t('buttons.clearAll')}
+                </NouText>
               </Pressable>
             </View>
             {activeDownloadUrls.map((dUrl) => (
@@ -493,7 +490,15 @@ export const ToolsModal = () => {
                       <MaterialIcons
                         name="push-pin"
                         size={20}
-                        color={isPinned ? (isDark ? tw('indigo-400') : tw('indigo-600')) : isDark ? tw('zinc-500') : tw('zinc-400')}
+                        color={
+                          isPinned
+                            ? isDark
+                              ? tw('indigo-400')
+                              : tw('indigo-600')
+                            : isDark
+                              ? tw('zinc-500')
+                              : tw('zinc-400')
+                        }
                       />
                     </Pressable>
                     <Pressable
@@ -537,7 +542,6 @@ export const ToolsModal = () => {
             </NouText>
           </View>
         )}
-
       </ScrollView>
     </BaseModal>
   )

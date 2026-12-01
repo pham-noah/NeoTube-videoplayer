@@ -23,6 +23,5 @@ export class ObservablePersistMMKV extends ObservablePersistLocalStorageBase {
   }
 }
 
-
 /* `@/states/indexeddb` resolves here too. */
 export const getIndexedDBPlugin = () => new ObservablePersistMMKV()

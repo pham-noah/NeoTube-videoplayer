@@ -42,7 +42,7 @@ describe('bookmarks$', () => {
     const byId = (id: string) => bookmarks$.bookmarks.get().find((x) => x.id === id)
     expect(byId(active.id)?.json.deleted).toBe(true)
     expect(byId(deleted.id)?.json.deleted).toBe(true)
-    expect(library$.urls().has(getBookmarkKey(active.url))).toBe(false)
+    expect(library$.urls.get().has(getBookmarkKey(active.url))).toBe(false)
   })
 
   it('restores a deleted entry instead of adding a second one', () => {

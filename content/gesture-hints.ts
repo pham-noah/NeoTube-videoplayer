@@ -1,14 +1,25 @@
 /*
- * The player's swipe gestures are invisible: nothing on a YouTube watch page
- * suggests that swiping up makes it fullscreen, so the only people who find it
- * are the ones who already knew.
+ * The player's gestures are invisible: nothing on a YouTube watch page suggests
+ * that swiping up makes it fullscreen, or that a double tap on a side skips ten
+ * seconds, so the only people who find them are the ones who already knew.
  *
  * A hint that is always there is a hint that has become furniture, so this shows
- * itself twice in the life of the install and then never again. It is Android
- * only, because the gestures are: on iOS the fullscreen path is different, and
- * on desktop there is no touchscreen to swipe.
+ * itself twice in the life of the install and then never again -- which is why
+ * the two showings teach two different things: the first covers the swipes that
+ * enter and leave fullscreen, the second the gestures inside the player. Five
+ * lines in one card would be a wall of text nobody reads. It is Android only,
+ * because the gestures are: on iOS the fullscreen path is different, and on
+ * desktop there is no touchscreen to swipe.
  */
+import { playerOptions } from './player-options'
+
+/* content/noutube.ts dispatches this when the shell pushes a snapshot. Spelled out
+ * rather than imported: that module builds page utilities at import time and cannot
+ * load outside a webview. */
+const SETTINGS_EVENT = 'noutube:settings'
+
 const STORAGE_KEY = 'neotube.gestureHints'
+const RESET_KEY = 'neotube.gestureHintsReset'
 const MAX_SHOWS = 2
 const VISIBLE_MS = 7000
 
@@ -30,12 +41,7 @@ export function shouldShowGestureHints(timesShown: number, isAndroid: boolean, p
  * only way to catch that -- and once the player has been hinted at, moving from
  * one video to the next must not hint again.
  */
-export function gestureHintDue(
-  timesShown: number,
-  isAndroid: boolean,
-  pathname: string,
-  shownThisSession: boolean,
-) {
+export function gestureHintDue(timesShown: number, isAndroid: boolean, pathname: string, shownThisSession: boolean) {
   return !shownThisSession && shouldShowGestureHints(timesShown, isAndroid, pathname)
 }
 
@@ -55,7 +61,66 @@ function writeShown(value: number) {
   } catch {}
 }
 
-function buildHint(win: Window) {
+function readResetAt(): number {
+  try {
+    const value = Number(localStorage.getItem(RESET_KEY))
+    return Number.isFinite(value) && value > 0 ? value : 0
+  } catch {
+    return 0
+  }
+}
+
+function writeResetAt(value: number) {
+  try {
+    localStorage.setItem(RESET_KEY, String(value))
+  } catch {}
+}
+
+/* Settings' "show the hints again" bumps a timestamp; the page compares it with
+ * the one it last acted on, so one bump clears the count once and not on every
+ * settings push that follows. */
+export function shouldResetHints(storedResetAt: number, incomingResetAt: number) {
+  return incomingResetAt > 0 && incomingResetAt > storedResetAt
+}
+
+/* Which card this showing is. Two showings, two lessons, in the order someone
+ * meets them: getting into the player, then what the player can do. */
+export type HintStage = 'navigation' | 'player'
+
+export function hintStageFor(timesShown: number): HintStage | undefined {
+  if (timesShown <= 0) {
+    return 'navigation'
+  }
+  return timesShown === 1 ? 'player' : undefined
+}
+
+/* Each line names the switch that teaches it, so a card only ever offers what the
+ * player will actually do: turning off the scrub must not leave a lesson about it
+ * on screen. Both fullscreen swipes are one behaviour -- one switch, two
+ * directions. */
+type HintSwitch = 'fullscreenSwipe' | 'scrub' | 'doubleTapSeek' | 'holdSpeed'
+
+const stageLines: Record<HintStage, { glyph: string; key: string; fallback: string; option: HintSwitch }[]> = {
+  navigation: [
+    { glyph: '↑', key: 'swipeUp', fallback: 'Swipe up for fullscreen', option: 'fullscreenSwipe' },
+    { glyph: '↓', key: 'swipeDown', fallback: 'Swipe down to leave fullscreen', option: 'fullscreenSwipe' },
+  ],
+  player: [
+    { glyph: '↔', key: 'dragScrub', fallback: 'Drag across to scrub', option: 'scrub' },
+    { glyph: '≫', key: 'doubleTap', fallback: 'Double tap a side to skip 10 seconds', option: 'doubleTapSeek' },
+    { glyph: '2×', key: 'holdSpeed', fallback: 'Hold to speed up 2x', option: 'holdSpeed' },
+  ],
+}
+
+export function hintLines(win: Window, stage: HintStage) {
+  const strings = (win as { NouTubeStrings?: Record<string, string> }).NouTubeStrings
+  const options = playerOptions(win)
+  return stageLines[stage]
+    .filter((line) => options[line.option])
+    .map((line) => `${line.glyph} ${strings?.[line.key] || line.fallback}`)
+}
+
+function buildHint(win: Window, stage: HintStage) {
   const doc = win.document
   const host = doc.createElement('div')
   host.setAttribute('data-neotube-gesture-hint', '')
@@ -86,22 +151,14 @@ function buildHint(win: Window) {
     'transition:opacity .25s ease',
   ].join(';')
 
-  const up = doc.createElement('div')
-  up.textContent = `↑ ${navigateLabel(win, 'swipeUp')}`
-  const down = doc.createElement('div')
-  down.textContent = `↓ ${navigateLabel(win, 'swipeDown')}`
-  host.append(up, down)
+  for (const line of hintLines(win, stage)) {
+    const row = doc.createElement('div')
+    // textContent, not innerHTML: the sentence is the app's, but it arrives over
+    // the bridge and this element is in the page.
+    row.textContent = line
+    host.append(row)
+  }
   return host
-}
-
-/*
- * Copy comes from the app, not from here: the content bundle is built once and
- * shipped inside the app, so it cannot translate itself.
- */
-function navigateLabel(win: Window, key: 'swipeUp' | 'swipeDown') {
-  const strings = (win as any).NouTubeStrings
-  const fallback = key === 'swipeUp' ? 'Swipe up for fullscreen' : 'Swipe down to leave fullscreen'
-  return (strings && strings[key]) || fallback
 }
 
 export function installGestureHints(win: Window = window) {
@@ -113,16 +170,24 @@ export function installGestureHints(win: Window = window) {
 
   let shownThisSession = false
   let lastLocation = win.location.pathname + win.location.search
+  let dismissHint: (() => void) | null = null
 
-  const show = () => {
+  const show = (stage: HintStage) => {
     if (!win.document.body) {
       return
     }
-    const hint = buildHint(win)
+    const hint = buildHint(win, stage)
     const dismiss = () => {
+      if (!hint.isConnected) {
+        return
+      }
+      if (dismissHint === dismiss) {
+        dismissHint = null
+      }
       hint.style.opacity = '0'
       win.setTimeout(() => hint.remove(), 300)
     }
+    dismissHint = dismiss
     hint.addEventListener('click', dismiss)
     win.document.body.appendChild(hint)
     writeShown(readShown() + 1)
@@ -130,12 +195,27 @@ export function installGestureHints(win: Window = window) {
   }
 
   const attempt = () => {
+    // Switched off in settings: nothing is shown and nothing is counted, so
+    // turning the hints back on later still starts from the first lesson.
+    if (!playerOptions(win).hints) {
+      return
+    }
     const isAndroid = Boolean((win as any).isAndroid)
-    if (!gestureHintDue(readShown(), isAndroid, win.location.pathname, shownThisSession)) {
+    const shown = readShown()
+    if (!gestureHintDue(shown, isAndroid, win.location.pathname, shownThisSession)) {
+      return
+    }
+    const stage = hintStageFor(shown)
+    if (!stage) {
       return
     }
     shownThisSession = true
-    show()
+    // Every gesture this card would name is switched off. That is not a showing:
+    // the count stays where it is, so switching one back on still earns its card.
+    if (!hintLines(win, stage).length) {
+      return
+    }
+    show(stage)
   }
 
   // The player needs a moment to exist; a hint over a black screen teaches
@@ -155,4 +235,23 @@ export function installGestureHints(win: Window = window) {
       win.setTimeout(attempt, 1200)
     }
   }, 1000)
+
+  // The two lifecycle moments Settings owns: switching the hints off takes a card
+  // that is already on screen with it, and "show them again" hands this page a new
+  // reset stamp, which is the only way to forget a count kept per webview.
+  win.addEventListener(SETTINGS_EVENT, () => {
+    const options = playerOptions(win)
+    if (!options.hints) {
+      dismissHint?.()
+      return
+    }
+    if (shouldResetHints(readResetAt(), options.hintsResetAt)) {
+      writeResetAt(options.hintsResetAt)
+      try {
+        win.localStorage.removeItem(STORAGE_KEY)
+      } catch {}
+      shownThisSession = false
+      win.setTimeout(attempt, 600)
+    }
+  })
 }

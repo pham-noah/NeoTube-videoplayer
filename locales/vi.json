@@ -217,7 +217,26 @@
     "changedHint": "Cài đặt khác với mặc định.",
     "changedNone": "Mọi thứ đang ở mặc định",
     "changedNoneHint": "Thay đổi một cài đặt và nó sẽ hiện ở đây.",
-    "resetOne": "Đặt lại"
+    "resetOne": "Đặt lại",
+    "clearDataTitle": "Xóa dữ liệu WebView",
+    "clearDataMessage": "Tất cả cookie và lịch sử duyệt web sẽ bị xóa.",
+    "clearDataDone": "Đã xóa dữ liệu WebView",
+    "ytDlpUpdateFailed": "Không cập nhật được yt-dlp",
+    "player": {
+      "label": "Trang xem",
+      "gestures": "Cử chỉ vuốt",
+      "fullscreenSwipe": "Vuốt lên hoặc xuống để toàn màn hình",
+      "gesturesHint": "Vuốt hoặc chạm vào video để điều khiển",
+      "doubleTapSeek": "Chạm hai lần để tua",
+      "scrub": "Kéo ngang để tua",
+      "edgeLevels": "Vuốt mép để chỉnh độ sáng và âm lượng",
+      "holdSpeed": "Giữ để phát 2×",
+      "hints": "Gợi ý cử chỉ",
+      "chapters": "Danh sách chương",
+      "chaptersHint": "Chuyển đến chương từ bảng toàn màn hình",
+      "replayHints": "Hiện lại gợi ý",
+      "replayHintsDone": "Gợi ý sẽ hiện ở video tiếp theo"
+    }
   },
   "native": {
     "format_bestQualityDesc": "Lên đến {{height}}p cho đoạn phim + âm thanh",
@@ -305,5 +324,25 @@
   "common": {
     "on": "Bật",
     "off": "Tắt"
+  },
+  "player": {
+    "description": "Mô tả",
+    "exitFullscreen": "Thoát toàn màn hình",
+    "lock": "Khóa",
+    "unlock": "Mở khóa",
+    "speed": "Tốc độ",
+    "quality": "Chất lượng",
+    "switchSide": "Đổi bên",
+    "close": "Đóng",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "controls": "Điều khiển trình phát",
+    "captions": "Phụ đề",
+    "chapters": "Chương"
+  },
+  "gestures": {
+    "dragScrub": "Kéo để tua",
+    "doubleTap": "Chạm hai lần bên cạnh: 10 giây",
+    "holdSpeed": "Giữ để 2×"
   }
 }

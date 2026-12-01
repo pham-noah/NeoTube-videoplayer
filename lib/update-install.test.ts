@@ -25,7 +25,11 @@ const fakeFs = (size: number | (() => number) = 5_000_000) => {
     cacheDirectory: 'file:///cache/',
     makeDirectoryAsync: async (dir: string) => void calls.push(`mkdir ${dir}`),
     deleteAsync: async (path: string) => void calls.push(`rm ${path}`),
-    getInfoAsync: async () => ({ exists: true, uri: 'file:///cache/updates/x.apk', size: typeof size === 'function' ? size() : size }),
+    getInfoAsync: async () => ({
+      exists: true,
+      uri: 'file:///cache/updates/x.apk',
+      size: typeof size === 'function' ? size() : size,
+    }),
   }
 }
 
@@ -159,7 +163,12 @@ describe('the update download', () => {
 describe('handing the file to the installer', () => {
   test('passes the path to the native installer', async () => {
     const native = natives(true)
-    const installer = createUpdateInstaller({ cacheDirectory: null, fileSystem: fakeFs() as never, createDownloadResumable: fakeDownloader('ok'), natives: native as never })
+    const installer = createUpdateInstaller({
+      cacheDirectory: null,
+      fileSystem: fakeFs() as never,
+      createDownloadResumable: fakeDownloader('ok'),
+      natives: native as never,
+    })
     expect(await installer.install('/cache/updates/NeoTube-0.3.0.apk')).toEqual({
       status: 'ready',
       path: '/cache/updates/NeoTube-0.3.0.apk',
@@ -169,7 +178,12 @@ describe('handing the file to the installer', () => {
 
   test('a blocked install source opens the settings screen instead of failing', async () => {
     const native = natives(false)
-    const installer = createUpdateInstaller({ cacheDirectory: null, fileSystem: fakeFs() as never, createDownloadResumable: fakeDownloader('ok'), natives: native as never })
+    const installer = createUpdateInstaller({
+      cacheDirectory: null,
+      fileSystem: fakeFs() as never,
+      createDownloadResumable: fakeDownloader('ok'),
+      natives: native as never,
+    })
     expect(await installer.install('/cache/updates/NeoTube-0.3.0.apk')).toEqual({
       status: 'blocked',
       path: '/cache/updates/NeoTube-0.3.0.apk',

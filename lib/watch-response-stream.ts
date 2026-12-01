@@ -51,15 +51,17 @@ export function transformWatchResponseStream(
     }
   }
 
-  return body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      buffer += decoder.decode(chunk, { stream: true })
-      consume(controller)
-    },
-    flush(controller) {
-      buffer += decoder.decode()
-      consume(controller)
-      if (entryStart >= 0) throw new Error('Incomplete get_watch array entry')
-    },
-  }))
+  return body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        buffer += decoder.decode(chunk, { stream: true })
+        consume(controller)
+      },
+      flush(controller) {
+        buffer += decoder.decode()
+        consume(controller)
+        if (entryStart >= 0) throw new Error('Incomplete get_watch array entry')
+      },
+    }),
+  )
 }

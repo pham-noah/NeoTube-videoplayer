@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { getPageType } from './page-type'
+import { getThumbnail, getVideoThumbnail } from './page'
 import { removeTrackingParams } from './tracking-url'
 
 describe('getPageType', () => {
@@ -17,6 +18,29 @@ describe('getPageType', () => {
       type: 'channel',
       canStar: true,
     })
+  })
+})
+
+describe('getThumbnail', () => {
+  it('asks for the row-sized image by default, the half-weight one', () => {
+    // A row draws its thumbnail 112–124 dp wide, so mqdefault covers it even at 3×
+    // density; hqdefault costs twice the bytes (35,012 vs 17,714 measured) for pixels
+    // the row throws away, and three times the decoded bitmap.
+    expect(getThumbnail('https://www.youtube.com/watch?v=aqz-KE-bpKQ')).toBe(
+      'https://img.youtube.com/vi/aqz-KE-bpKQ/mqdefault.jpg',
+    )
+  })
+
+  it('keeps the larger image for a card that spans the screen', () => {
+    expect(getThumbnail('https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'card')).toBe(
+      'https://img.youtube.com/vi/aqz-KE-bpKQ/hqdefault.jpg',
+    )
+    expect(getVideoThumbnail('aqz-KE-bpKQ', 'card')).toBe('https://img.youtube.com/vi/aqz-KE-bpKQ/hqdefault.jpg')
+  })
+
+  it('returns nothing for a URL with no video id', () => {
+    expect(getThumbnail('https://www.youtube.com/@somechannel')).toBeUndefined()
+    expect(getThumbnail('not a url')).toBeUndefined()
   })
 })
 

@@ -156,7 +156,9 @@ export const QueueItem: React.FC<{
       >
         <View className="flex-row my-2 overflow-hidden">
           <View className="flex-row items-center">
-            <View className="w-6">{nIf(playing, <MaterialIcons name="play-arrow" color={tw(colors.icon)} size={16} />)}</View>
+            <View className="w-6">
+              {nIf(playing, <MaterialIcons name="play-arrow" color={tw(colors.icon)} size={16} />)}
+            </View>
             <Pressable
               className="w-[120px]"
               onPress={onPress}
@@ -205,14 +207,17 @@ export const QueueItem: React.FC<{
             <MaterialIcons name="drag-handle" size={22} color={tw(colors.iconSubtle)} />
           </View>
           <NouMenu
-            trigger={
-              isWeb ? <MaterialButton name="more-vert" size={20} /> : isIos ? 'ellipsis' : 'filled.MoreVert'
-            }
+            trigger={isWeb ? <MaterialButton name="more-vert" size={20} /> : isIos ? 'ellipsis' : 'filled.MoreVert'}
             items={menuItems}
           />
         </View>
       </Animated.View>
-      <RowActionSheet open={actionsOpen} onClose={() => setActionsOpen(false)} title={bookmark.title} items={menuItems} />
+      <RowActionSheet
+        open={actionsOpen}
+        onClose={() => setActionsOpen(false)}
+        title={bookmark.title}
+        items={menuItems}
+      />
     </SwipeRow>
   )
 })

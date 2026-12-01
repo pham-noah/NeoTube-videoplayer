@@ -3,25 +3,35 @@ import { expect, it, mock } from 'bun:test'
 it('streams filtered get_watch player data through the Electron protocol handler', async () => {
   let handler!: (request: Request) => Promise<Response>
   let source!: ReadableStreamDefaultController<Uint8Array>
-  const body = new ReadableStream<Uint8Array>({ start(controller) { source = controller } })
-  const upstream = new Response(body, { headers: {
-    'content-type': 'application/json',
-    'content-length': '9999',
-    'content-encoding': 'gzip',
-    'transfer-encoding': 'chunked',
-  } })
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      source = controller
+    },
+  })
+  const upstream = new Response(body, {
+    headers: {
+      'content-type': 'application/json',
+      'content-length': '9999',
+      'content-encoding': 'gzip',
+      'transfer-encoding': 'chunked',
+    },
+  })
   mock.module('electron', () => ({
     net: {},
-    session: { fromPartition: () => ({
-      setCertificateVerifyProc() {
-        throw new Error('YouTube interception must use the default certificate verifier')
-      },
-      protocol: {
-        isProtocolHandled: () => false,
-        handle(_scheme: string, callback: typeof handler) { handler = callback },
-      },
-      fetch: async () => upstream,
-    }) },
+    session: {
+      fromPartition: () => ({
+        setCertificateVerifyProc() {
+          throw new Error('YouTube interception must use the default certificate verifier')
+        },
+        protocol: {
+          isProtocolHandled: () => false,
+          handle(_scheme: string, callback: typeof handler) {
+            handler = callback
+          },
+        },
+        fetch: async () => upstream,
+      }),
+    },
   }))
   try {
     const { interceptHttpRequest } = await import('../desktop/src/main/lib/intercept')

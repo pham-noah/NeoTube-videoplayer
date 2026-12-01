@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test'
 import {
   addBlocklistEntry,
   blocklistChannelMatches,
-  blocklistChannelsMatch,
   blocklistTextMatches,
   createBlocklistEntry,
   normalizeBlocklist,
