@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.media.AudioManager
 import android.provider.Settings
 import android.util.AttributeSet
+import android.util.Log
 import android.view.Menu
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -158,6 +159,40 @@ class NouWebView @JvmOverloads constructor(context: Context, attrs: AttributeSet
   // background would hide the page after all.
   fun keepPageVisible() {
     onWindowVisibilityChanged(windowVisibility)
+  }
+
+  private var pinnedWidth = 0
+  private var pinnedHeight = 0
+
+  // The rotation is the app's, but the reflow it causes would be the page's: a
+  // watch page re-lays itself out for a new viewport in a few hundred
+  // milliseconds, twice per fullscreen cycle. Pinned, the WebView keeps the
+  // size it had when the player went fullscreen, so neither edge resizes it and
+  // the page comes back exactly as it was left.
+  fun pinSize(width: Int = measuredWidth, height: Int = measuredHeight) {
+    if (width <= 0 || height <= 0 || pinnedWidth == width && pinnedHeight == height) {
+      return
+    }
+    pinnedWidth = width
+    pinnedHeight = height
+    requestLayout()
+  }
+
+  fun clearPinnedSize() {
+    if (pinnedWidth == 0 && pinnedHeight == 0) {
+      return
+    }
+    pinnedWidth = 0
+    pinnedHeight = 0
+    requestLayout()
+  }
+
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    if (pinnedWidth > 0 && pinnedHeight > 0) {
+      setMeasuredDimension(pinnedWidth, pinnedHeight)
+      return
+    }
+    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
   }
 
   init {
@@ -334,6 +369,10 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
   // setFullscreenIntent). Taken by onShowCustomView.
   private var pendingFullscreenMode: Int? = null
   private var pendingFullscreenAt = 0L
+  // Leaving fullscreen waits for the window to be portrait again before it
+  // uncovers the page (see onHideCustomView). A second fullscreen inside that
+  // window has to finish the first one first, or two containers stack.
+  private var pendingFullscreenExit: (() -> Unit)? = null
   private val fullscreenOrientation = FullscreenOrientationState { orientation ->
     currentActivity?.let { applyFullscreenOrientation(it, orientation) }
   }
@@ -397,6 +436,10 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
     // A page that never settles its promise would otherwise keep the continuation — and the
     // caller — waiting forever.
     private const val EVAL_TIMEOUT_MS = 15_000L
+
+    // Fullscreen timing is invisible from the outside and was guessed at twice; each edge
+    // reports what it cost so a slow transition can be read off logcat instead.
+    private const val TAG = "NouTubeView"
 
     // The service is a singleton and the view has no destroy hook, so the
     // live binding is tracked per process: a remount replaces it instead of
@@ -609,6 +652,7 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
         }
 
         override fun onShowCustomView(view: View, cllback: CustomViewCallback) {
+          pendingFullscreenExit?.invoke()
           customView = view
           view.setKeepScreenOn(true)
           val activity = currentActivity
@@ -616,11 +660,18 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
             return
           }
           val window = activity.window
-          // Rotate from the tap's own report, before the container is attached:
-          // the page lays out once at the landscape size instead of once in
-          // portrait and again when FULLSCREEN_MODE_JS answers below.
+          // Pinned first: the rotation below must not resize the page, or it
+          // lays out a watch page at the landscape size and again at the
+          // portrait one when the session ends.
+          webView.pinSize()
+          val tapAt = pendingFullscreenAt
           val tapMode = takeFullscreenIntent()
           if (tapMode != null) {
+            Log.d(
+              TAG,
+              "fullscreen: page pinned at ${webView.measuredWidth}x${webView.measuredHeight}, " +
+                "player shown ${SystemClock.uptimeMillis() - tapAt}ms after the tap",
+            )
             nouController.fullscreenActive = true
             fullscreenOrientation.onMultiWindowModeChanged(activity.isInMultiWindowMode)
             fullscreenOrientation.enter(tapMode)
@@ -658,6 +709,7 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
         }
 
         override fun onHideCustomView() {
+          val hideAt = SystemClock.uptimeMillis()
           val activity = currentActivity
           // Rotate back while the player still covers the window: the page
           // relayouts behind the video's last frame, instead of after the
@@ -671,28 +723,90 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
           val fullscreenView = customView
           fullscreenView?.setKeepScreenOn(false)
           customView = null
-          val container = fullscreenView?.parent as? ViewGroup
-          (container?.parent as? ViewGroup)?.removeView(container)
-          this@apply.keepPageVisible()
           publishFullscreenActive(false)
-          if (activity == null) {
+          val container = fullscreenView?.parent as? ViewGroup
+          if (activity == null || container == null) {
+            webView.clearPinnedSize()
+            this@apply.keepPageVisible()
             return
           }
           val window = activity.window
-          // The brightness override belongs to the fullscreen player only.
-          window.attributes = window.attributes.apply {
-            screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+          val finish = {
+            pendingFullscreenExit = null
+            (container.parent as? ViewGroup)?.removeView(container)
+            // The viewport the page is handed back is the one it was pinned at
+            // (see pinSize), so leaving fullscreen costs it no layout at all.
+            webView.clearPinnedSize()
+            this@apply.keepPageVisible()
+            // The brightness override belongs to the fullscreen player only.
+            window.attributes = window.attributes.apply {
+              screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            }
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.show(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            // removing the fullscreen view clears InputMethodManager's served view;
+            // requestFocus alone is a no-op (the WebView never lost view focus), so
+            // force a focus transition or the keyboard never shows again
+            this@apply.clearFocus()
+            this@apply.requestFocus()
+            Log.d(
+              TAG,
+              "fullscreen: page unpinned ${SystemClock.uptimeMillis() - hideAt}ms after leaving, " +
+                "window ${window.decorView.width}x${window.decorView.height}",
+            )
           }
-
-          val controller = WindowCompat.getInsetsController(window, window.decorView)
-          controller.show(WindowInsetsCompat.Type.systemBars())
-          controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-
-          // removing the fullscreen view clears InputMethodManager's served view;
-          // requestFocus alone is a no-op (the WebView never lost view focus), so
-          // force a focus transition or the keyboard never shows again
-          this@apply.clearFocus()
-          this@apply.requestFocus()
+          val decorView = window.decorView
+          // The page is still the size it had before fullscreen, so revealing it
+          // mid-rotation puts a portrait page inside a landscape window and the
+          // user sees the strip it is not using. The player's last frame holds
+          // the window until the turn is over.
+          if (decorView.width <= decorView.height) {
+            finish()
+            return
+          }
+          var finished = false
+          val onTurned = object : Runnable {
+            override fun run() {
+              if (finished) {
+                return
+              }
+              finished = true
+              finish()
+            }
+          }
+          // Another fullscreen arriving during the hold finishes this one first
+          // (onShowCustomView calls it), so the container cannot be left behind.
+          pendingFullscreenExit = { onTurned.run() }
+          val portraitListener = object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(
+              v: View,
+              left: Int,
+              top: Int,
+              right: Int,
+              bottom: Int,
+              oldLeft: Int,
+              oldTop: Int,
+              oldRight: Int,
+              oldBottom: Int,
+            ) {
+              if (right > left && bottom > top && right - left <= bottom - top) {
+                decorView.removeOnLayoutChangeListener(this)
+                onTurned.run()
+              }
+            }
+          }
+          decorView.addOnLayoutChangeListener(portraitListener)
+          // A window that cannot turn -- half-opened on a fold, or in
+          // multi-window -- never reports portrait: the frame must not stay up
+          // forever.
+          decorView.postDelayed({
+            decorView.removeOnLayoutChangeListener(portraitListener)
+            if (!finished) {
+              Log.d(TAG, "fullscreen: exit hold hit the 800ms cap, window never reported portrait")
+            }
+            onTurned.run()
+          }, 800L)
         }
       }
     }

@@ -1,0 +1,1 @@
+Fullscreen no longer relayouts the page: the watch page keeps its portrait size through the rotation, and the player's last frame stays up until the window is upright again.
