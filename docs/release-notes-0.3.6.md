@@ -40,8 +40,8 @@ reset it for all of them.
 ## Cheaper lists
 
 - The saved-URL set is computed once per change and shared, instead of being
-  rebuilt by every mounted library row — 194 ms of pure JS per mount pass at
-  1000 saved videos became 0.58 ms.
+  rebuilt by every mounted library row — 194 ms of pure JS per mount pass of
+  130 rows became 0.6 ms at 1000 saved videos.
 - Rows ask YouTube for `mqdefault` thumbnails: they draw 112–124 dp wide, so
   this is half the bytes and a third of the decoded bitmap to scroll past.
 - The injected script ships minified, 232 KB to 142 KB.
