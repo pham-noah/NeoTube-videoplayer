@@ -85,6 +85,17 @@ green. Whole-tree lint is 0 errors and 123 warnings. The injected script is
 Signed with the same release key as 0.1.0 through 0.3.6, so it installs over any
 of them.
 
+## Checksums
+
+    sha256  41d2d737abf2ad80cd37e416eae3ff48349ae3c58eee3ef8864d2d04c51d497a
+    size    65,237,469 bytes
+    arch    arm64-v8a
+    build   dev.neotube.app, versionCode 9704
+    minSdk  24
+
+The three other ABIs in this release are CI builds and are debug-signed: they
+are for inspection only and will not install over an existing app.
+
 ## About
 
 NeoTube is a fork of [NouTube](https://github.com/nonbili/NouTube), and this
