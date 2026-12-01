@@ -6,6 +6,11 @@ on:
       - v*
   workflow_dispatch:
 
+# The upload step rewrites the release body from the changelog, which the default
+# read-only token cannot do ("Resource not accessible by integration").
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest

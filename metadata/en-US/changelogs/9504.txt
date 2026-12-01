@@ -1,1 +1,14 @@
-Fullscreen no longer relayouts the page: the watch page keeps its portrait size through the rotation, and the player's last frame stays up until the window is upright again.
+0.3.5
+
+Fullscreen stops relaying out the page
+- The watch page keeps the size it had when the player went fullscreen, so the
+  rotation no longer lays it out twice: once for the landscape viewport on the
+  way in, and again for portrait on the way out.
+- Leaving fullscreen holds the video's last frame until the window is upright
+  again, then uncovers the page at the size it already has — no reflow, and no
+  portrait page sitting inside a landscape window.
+- A fullscreen arriving during that hold finishes the previous one first, so
+  two video containers cannot stack.
+- Both edges of the transition report what they cost on logcat under the
+  NouTubeView tag: time from the tap to the player, the pinned page size, and
+  how long the exit waited.
