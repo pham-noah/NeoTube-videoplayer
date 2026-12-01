@@ -1,0 +1,18 @@
+0.3.4
+
+Fullscreen, without the double rotation
+- The tap that is about to go fullscreen tells the app which way it is going,
+  so the phone rotates before the video view is attached: one layout at the
+  final size instead of one in portrait and one in landscape.
+- Leaving fullscreen restores the app's orientation before the video view is
+  removed, instead of after.
+- A fullscreen the phone itself started is recognised as fullscreen, and a
+  second tap while the phone is rotating no longer asks for it again.
+
+One menu for a long press
+- Holding a video no longer raises the system's context menu under the app's
+  sheet. The sheet is the only answer to the gesture.
+- Its items carry icons again, and it gains Copy link — the one action the
+  system menu was still the only source of.
+- The browser's own press answer and the text selection it starts are
+  suppressed on a feed row, so nothing is left on screen under the sheet.

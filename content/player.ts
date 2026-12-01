@@ -4,6 +4,7 @@ import { hideLiveChat, showLiveChatButton, showLiveChatReplayButton } from './li
 import { originalLabels } from './audio'
 import { clearSkipSegments, getSkipSegments, isSponsorBlockEnabled, renderSkipSegments, Segment } from './sponsorblock'
 import { playbackRates } from '../lib/playback-rate'
+import { getFullscreenVideo, isFullscreenSession } from '../lib/fullscreen'
 import { applyCaptionFontScale } from './captions'
 import { applyAutoplayPolicy } from './autoplay'
 import { bindPlayerMedia, isPreviewPlayback, readPlayerProgress } from './player-progress'
@@ -502,6 +503,26 @@ export function handleVideoPlayer(el: any) {
 // or rotating the device. YouTube's own gestures (pulling the comment sheet
 // down on /watch) also enter fullscreen, and rotating the phone for those is a
 // surprise, so mark the explicit path and let onShowCustomView read the mark.
+//
+// The mark goes over the bridge as well as into window.NouTubeFsIntent: the
+// shell used to read the mode only after the page had entered fullscreen, which
+// left the 90 degree rotation queued behind the renderer doing that transition
+// and showed a portrait-shaped fullscreen that then rotated. Answering the tap
+// itself lets onShowCustomView rotate before the container is attached, so the
+// page lays out once at the size it will stay in.
+const bridgeToken = () => window.NouTubeToken || ''
+
+function reportFullscreenIntent() {
+  // Same rule as FULLSCREEN_MODE_JS (NouTubeView.kt): a portrait video keeps
+  // the user orientation, everything else is an explicit landscape request.
+  const video = getFullscreenVideo(document)
+  if (!video) {
+    return
+  }
+  const mode = video.videoHeight > video.videoWidth ? 0 : 1
+  window.NouTubeI?.setFullscreenIntent?.(bridgeToken(), mode)
+}
+
 document.addEventListener(
   'click',
   (event) => {
@@ -510,6 +531,7 @@ document.addEventListener(
     const target = event.target as Element | null
     if (target?.closest?.('.fullscreen-icon, .ytp-fullscreen-button')) {
       window.NouTubeFsIntent = Date.now()
+      reportFullscreenIntent()
     }
   },
   true,
@@ -532,7 +554,10 @@ screen.orientation.addEventListener('change', (event) => {
   const target = event.target as any
   const type = target.type
   if (type.includes('landscape')) {
-    if (!document.fullscreenElement && screen.availWidth < 1000) {
+    // The forced rotation lands before the page's own transition finishes, so
+    // the shell's flag is the only answer that is already true here; testing
+    // document.fullscreenElement alone re-toggled fullscreen mid-rotation.
+    if (!isFullscreenSession(document, window) && screen.availWidth < 1000) {
       ;(document.querySelector('#player-control-container .fullscreen-icon') as HTMLButtonElement)?.click()
     }
   } else {

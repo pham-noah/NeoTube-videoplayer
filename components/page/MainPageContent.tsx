@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import MaterialIcons from '@react-native-vector-icons/material-icons'
+import { setStringAsync } from 'expo-clipboard'
+import { useTwColor } from '@/lib/theme'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useValue, useObserveEffect } from '@legendapp/state/react'
 import { ui$, updateUrl } from '@/states/ui'
 import { tabs$, type Tab } from '@/states/tabs'
@@ -11,7 +14,7 @@ import { bookmarks$, newBookmark } from '@/states/bookmarks'
 import { createLogger } from '@/lib/log'
 import { EmbedVideoModal } from '@/components/modal/EmbedVideoModal'
 import NouTubeViewModule, { NouTubeView } from '@/modules/nou-tube-view'
-import { Animated, AppState, Easing, StyleSheet, View } from 'react-native'
+import { Animated, AppState, Easing, StyleSheet, useColorScheme, View } from 'react-native'
 import { setPageUrl } from '@/lib/page'
 import { advanceQueue, trackQueuePlaying } from '@/lib/queue'
 import { getLastPlaying } from '@/lib/last-playing'
@@ -186,6 +189,15 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
   // A long press on a feed row (content/video-context.ts). The sheet offers what
   // the row's own menu does, because the thumbnail is the bigger target.
   const [videoContext, setVideoContext] = useState<{ url: string; title: string } | null>(null)
+  // The sheet's items carry the same icons the old native context menu drew
+  // next to them, in the app's own theme rather than the system dialog's.
+  const tw = useTwColor()
+  const isDark = useColorScheme() !== 'light'
+  const contextIconColor = isDark ? tw('zinc-300') : tw('slate-600')
+  const videoContextItems = useMemo(
+    () => (videoContext ? buildVideoContextItems(videoContext, contextIconColor) : []),
+    [videoContext, contextIconColor],
+  )
   const setLoadError = useCallback((view: 'browse' | 'player', error: LoadError | null) => {
     // An error ends the wait: the overlay must not outlive the navigation it
     // was covering (the error page has its own retry affordance).
@@ -1246,7 +1258,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
           open={videoContext !== null}
           onClose={() => setVideoContext(null)}
           title={videoContext?.title}
-          items={videoContext ? buildVideoContextItems(videoContext) : []}
+          items={videoContextItems}
         />
       </View>
     </>
@@ -1255,13 +1267,20 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
 
 /*
  * What a long press on a feed row offers. Each action already existed behind
- * the row's kebab button; this is the same list under the bigger target.
+ * the row's kebab button; this is the same list under the bigger target, plus
+ * the copy-link the native context menu used to be the only source of. The
+ * icons are the ones that menu drew, so the sheet is what the press was always
+ * meant to show rather than a second, plainer menu appearing under it.
  */
-function buildVideoContextItems(video: { url: string; title: string }): Item[] {
+function buildVideoContextItems(video: { url: string; title: string }, iconColor: string): Item[] {
+  const icon = (name: ComponentProps<typeof MaterialIcons>['name']) => (
+    <MaterialIcons name={name} size={18} color={iconColor} />
+  )
   const asBookmark = () => newBookmark({ url: video.url, title: video.title })
   return [
     {
       label: t('menus.download', 'Download'),
+      icon: icon('download'),
       handler: () => {
         ui$.toolsModalUrl.set(video.url)
         ui$.toolsModalOpen.set(true)
@@ -1269,6 +1288,7 @@ function buildVideoContextItems(video: { url: string; title: string }): Item[] {
     },
     {
       label: t('menus.addToQueue', 'Add to queue'),
+      icon: icon('playlist-add'),
       handler: () => {
         queue$.addBookmark(asBookmark())
         showToast(t('menus.addedToQueue', 'Added to queue'))
@@ -1276,13 +1296,23 @@ function buildVideoContextItems(video: { url: string; title: string }): Item[] {
     },
     {
       label: t('menus.star', 'Star'),
+      icon: icon('star-outline'),
       handler: () => {
         bookmarks$.addBookmark(asBookmark())
         showToast(t('menus.savedToBookmarks', 'Saved to bookmarks'))
       },
     },
     {
+      label: t('menus.copyLink', 'Copy link'),
+      icon: icon('link'),
+      handler: () => {
+        void setStringAsync(video.url)
+        showToast(t('menus.copiedLink', 'Link copied'))
+      },
+    },
+    {
       label: t('menus.share', 'Share'),
+      icon: icon('share'),
       handler: () => share(video.url),
     },
   ]

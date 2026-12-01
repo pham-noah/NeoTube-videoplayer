@@ -68,6 +68,8 @@
     "newFolder": "Novo cartafol"
   },
   "menus": {
+    "copyLink": "Copiar a ligazón",
+    "copiedLink": "Ligazón copiada",
     "openInNewTab": "Abrir nunha nova lapela",
     "edit": "Editar",
     "moveTo": "Mover a…",

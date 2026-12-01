@@ -68,6 +68,8 @@
     "newFolder": "Thư mục mới"
   },
   "menus": {
+    "copyLink": "Sao chép liên kết",
+    "copiedLink": "Đã sao chép liên kết",
     "edit": "Chỉnh sửa",
     "remove": "Loại bỏ",
     "unsubscribe": "Hủy đăng ký",

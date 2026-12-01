@@ -58,6 +58,8 @@
     "newFolder": "Folder baru"
   },
   "menus": {
+    "copyLink": "Salin tautan",
+    "copiedLink": "Tautan disalin",
     "edit": "Sunting",
     "remove": "Hapus",
     "reload": "Muat ulang",

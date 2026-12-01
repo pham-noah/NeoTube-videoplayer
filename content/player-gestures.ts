@@ -1,3 +1,5 @@
+import { getFullscreenElement, getFullscreenVideo, isFullscreenNow } from '../lib/fullscreen'
+
 const SWIPE_THRESHOLD_PX = 56
 const PREVENT_SCROLL_THRESHOLD_PX = 4
 const VERTICAL_DOMINANCE_RATIO = 1.2
@@ -42,33 +44,6 @@ interface GestureState {
   innerPlayer: Element | null
   fullscreenEl: Element | null
   cancelled: boolean
-}
-
-function getFullscreenElement(doc: Document): Element | null {
-  return doc.fullscreenElement || (doc as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement || null
-}
-
-/* The video element keeps its own fullscreen on iOS and on some Android
- * system WebViews: `document.fullscreenElement` stays null there, so a swipe in
- * fullscreen looked like a swipe on the page and the way out was never taken. */
-function getVideoElement(doc: Document): (HTMLVideoElement & {
-  webkitEnterFullscreen?: () => void
-  webkitExitFullscreen?: () => void
-  webkitDisplayingFullscreen?: boolean
-}) | null {
-  return (doc.querySelector('video.html5-main-video') || doc.querySelector('video')) as
-    | (HTMLVideoElement & {
-        webkitEnterFullscreen?: () => void
-        webkitExitFullscreen?: () => void
-        webkitDisplayingFullscreen?: boolean
-      })
-    | null
-}
-
-function isFullscreenNow(doc: Document): boolean {
-  if (getFullscreenElement(doc)) return true
-  const video = getVideoElement(doc)
-  return Boolean(video?.webkitDisplayingFullscreen)
 }
 
 function containsPoint(element: Element, x: number, y: number) {
@@ -118,7 +93,7 @@ function enterFullscreen(doc: Document, win: Window, player: Element) {
   // The player's own button is the route YouTube expects, but it is hidden
   // while the controls are and absent on some of its shells; the video element
   // and the container are the two fallbacks that actually exist on a phone.
-  const video = getVideoElement(doc)
+  const video = getFullscreenVideo(doc)
   if (video?.webkitEnterFullscreen) {
     try {
       video.webkitEnterFullscreen()
@@ -151,7 +126,7 @@ function exitFullscreen(doc: Document) {
     Promise.resolve(webkitDoc.webkitExitFullscreen?.()).catch(() => {})
     return
   }
-  const video = getVideoElement(doc)
+  const video = getFullscreenVideo(doc)
   if (video?.webkitDisplayingFullscreen && video.webkitExitFullscreen) {
     try {
       video.webkitExitFullscreen()

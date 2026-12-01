@@ -68,6 +68,8 @@
     "newFolder": "Nuova cartella"
   },
   "menus": {
+    "copyLink": "Copia link",
+    "copiedLink": "Link copiato",
     "openInNewTab": "Apri in una nuova scheda",
     "edit": "Modifica",
     "moveTo": "Sposta in…",

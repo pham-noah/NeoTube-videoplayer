@@ -80,6 +80,8 @@ const forkKeys = [
   'menus.moveUp',
   'menus.moveDown',
   'menus.playNext',
+  'menus.copyLink',
+  'menus.copiedLink',
   'library.newFolder',
 ]
 

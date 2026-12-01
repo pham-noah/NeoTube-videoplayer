@@ -2,8 +2,6 @@ package expo.modules.noutubeview
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -15,15 +13,10 @@ import android.net.Uri
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.Message
+import android.os.SystemClock
 import android.media.AudioManager
 import android.provider.Settings
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ImageSpan
 import android.util.AttributeSet
-import android.util.TypedValue
-import android.view.ContextMenu
 import android.view.Menu
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -58,11 +51,8 @@ import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
 import java.io.ByteArrayInputStream
-import java.net.URI
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import org.json.JSONObject
-import org.json.JSONTokener
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineScope
@@ -92,6 +82,20 @@ val VIEW_HOSTS = arrayOf(
 internal const val FULLSCREEN_PORTRAIT_VIDEO = 0
 internal const val FULLSCREEN_LANDSCAPE_EXPLICIT = 1
 internal const val FULLSCREEN_LANDSCAPE_GESTURE = 2
+
+// How long a tap's reported mode stays usable. The page reports it on the click
+// itself (setFullscreenIntent); anything older belongs to a navigation or to a
+// request that never entered fullscreen.
+internal const val FULLSCREEN_INTENT_TTL_MS = 2000L
+
+// The mode a reported tap still means, or null when the report is too old or
+// says nothing this side acts on. Kept pure so the window is testable without a
+// WebView (see FullscreenIntentTest).
+internal fun resolveFullscreenIntent(mode: Int?, reportedAt: Long, now: Long): Int? {
+  if (mode != FULLSCREEN_PORTRAIT_VIDEO && mode != FULLSCREEN_LANDSCAPE_EXPLICIT) return null
+  if (now - reportedAt > FULLSCREEN_INTENT_TTL_MS) return null
+  return mode
+}
 
 // Only an explicit fullscreen request rotates the device. Portrait videos keep
 // the user orientation because forcing them back to portrait on rotation fights
@@ -130,31 +134,6 @@ private val FULLSCREEN_MODE_JS =
     "const explicit = typeof intent === 'number' && Date.now() - intent < 2000;" +
     "return explicit ? $FULLSCREEN_LANDSCAPE_EXPLICIT : $FULLSCREEN_LANDSCAPE_GESTURE;" +
   "})()"
-
-private val YOUTUBE_VIDEO_ID = Regex("^[A-Za-z0-9_-]{6,20}$")
-private val YOUTUBE_VIDEO_PATH = Regex("^/(?:shorts|embed|live|v)/([A-Za-z0-9_-]{6,20})(?:/.*)?$")
-
-internal fun isYouTubeVideoUrl(value: String): Boolean {
-  return try {
-    val url = URI(value)
-    val host = url.host?.lowercase() ?: return false
-    val path = url.path ?: ""
-    if (host == "youtu.be" || host.endsWith(".youtu.be")) {
-      return YOUTUBE_VIDEO_ID.matches(path.removePrefix("/"))
-    }
-    if (host != "youtube.com" && !host.endsWith(".youtube.com")) {
-      return false
-    }
-    if (YOUTUBE_VIDEO_PATH.matches(path)) {
-      return true
-    }
-    path == "/watch" && url.rawQuery.orEmpty().split('&').any { parameter ->
-      parameter.substringBefore('=') == "v" && YOUTUBE_VIDEO_ID.matches(parameter.substringAfter('=', ""))
-    }
-  } catch (_: Exception) {
-    false
-  }
-}
 
 // In fullscreen the WebView drives the page from a view of its own, which
 // NouWebView's faked window visibility does not cover: leaving the app from
@@ -351,6 +330,10 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
   private var hasLoadError = false
   private var loadErrorShown = false
   private var customView: View? = null
+  // The mode the tap asked for, reported before the page enters fullscreen (see
+  // setFullscreenIntent). Taken by onShowCustomView.
+  private var pendingFullscreenMode: Int? = null
+  private var pendingFullscreenAt = 0L
   private val fullscreenOrientation = FullscreenOrientationState { orientation ->
     currentActivity?.let { applyFullscreenOrientation(it, orientation) }
   }
@@ -396,7 +379,6 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
   private var serviceConnection: ServiceConnection? = null
 
   companion object {
-    private const val LINK_LOADING_GROUP_ID = 0x4e4f55
 
     // A flaky mobile connection resets the odd request; the stock WebView error page
     // strands the user there, so retry the main frame a few times before giving up (#339).
@@ -457,106 +439,6 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
     webView.settings.textZoom = zoom
   }
 
-  private fun emitLinkAction(type: String, url: String, title: String? = null) {
-    // WebView's focused-link title may be the thumbnail's duration/LIVE badge.
-    // Prefer the matching card's heading, even when that title is non-empty.
-    webView.evaluateJavascript("window.NouTube?.getVideoLinkTitle?.(${JSONObject.quote(url)})") { result ->
-      val cardTitle = runCatching { JSONTokener(result).nextValue() as? String }.getOrNull()
-      if (!cardTitle.isNullOrBlank()) {
-        emit(type, mapOf("title" to cardTitle, "url" to url))
-      } else {
-        emitFocusedLinkAction(type, url, title)
-      }
-    }
-  }
-
-  private fun emitFocusedLinkAction(type: String, url: String, title: String?) {
-    if (title != null) {
-      emit(type, mapOf("title" to title, "url" to url))
-      return
-    }
-
-    val message = Message.obtain(
-      Handler(Looper.getMainLooper()) { result ->
-        emit(
-          type,
-          mapOf(
-            "title" to result.data?.getString("title").orEmpty(),
-            "url" to url,
-          ),
-        )
-        true
-      },
-    )
-    webView.requestFocusNodeHref(message)
-  }
-
-  private fun linkMenuLabel(label: String, icon: Int): CharSequence {
-    // Android's context-menu dialog ignores MenuItem icons. An inline drawable
-    // keeps the icon visible without replacing the system menu or its behavior.
-    val drawable = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, icon)?.mutate()
-      ?: return label
-    val color = TypedValue()
-    context.theme.resolveAttribute(android.R.attr.textColorPrimary, color, true)
-    val tint = if (color.resourceId != 0) {
-      androidx.core.content.ContextCompat.getColorStateList(context, color.resourceId)?.defaultColor ?: Color.BLACK
-    } else color.data
-    drawable.setTint(tint)
-    val size = (24 * resources.displayMetrics.density).toInt()
-    drawable.setBounds(0, 0, size, size)
-    return SpannableString("   $label").apply {
-      setSpan(ImageSpan(drawable, ImageSpan.ALIGN_BOTTOM), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-    }
-  }
-
-  private fun addLinkContextMenuItems(menu: ContextMenu, activity: Activity, url: String, title: String? = null) {
-    if (isYouTubeVideoUrl(url)) {
-      menu.add(linkMenuLabel("Download", R.drawable.link_download)).setOnMenuItemClickListener {
-        emit("download", mapOf("url" to url))
-        true
-      }
-      menu.add(linkMenuLabel("Star", R.drawable.link_star)).setOnMenuItemClickListener {
-        emitLinkAction("star", url, title)
-        true
-      }
-      menu.add(linkMenuLabel("Add to queue", R.drawable.link_queue)).setOnMenuItemClickListener {
-        emitLinkAction("add-queue", url, title)
-        true
-      }
-    }
-
-    menu.add(linkMenuLabel("Copy link", R.drawable.link_copy)).setOnMenuItemClickListener {
-      val clipboardManager = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-      val clipData = ClipData.newPlainText("link", url)
-      clipboardManager.setPrimaryClip(clipData)
-      true
-    }
-  }
-
-  override fun onCreateContextMenu(menu: ContextMenu) {
-    super.onCreateContextMenu(menu)
-
-    val result = webView.getHitTestResult()
-    val activity = currentActivity ?: return
-
-    if (result.getType() == WebView.HitTestResult.SRC_ANCHOR_TYPE) {
-      result.getExtra()?.let { addLinkContextMenuItems(menu, activity, it) }
-    } else if (result.getType() == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
-      // https://stackoverflow.com/a/77852272
-      menu.add(LINK_LOADING_GROUP_ID, Menu.NONE, Menu.NONE, "Loading link…").isEnabled = false
-      val message = Message.obtain(
-        Handler(Looper.getMainLooper()) { href ->
-          menu.removeGroup(LINK_LOADING_GROUP_ID)
-          href.data?.getString("url")?.let { url ->
-            addLinkContextMenuItems(menu, activity, url, href.data?.getString("title"))
-          }
-          true
-        },
-      )
-      webView.requestFocusNodeHref(message)
-    }
-  }
-
   internal val webView: NouWebView =
     NouWebView(context).apply {
       layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
@@ -594,8 +476,10 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
             }
             // NouTubeBackground must survive navigations (the queue advances in
             // the background), so seed every new document with the current value.
+            // The fullscreen flag goes with it: a page that reloads while the
+            // player is fullscreen is still in that session.
             evaluateJavascript(
-              "window.NouTubeToken = '$bridgeToken';window.NouTubeBackground = $isWindowInBackground;$loadScript$scriptOnStart",
+              "window.NouTubeToken = '$bridgeToken';window.NouTubeBackground = $isWindowInBackground;window.NouTubeFullscreenActive = ${customView != null};$loadScript$scriptOnStart",
               null
             )
             // Each user script is its own compilation unit: a syntax error in
@@ -732,6 +616,15 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
             return
           }
           val window = activity.window
+          // Rotate from the tap's own report, before the container is attached:
+          // the page lays out once at the landscape size instead of once in
+          // portrait and again when FULLSCREEN_MODE_JS answers below.
+          val tapMode = takeFullscreenIntent()
+          if (tapMode != null) {
+            nouController.fullscreenActive = true
+            fullscreenOrientation.onMultiWindowModeChanged(activity.isInMultiWindowMode)
+            fullscreenOrientation.enter(tapMode)
+          }
           val container = FullscreenContainer(activity)
           container.addView(
             view,
@@ -741,6 +634,7 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
             container,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
           )
+          publishFullscreenActive(true)
           webView.evaluateJavascript(FULLSCREEN_MODE_JS) { result ->
             if (customView !== view) {
               return@evaluateJavascript
@@ -748,7 +642,12 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
             startWindowTracking()
             nouController.fullscreenActive = true
             fullscreenOrientation.onMultiWindowModeChanged(activity.isInMultiWindowMode)
-            fullscreenOrientation.enter(result?.toIntOrNull() ?: FULLSCREEN_LANDSCAPE_GESTURE)
+            val mode = result?.toIntOrNull() ?: FULLSCREEN_LANDSCAPE_GESTURE
+            // The eval runs later than the tap and can only be staler than it:
+            // never demote an explicit tap back to a gesture.
+            if (!(tapMode == FULLSCREEN_LANDSCAPE_EXPLICIT && mode == FULLSCREEN_LANDSCAPE_GESTURE)) {
+              fullscreenOrientation.enter(mode)
+            }
           }
 
           // https://stackoverflow.com/a/64828067
@@ -759,17 +658,23 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
         }
 
         override fun onHideCustomView() {
+          val activity = currentActivity
+          // Rotate back while the player still covers the window: the page
+          // relayouts behind the video's last frame, instead of after the
+          // container is gone and a portrait page is already on screen.
+          activity?.requestedOrientation = nouOrientationPolicy.orientationFor(baseOrientation())
           fullscreenOrientation.exit()
           nouController.fullscreenActive = false
           nouOrientationPolicy.exitFullscreen(this@NouTubeView)
           if (::orientationListener.isInitialized) orientationListener.disable()
+          pendingFullscreenMode = null
           val fullscreenView = customView
           fullscreenView?.setKeepScreenOn(false)
           customView = null
           val container = fullscreenView?.parent as? ViewGroup
           (container?.parent as? ViewGroup)?.removeView(container)
           this@apply.keepPageVisible()
-          val activity = currentActivity
+          publishFullscreenActive(false)
           if (activity == null) {
             return
           }
@@ -778,8 +683,6 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
           window.attributes = window.attributes.apply {
             screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
           }
-          // The app preference wins; otherwise the page's portrait lock decides.
-          activity.requestedOrientation = nouOrientationPolicy.orientationFor(baseOrientation())
 
           val controller = WindowCompat.getInsetsController(window, window.decorView)
           controller.show(WindowInsetsCompat.Type.systemBars())
@@ -800,8 +703,10 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
 
     initService()
 
-    val activity = currentActivity
-    activity?.registerForContextMenu(webView)
+    // No registerForContextMenu: a long press on a row is answered by the app's
+    // own sheet (content/video-context.ts), and the system menu that came up
+    // under it offered the same actions a second time, in the system's colors
+    // and with no haptic or dismissal of its own.
 
     webView.addJavascriptInterface(NouJsInterface(context, this), "NouTubeI")
 
@@ -1100,6 +1005,33 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
       val window = currentActivity?.window ?: return@runOnUiThread
       window.attributes = window.attributes.apply { screenBrightness = clamped }
     }
+  }
+
+  // The content script hands over the mode when the user taps the player's
+  // fullscreen button, before the page's own transition starts. Reading it from
+  // FULLSCREEN_MODE_JS instead (inside the eval callback) meant the rotation was
+  // requested only once the renderer had finished that transition: the video sat
+  // in a portrait-shaped fullscreen until the rotation began, and the page laid
+  // out twice, once in portrait and once in landscape.
+  fun setFullscreenIntent(mode: Int) {
+    pendingFullscreenMode = mode
+    pendingFullscreenAt = SystemClock.uptimeMillis()
+  }
+
+  private fun takeFullscreenIntent(): Int? {
+    val mode = pendingFullscreenMode ?: return null
+    pendingFullscreenMode = null
+    // A stamp that outlived a navigation, or a request that never opened the
+    // player, is not this entry's intent.
+    return resolveFullscreenIntent(mode, pendingFullscreenAt, SystemClock.uptimeMillis())
+  }
+
+  // The page's own orientation handler runs during the forced rotation, before
+  // YouTube has finished entering fullscreen, and reacted to a rotation it had
+  // caused by toggling the player (see content/player.ts). It needs the shell's
+  // answer, which is the only one that is already true at that point.
+  private fun publishFullscreenActive(active: Boolean) {
+    webView.evaluateJavascript("window.NouTubeFullscreenActive = $active", null)
   }
 
   fun onOrientationChanged(orientation: Int) {

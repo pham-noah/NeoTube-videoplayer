@@ -13,6 +13,9 @@ interface NouTubeI {
   setVolumeIndex?: (token: string, index: number) => void
   canAutoResume?: (token: string) => boolean
   setPictureInPictureVideo?: (token: string, width: number, height: number) => void
+  // Added in app 0.6.9: the mode the tap is about to need, so the shell can
+  // rotate before the page enters fullscreen (see content/player.ts).
+  setFullscreenIntent?: (token: string, mode: number) => void
 }
 
 declare global {
@@ -34,6 +37,9 @@ declare global {
     NouTubePip?: boolean
     // Timestamp of the last explicit fullscreen request; see content/player.ts.
     NouTubeFsIntent?: number
+    // Shell-side fullscreen session, published by NouTubeView.onShowCustomView
+    // and cleared on exit. True from before the page's own transition.
+    NouTubeFullscreenActive?: boolean
     NouTube: any
     trustedTypes: any
     electron: ElectronAPI

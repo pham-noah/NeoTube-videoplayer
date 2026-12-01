@@ -73,6 +73,8 @@
     "inProgress": "In progress"
   },
   "menus": {
+    "copyLink": "Copy link",
+    "copiedLink": "Link copied",
     "openInNewTab": "Open in New Tab",
     "edit": "Edit",
     "moveTo": "Move to…",

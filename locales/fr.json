@@ -58,6 +58,8 @@
     "newFolder": "Nouveau dossier"
   },
   "menus": {
+    "copyLink": "Copier le lien",
+    "copiedLink": "Lien copié",
     "edit": "Modifier",
     "remove": "Supprimer",
     "reload": "Recharger",

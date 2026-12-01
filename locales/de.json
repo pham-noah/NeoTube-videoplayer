@@ -57,6 +57,8 @@
     "newFolder": "Neuer Ordner"
   },
   "menus": {
+    "copyLink": "Link kopieren",
+    "copiedLink": "Link kopiert",
     "edit": "Bearbeiten",
     "remove": "Entfernen",
     "reload": "Neu laden",

@@ -141,17 +141,35 @@ export function installVideoContextMenu() {
     true,
   )
 
-  // Chrome raises its own "open in new tab" sheet for a long press on a link;
-  // two sheets for one gesture is worse than either alone.
+  // Chrome raises its own sheet for a long press on a link, and the system
+  // WebView raises a context menu of its own; either one under the app's sheet
+  // is a second answer to the same gesture. On a row the press is always the
+  // app's, even when the browser's menu arrives before the timer does.
   document.addEventListener(
     'contextmenu',
     (event) => {
       if (held || timer !== undefined) {
         event.preventDefault()
+        return
+      }
+      const target = event.target as HTMLElement | null
+      if (target?.closest?.(ITEM_SELECTOR)) {
+        event.preventDefault()
       }
     },
     true,
   )
+
+  // The same press must not start a text selection or a link drag on the row
+  // underneath, which would leave the selection handles on screen under a sheet.
+  const blockRowGesture = (event: Event) => {
+    const target = event.target as HTMLElement | null
+    if (held || (timer !== undefined && target?.closest?.(ITEM_SELECTOR))) {
+      event.preventDefault()
+    }
+  }
+  document.addEventListener('selectstart', blockRowGesture, true)
+  document.addEventListener('dragstart', blockRowGesture, true)
 }
 
 function isEmbeddedMusicOrFrame() {

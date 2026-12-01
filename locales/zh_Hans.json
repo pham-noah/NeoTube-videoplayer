@@ -58,6 +58,8 @@
     "newFolder": "新建文件夹"
   },
   "menus": {
+    "copyLink": "复制链接",
+    "copiedLink": "链接已复制",
     "edit": "编辑",
     "remove": "移除",
     "reload": "重新加载",

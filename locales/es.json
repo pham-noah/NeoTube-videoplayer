@@ -68,6 +68,8 @@
     "newFolder": "Nueva carpeta"
   },
   "menus": {
+    "copyLink": "Copiar enlace",
+    "copiedLink": "Enlace copiado",
     "edit": "Editar",
     "remove": "Remover",
     "unsubscribe": "Anular suscripción",

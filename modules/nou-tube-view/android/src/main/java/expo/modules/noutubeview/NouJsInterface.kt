@@ -81,4 +81,15 @@ class NouJsInterface(private val context: Context, private val view: NouTubeView
     }
     view.resolveEval(id, value, error)
   }
+
+  // The mode the tap that is about to enter fullscreen will need, so the shell
+  // can rotate before the page's own transition starts (see
+  // NouTubeView.onShowCustomView). Token-gated: every frame sees this interface.
+  @JavascriptInterface
+  fun setFullscreenIntent(token: String?, mode: Int) {
+    if (!view.isBridgeTokenValid(token)) {
+      return
+    }
+    view.setFullscreenIntent(mode)
+  }
 }

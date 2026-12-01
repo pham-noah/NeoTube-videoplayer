@@ -68,6 +68,8 @@
     "newFolder": "Yeni klasör"
   },
   "menus": {
+    "copyLink": "Bağlantıyı kopyala",
+    "copiedLink": "Bağlantı kopyalandı",
     "openInNewTab": "Yeni sekmede aç",
     "edit": "Düzenle",
     "remove": "Kaldır",

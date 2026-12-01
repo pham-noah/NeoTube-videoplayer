@@ -65,6 +65,8 @@
     "newFolder": "新增資料夾"
   },
   "menus": {
+    "copyLink": "複製連結",
+    "copiedLink": "已複製連結",
     "edit": "編輯",
     "remove": "刪除",
     "unsubscribe": "退訂",

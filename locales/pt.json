@@ -65,6 +65,8 @@
     "newFolder": "Nova pasta"
   },
   "menus": {
+    "copyLink": "Copiar link",
+    "copiedLink": "Link copiado",
     "edit": "Editar",
     "remove": "Remover",
     "unsubscribe": "Cancelar inscrição",
