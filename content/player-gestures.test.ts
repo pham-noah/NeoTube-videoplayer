@@ -408,6 +408,17 @@ describe('scrub, edge levels and stacked seeks', () => {
     return end
   }
 
+  /* The click a browser makes out of a lift: it starts on the video and bubbles.
+   * linkedom has no capture pass, so this cannot be judged by which listener the
+   * event reaches first -- the assertion is the cancellation the handler itself
+   * records, which is the half that stops the page's own click work. */
+  const clickOn = (document: Document, target: Element) => {
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const event = new EventCtor('click', { bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event as Event
+  }
+
   test('a horizontal drag scrubs, and says where it is aiming', () => {
     const { document, window, detach } = setupDom()
     setWidth(window, 400)
@@ -606,6 +617,215 @@ describe('scrub, edge levels and stacked seeks', () => {
 
     expect(getFsClicks()).toBe(clicksBefore + 1)
     expect(window.NouTubeFsIntent).toBeTruthy()
+    detach()
+  })
+
+  /* The page's own press-for-double-speed arms on touchstart and lets go on the
+   * release it is waiting for. A skipped release leaves it at 2x -- which is what a
+   * burst of skip taps turned into. So the second tap never reaches the player. */
+  test('the second tap of a double tap never reaches the player', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    const seen: string[] = []
+    for (const type of ['touchstart', 'touchmove', 'touchend'] as const) {
+      document.addEventListener(type, () => seen.push(type))
+    }
+
+    tap(document, video, 300, 200)
+    const afterFirstTap = seen.slice()
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const secondStart = createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 302, clientY: 201 }])
+    video.dispatchEvent(secondStart)
+
+    // The first tap is the page's business: it saw both halves of it.
+    expect(afterFirstTap).toEqual(['touchstart', 'touchend'])
+    // The second one is not, and it is cancelled before it can become a click.
+    expect(seen).toEqual(['touchstart', 'touchend'])
+    expect(secondStart.defaultPrevented).toBe(true)
+    detach()
+  })
+
+  /* A brightness drag ends with the finger leaving the glass, and the browser
+   * turns that lift into a click on the video -- which the player reads as
+   * play/pause. The drag takes the click it caused and nothing else. */
+  test('the click a brightness drag leaves behind does not reach the player', () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    ;(window as unknown as { NouTubeI?: unknown }).NouTubeI = {
+      getBrightness: () => 0.5,
+      setBrightness: () => {},
+    }
+
+    // Left fifth of a fullscreen page, straight up: brightness, not a scrub.
+    swipe(document, video, { x: 10, y: 400 }, { x: 12, y: 260 })
+    expect(document.getElementById('_nou_player_badge')?.textContent).toContain('☀')
+
+    expect(clickOn(document, video).defaultPrevented).toBe(true)
+    detach()
+  })
+
+  /* The window belongs to the gesture that caused the click, not to the taps that
+   * follow it: a plain tap has to reach the player or play/pause stops working. */
+  test('a plain tap still delivers its click to the player', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+
+    tap(document, video, 300, 200)
+
+    expect(clickOn(document, video).defaultPrevented).toBe(false)
+    detach()
+  })
+
+  test('a drag keeps going, and still lands, when the page flips fullscreen mid-drag', () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const touch = (type: 'touchstart' | 'touchmove' | 'touchend', x: number) =>
+      video.dispatchEvent(
+        createTouchEvent(EventCtor, type, video, type === 'touchend' ? [] : [{ clientX: x, clientY: 302 }], [
+          { clientX: x, clientY: 302 },
+        ]),
+      )
+
+    touch('touchstart', 150)
+    touch('touchmove', 210)
+    // YouTube replaces the element it wraps the player in; that flipped this check
+    // and dropped the drag halfway across.
+    Object.defineProperty(document, 'fullscreenElement', { value: null, configurable: true })
+    touch('touchmove', 250)
+    touch('touchend', 250)
+
+    expect(video.currentTime).toBeGreaterThan(100)
+    detach()
+  })
+
+  test('the moves of a scrub stay out of the page', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    const seen: string[] = []
+    document.addEventListener('touchmove', () => seen.push('touchmove'))
+
+    swipe(document, video, { x: 150, y: 300 }, { x: 240, y: 302 })
+
+    // The page never learns the finger moved: no scrolling, no dragging the sheet.
+    expect(seen).toEqual([])
+    expect(video.currentTime).toBeGreaterThan(100)
+    detach()
+  })
+
+  /* One finger reaches the page twice, as a touch and as a pointer, and YouTube's
+   * gesture layer is built on the pointer events. Blocking the touch alone left the
+   * swipe down free to open the desktop site. */
+  test('a move the player takes is taken from the page as a pointer too', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const pointer = (type: string, x: number, y: number) => {
+      const event = new EventCtor(type, { bubbles: true, cancelable: true }) as Event & Record<string, unknown>
+      Object.assign(event, { pointerType: 'touch', isPrimary: true, clientX: x, clientY: y })
+      return event
+    }
+    const seen: string[] = []
+    document.addEventListener('pointermove', () => seen.push('pointermove'))
+    document.addEventListener('pointerdown', () => seen.push('pointerdown'))
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 200, clientY: 200 }]))
+    video.dispatchEvent(pointer('pointermove', 200, 140))
+    video.dispatchEvent(pointer('pointermove', 200, 120))
+
+    // A swipe down out of the player is ours; the page is told nothing about it.
+    expect(seen).toEqual([])
+
+    // And the second tap of a double tap does not even reach it as a pointer.
+    tap(document, video, 300, 200)
+    video.dispatchEvent(pointer('pointerdown', 301, 201))
+    expect(seen).toEqual([])
+    detach()
+  })
+
+  test('a second tap that misses the player is left to the page', () => {
+    const { document, window, playerContainer, detach } = setupDom()
+    // Beside the player, not inside it: a comment, the metadata line under the video.
+    const below = document.createElement('div')
+    below.textContent = 'comments'
+    playerContainer.after(below)
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const pointer = (x: number, y: number) => {
+      const event = new EventCtor('pointerdown', { bubbles: true, cancelable: true }) as Event & Record<string, unknown>
+      Object.assign(event, { pointerType: 'touch', isPrimary: true, clientX: x, clientY: y })
+      return event
+    }
+    const seen: string[] = []
+    document.addEventListener('pointerdown', () => seen.push('pointerdown'))
+
+    tap(document, video, 300, 200)
+    // Close enough in time and space to pair, but the finger is on the page.
+    below.dispatchEvent(pointer(302, 205))
+
+    expect(seen.length).toBe(1)
+    detach()
+  })
+
+  test('a downward drag on the watch page stays with the page', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    const pointer = (type: string, x: number, y: number) => {
+      const event = new EventCtor(type, { bubbles: true, cancelable: true }) as Event & Record<string, unknown>
+      Object.assign(event, { pointerType: 'touch', isPrimary: true, clientX: x, clientY: y })
+      return event
+    }
+    const seen: string[] = []
+    document.addEventListener('pointermove', () => seen.push('pointermove'))
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 200, clientY: 200 }]))
+    // Down while not fullscreen is the page's own scroll towards the comments,
+    // not one of the two swipes this player acts on.
+    video.dispatchEvent(pointer('pointermove', 200, 260))
+
+    expect(seen).toEqual(['pointermove'])
+    detach()
+  })
+
+  test('a drag that outlives its element still lands on the replacement', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 100, 600)
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 150, clientY: 302 }]))
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', video, [{ clientX: 210, clientY: 302 }]))
+
+    // YouTube re-wraps the player mid-drag: the element the drag started on leaves
+    // the document, and the clip continues in a new one.
+    const replacement = document.createElement('video')
+    setPlayback(replacement, 100, 600)
+    video.replaceWith(replacement)
+
+    replacement.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', replacement, [{ clientX: 250, clientY: 302 }]))
+    replacement.dispatchEvent(
+      createTouchEvent(EventCtor, 'touchend', replacement, [], [{ clientX: 250, clientY: 302 }]),
+    )
+
+    expect(replacement.currentTime).toBeGreaterThan(100)
     detach()
   })
 })

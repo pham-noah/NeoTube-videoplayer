@@ -466,15 +466,13 @@ function renderPanelContent(panel: HTMLElement) {
             `
           : ''
       }
-      <button type="button" id="_nou_fs_side" aria-label="${strings.switchSide}" title="${strings.switchSide}">
-        ${iconSwap}
-      </button>
-    </div>
-    <div class="${rowClass}">
       <button type="button" id="_nou_fs_captions" aria-pressed="${captionsOn ? 'true' : 'false'}">
         ${iconCaptions}
         <span>${strings.captions}</span>
         <span class="_nou_fs_switch" aria-hidden="true"></span>
+      </button>
+      <button type="button" id="_nou_fs_side" aria-label="${strings.switchSide}" title="${strings.switchSide}">
+        ${iconSwap}
       </button>
     </div>
     <div class="${rowClass}">
@@ -534,9 +532,19 @@ function renderPanelContent(panel: HTMLElement) {
     }
   `)
 
-  panel.querySelector<HTMLButtonElement>('#_nou_fs_desc')?.addEventListener('click', () => {
-    closePanel()
-    openDescriptionPanel()
+  panel.querySelector<HTMLButtonElement>('#_nou_fs_desc')?.addEventListener('click', (event) => {
+    // The card is built from the description data the page handed over, and on some
+    // videos there is none to read. Closing the panel first turned that into a press
+    // that did nothing at all -- the row itself vanished, so there was not even a
+    // button left to press again. The panel stays unless the card is really there,
+    // and a video with nothing to show greys the row it cannot answer.
+    if (openDescriptionPanel()) {
+      closePanel()
+      return
+    }
+    const button = event.currentTarget as HTMLButtonElement
+    button.disabled = true
+    button.setAttribute('aria-disabled', 'true')
   })
 
   panel.querySelector<HTMLButtonElement>('#_nou_fs_exit')?.addEventListener('click', () => {
@@ -547,12 +555,24 @@ function renderPanelContent(panel: HTMLElement) {
   const captionsButton = panel.querySelector<HTMLButtonElement>('#_nou_fs_captions')
   captionsButton?.addEventListener('click', () => {
     const next = toggleCaptions()
-    // null means the player would not say: leave the switch where it was rather
-    // than flip it and be wrong.
-    if (next === null) {
+    if (next !== null) {
+      captionsButton.setAttribute('aria-pressed', next ? 'true' : 'false')
       return
     }
-    captionsButton.setAttribute('aria-pressed', next ? 'true' : 'false')
+    // null means the player would not say, and the usual reason is that the captions
+    // module is still loading -- that load has just been asked for, but its track list
+    // only exists once it lands. Ask once more after it has had a moment, rather than
+    // leaving the press with nothing on screen to show for it. A retry is safe: every
+    // null path is a path that did not click anything.
+    window.setTimeout(() => {
+      if (!captionsButton.isConnected) {
+        return
+      }
+      const after = toggleCaptions()
+      if (after !== null) {
+        captionsButton.setAttribute('aria-pressed', after ? 'true' : 'false')
+      }
+    }, 300)
   })
 
   panel.querySelector<HTMLButtonElement>('#_nou_fs_lock')?.addEventListener('click', () => {

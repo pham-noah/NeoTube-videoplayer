@@ -85,6 +85,12 @@ interface GestureState {
   cancelled: boolean
   startTime: number
   duration: number
+  /* The video the touch started on. A locked gesture seeks this one even if the
+   * page has swapped the player out from under it in the meantime. */
+  video: HTMLVideoElement | null
+  /* Set once the touch has been taken from the page, so nothing below tries to
+   * hand it back half way through. */
+  claimed: boolean
   mode: 'idle' | 'scrub' | 'level'
   scrubTo: number | null
   level: { control: LevelControl; base: number } | null
@@ -211,6 +217,88 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     doc.getElementById('_nou_player_badge')?.remove()
   }
 
+  /* Take the touch away from the page. YouTube's own recognisers -- press for
+   * double speed, swipe up to leave the player, drag the sheet down -- run on the
+   * very same finger, so the events have to stop here rather than reach them.
+   * preventDefault also keeps the browser from turning the release into a click,
+   * which the page reads as a tap. */
+  const claimTouch = (event: TouchEvent) => {
+    if (event.cancelable) {
+      event.preventDefault()
+    }
+    event.stopImmediatePropagation()
+  }
+
+  const pairsWithLastTap = (x: number, y: number, now: number) =>
+    lastTapAt > 0 &&
+    now - lastTapAt <= DOUBLE_TAP_MS &&
+    Math.abs(x - lastTapX) <= DOUBLE_TAP_DISTANCE_PX &&
+    Math.abs(y - lastTapY) <= DOUBLE_TAP_DISTANCE_PX
+
+  /* Would this move be one of ours? The page hears the same finger twice -- as a
+   * touch and as a pointer -- and YouTube's gesture layer is built on the pointer
+   * ones, so stopping a touch alone stops nothing: the swipe down that opened the
+   * desktop site went straight past the block. Both families are answered here,
+   * from one decision. */
+  const claimsMove = (state: GestureState, dx: number, dy: number) => {
+    if (state.claimed || state.mode === 'scrub' || state.mode === 'level') {
+      return true
+    }
+    const ax = Math.abs(dx)
+    const ay = Math.abs(dy)
+    if (ax <= PREVENT_SCROLL_THRESHOLD_PX && ay <= PREVENT_SCROLL_THRESHOLD_PX) {
+      return false
+    }
+    const options = playerOptions(win)
+    if (ax > ay * HORIZONTAL_DOMINANCE_RATIO) {
+      return options.scrub
+    }
+    if (ay > ax * VERTICAL_DOMINANCE_RATIO) {
+      // The same two directions the touch handler acts on, not every vertical drag:
+      // a finger dragged down the video on the watch page is how the page itself is
+      // scrolled to the comments, up while already fullscreen is the page's own. Only
+      // the swipe that means something here is taken -- the page's pointer layer is
+      // where those other two live.
+      const leavesPlayer = !state.startedFullscreen && dy < 0
+      const exitsFullscreen = state.startedFullscreen && dy > 0
+      return options.fullscreenSwipe && (leavesPlayer || exitsFullscreen)
+    }
+    return false
+  }
+
+  /* A pointer start is only ours when the finger is on the player: this is the same
+   * decision the touch handler takes, and taking it here as well means a second tap
+   * that lands just below the video, on the seek bar, or in the comment box is left
+   * to the page instead of vanishing. */
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return
+    if (isGesturesBlocked(doc)) return
+    if (!playerOptions(win).doubleTapSeek) return
+    if (!pairsWithLastTap(event.clientX, event.clientY, Date.now())) return
+    // Duck-typed rather than `instanceof Element`: this module also runs under the
+    // test DOM, which has no global Element.
+    const raw = event.target as { closest?: unknown } | null
+    const target = raw && typeof raw.closest === 'function' ? (raw as Element) : null
+    if (!target || target.closest(IGNORED_TARGET_SELECTOR)) return
+    if (!resolvePlayer(target, event.clientX, event.clientY, doc)) return
+    if (event.cancelable) {
+      event.preventDefault()
+    }
+    event.stopImmediatePropagation()
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return
+    if (!gesture || gesture.cancelled) return
+    if (!claimsMove(gesture, event.clientX - gesture.startX, event.clientY - gesture.startY)) {
+      return
+    }
+    if (event.cancelable) {
+      event.preventDefault()
+    }
+    event.stopImmediatePropagation()
+  }
+
   const onTouchStart = (event: TouchEvent) => {
     if (event.touches.length !== 1) {
       if (gesture) gesture.cancelled = true
@@ -274,6 +362,15 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     // long drag cannot drift, and the duration decides how much a pixel is worth.
     const playback = playerVideo(doc)
     const inFullscreen = isFullscreenNow(doc)
+    // The second tap of a double tap is taken here, at the start of the touch,
+    // and not at its release. YouTube's press-for-double-speed arms on touchstart
+    // and only lets go on the release it is waiting for; swallowing that release
+    // left the player running at 2x, so a burst of skip taps ended up looking
+    // like a stuck hold. Taking the touch at the start means the page never arms.
+    const claimed = options.doubleTapSeek && pairsWithLastTap(touch.clientX, touch.clientY, Date.now())
+    if (claimed) {
+      claimTouch(event)
+    }
     const width = win.innerWidth || 1
     const edgeControl =
       options.edgeLevels && inFullscreen && touch.clientX <= width * LEVEL_ZONE_RATIO
@@ -294,6 +391,8 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       cancelled: false,
       startTime: playback?.currentTime ?? 0,
       duration: playback?.duration ?? Number.NaN,
+      video: playback,
+      claimed,
       mode: 'idle',
       scrubTo: null,
       level: edgeControl ? { control: edgeControl, base: edgeControl.value } : null,
@@ -302,9 +401,11 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
 
     // Armed for every touch on the video: it only fires if the finger is still
     // down and still after HOLD_MS, and onTouchMove disarms it the moment the
-    // touch turns into a swipe. Switched off, no timer is armed at all.
+    // touch turns into a swipe. Switched off, no timer is armed at all. Never on
+    // a tap that belongs to a double tap: that finger is on its way up again, and
+    // a timer armed here would race its release.
     clearHoldTimer()
-    if (options.holdSpeed) {
+    if (options.holdSpeed && !claimed) {
       holdTimer = win.setTimeout(() => {
         holdTimer = null
         if (gesture !== state || state.cancelled || held) return
@@ -375,7 +476,18 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
 
   const onTouchMove = (event: TouchEvent) => {
     if (!gesture || gesture.cancelled) return
-    if (event.touches.length !== 1 || !isGestureContextValid(gesture)) {
+    if (event.touches.length !== 1) {
+      gesture.cancelled = true
+      clearHoldTimer()
+      return
+    }
+
+    // A gesture that has already picked its job is answered on its own terms. The
+    // page swaps players, wrappers and fullscreen elements under a moving finger,
+    // and re-asking "is this still the same watch page?" mid-drag is what ended a
+    // drag part of the way across the screen. Only an unlocked gesture -- one that
+    // could still become a tap or a swipe to somewhere else -- is held to that test.
+    if (gesture.mode === 'idle' && !isGestureContextValid(gesture)) {
       gesture.cancelled = true
       clearHoldTimer()
       return
@@ -406,9 +518,12 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     }
 
     if (gesture.mode === 'scrub') {
-      if (event.cancelable) {
-        event.preventDefault()
-      }
+      // Held for the length of the drag: the page reads the same sideways travel as
+      // a drag on its own sheet (pull it up, shove it aside), and letting the moves
+      // through means the video slides out from under a scrub that has already been
+      // promised. The release is left alone on purpose, so nothing the page armed
+      // on the way down stays armed after the finger lifts.
+      claimTouch(event)
       const { to, moved } = scrubTarget(gesture.startTime, dx, win.innerWidth || 1, gesture.duration)
       gesture.scrubTo = to
       // ms: 0 keeps the badge up for the whole drag; the release re-flashes it
@@ -423,9 +538,10 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     }
 
     if (gesture.mode === 'level') {
-      if (event.cancelable) {
-        event.preventDefault()
-      }
+      // Same reason as the scrub: an edge swipe that also reaches the page scrolls
+      // the watch sheet up (see more videos) or moves the player behind the level
+      // you are changing.
+      claimTouch(event)
       const level = gesture.level
       if (!level) {
         return
@@ -446,9 +562,10 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       (isVerticalUp || isVerticalDown) &&
       Math.abs(dy) > Math.abs(dx) * VERTICAL_DOMINANCE_RATIO
     ) {
-      if (event.cancelable) {
-        event.preventDefault()
-      }
+      // Swipe up to leave the player, swipe down out of it: the page runs both of
+      // those itself (up opens "see more videos", down drags the sheet back). The
+      // finger has already committed to our direction, so it is held from here on.
+      claimTouch(event)
     }
   }
 
@@ -463,7 +580,15 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     // release has to hand that badge back to the clock whichever way it ends.
     if (current.mode === 'scrub') {
       const target = current.scrubTo
-      if (target !== null && !current.cancelled && isGestureContextValid(current)) {
+      // The jump the drag earned belongs to the video it started on. Asking the page
+      // again whether this is still the same player would drop the seek exactly when
+      // YouTube re-wraps the player -- the badge has already promised the second the
+      // viewer is aiming at, so the release lands on that clock. If the element it
+      // started on has been taken out of the document, the replacement is the same
+      // clip: land the jump there rather than throwing away a drag that already
+      // showed its destination.
+      const playable = !isGesturesBlocked(doc) && Boolean(current.video?.isConnected || playerVideo(doc))
+      if (target !== null && !current.cancelled && playable) {
         seekTo(doc, target)
         // The lift still produces a click where the thumb left the glass; letting
         // it through lands a pause or a control tap the drag never asked for. The
@@ -475,6 +600,10 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       return
     }
     if (current.mode === 'level') {
+      // The lift still hands the page a click where the thumb left the glass; after
+      // a brightness or volume drag that lands as play/pause or a control tap nobody
+      // asked for. Same short window the scrub release uses.
+      suppressedClicksUntil = Date.now() + 400
       fadeDragBadge(current)
       return
     }
@@ -496,11 +625,14 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     // thumb did so a miss reads as a miss rather than as nothing happening.
     if (absDx <= TAP_MAX_MOVE_PX && absDy <= TAP_MAX_MOVE_PX && Date.now() - current.startedAt <= TAP_MAX_MS) {
       const now = Date.now()
+      // claimed is the same decision, taken at the start of this touch: the page was
+      // stopped there, so this release is ours to answer.
       const isDouble =
-        lastTapAt > 0 &&
-        now - lastTapAt <= DOUBLE_TAP_MS &&
-        Math.abs(touch.clientX - lastTapX) <= DOUBLE_TAP_DISTANCE_PX &&
-        Math.abs(touch.clientY - lastTapY) <= DOUBLE_TAP_DISTANCE_PX
+        current.claimed ||
+        (lastTapAt > 0 &&
+          now - lastTapAt <= DOUBLE_TAP_MS &&
+          Math.abs(touch.clientX - lastTapX) <= DOUBLE_TAP_DISTANCE_PX &&
+          Math.abs(touch.clientY - lastTapY) <= DOUBLE_TAP_DISTANCE_PX)
       // Keep the tap recorded either way: the third tap of a burst pairs with the
       // second one, so a run of taps keeps adding rather than stopping at two.
       lastTapAt = now
@@ -527,8 +659,13 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     if (!options.fullscreenSwipe) return
 
     if (!current.startedFullscreen && dy <= -SWIPE_THRESHOLD_PX) {
+      // Leaving the player also leaves a click behind, and the layout has just been
+      // rebuilt around it: take the click rather than let it land on whatever the
+      // fullscreen player has under the thumb.
+      suppressedClicksUntil = Date.now() + 400
       enterFullscreen(doc, win, current.player)
     } else if (current.startedFullscreen && dy >= SWIPE_THRESHOLD_PX) {
+      suppressedClicksUntil = Date.now() + 400
       exitFullscreen(doc)
     }
   }
@@ -539,13 +676,19 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     endHold()
   }
 
-  doc.addEventListener('touchstart', onTouchStart, { capture: true, passive: true })
+  // The start has to be cancellable: the second tap of a double tap is taken from
+  // the page here, before its press-for-double-speed can arm on it.
+  doc.addEventListener('touchstart', onTouchStart, { capture: true, passive: false })
   doc.addEventListener('touchmove', onTouchMove, { capture: true, passive: false })
   // The end of a seek tap has to be stoppable, or the page's own double-tap skip
   // lands on top of ours.
   doc.addEventListener('touchend', onTouchEnd, { capture: true, passive: false })
   doc.addEventListener('touchcancel', onTouchCancel, { capture: true, passive: true })
   doc.addEventListener('click', onClick, { capture: true, passive: false })
+  // The pointer family: the page's gesture layer runs on these, and one finger
+  // arrives as both.
+  doc.addEventListener('pointerdown', onPointerDown, { capture: true, passive: false })
+  doc.addEventListener('pointermove', onPointerMove, { capture: true, passive: false })
 
   return () => {
     gesture = null
@@ -557,6 +700,8 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     doc.removeEventListener('touchend', onTouchEnd, { capture: true })
     doc.removeEventListener('touchcancel', onTouchCancel, { capture: true })
     doc.removeEventListener('click', onClick, { capture: true })
+    doc.removeEventListener('pointerdown', onPointerDown, { capture: true })
+    doc.removeEventListener('pointermove', onPointerMove, { capture: true })
   }
 }
 

@@ -247,13 +247,13 @@ const cssFullscreenPanel = css`
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
     max-width: min(420px, calc(100vw - 32px - var(--_nou_cutout_left, 0px) - var(--_nou_cutout_right, 0px)));
     max-height: 80vh;
     overflow-y: auto;
-    padding: 14px 16px;
+    padding: 10px 12px;
     transform: translateY(-50%);
-    border-radius: 14px;
+    border-radius: 12px;
     background: rgba(0, 0, 0, 0.82);
     color: white;
     font-size: 13px;
@@ -270,20 +270,28 @@ const cssFullscreenPanel = css`
   #_nou_fs_panel ._nou_fs_row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
 
   #_nou_fs_panel ._nou_fs_label {
     flex: none;
-    width: 52px;
+    width: 46px;
+    font-size: 12px;
     color: rgba(255, 255, 255, 0.7);
   }
 
+  /* One scrolling strip per group, never a block of wrapped rows: twelve rates
+   * laid out as a grid is taller than everything else in the panel together. The
+   * fade on the right edge is the only hint that there is more to scroll to. */
   #_nou_fs_panel ._nou_fs_chips {
     display: flex;
-    gap: 6px;
+    flex-wrap: nowrap;
+    gap: 5px;
+    min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
   }
 
   #_nou_fs_panel ._nou_fs_chips::-webkit-scrollbar {
@@ -292,13 +300,13 @@ const cssFullscreenPanel = css`
 
   #_nou_fs_panel ._nou_fs_chip {
     flex: none;
-    padding: 5px 10px;
+    padding: 4px 9px;
     border: none;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.12);
     color: white;
-    font-size: 13px;
-    line-height: 1;
+    font-size: 12px;
+    line-height: 1.2;
   }
 
   #_nou_fs_panel ._nou_fs_chip.active {
@@ -317,14 +325,20 @@ const cssFullscreenPanel = css`
     display: flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 10px;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 9px;
     border: none;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.12);
     color: white;
-    font-size: 14px;
+    font-size: 13px;
+  }
+
+  /* A row that cannot answer says so by going quiet, rather than by swallowing the
+     press and leaving the panel exactly as it was. */
+  #_nou_fs_panel #_nou_fs_desc:disabled {
+    opacity: 0.45;
   }
 
   #_nou_fs_panel #_nou_fs_exit {
@@ -332,8 +346,8 @@ const cssFullscreenPanel = css`
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
     padding: 0;
     border: none;
     border-radius: 10px;
@@ -345,13 +359,14 @@ const cssFullscreenPanel = css`
     display: flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 9px;
     border: none;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.12);
     color: white;
-    font-size: 14px;
+    font-size: 13px;
   }
 
   #_nou_fs_panel #_nou_fs_side {
@@ -359,8 +374,8 @@ const cssFullscreenPanel = css`
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     border: none;
     border-radius: 10px;
@@ -592,20 +607,21 @@ const cssDescription = css`
     white-space: nowrap;
   }
 
-  /* Captions row: the panel is the only control list in fullscreen, so the
-     switch is drawn rather than labelled. */
+  /* Captions button: the panel is the only control list in fullscreen, so the
+     switch is drawn rather than labelled. It shares its row with lock and side. */
   #_nou_fs_panel #_nou_fs_captions {
     display: flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 10px;
+    gap: 6px;
+    min-width: 0;
+    min-height: 38px;
+    padding: 6px 9px;
     border: none;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.12);
     color: white;
-    font-size: 14px;
+    font-size: 13px;
   }
 
   #_nou_fs_panel #_nou_fs_captions ._nou_fs_switch {
@@ -768,17 +784,19 @@ const cssContentDesktop = css`
   #_nou_fs_panel ._nou_fs_chips {
     flex-wrap: wrap;
     overflow-x: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   /* Once the chips wrap, the label belongs beside the first row of them, not
-     centred against the whole block. 23px is a chip's height: 13px of text plus
-     its 5px padding. */
+     centred against the whole block. 22px is a chip's height: 12px of text at a
+     1.2 line box plus its 4px padding. */
   #_nou_fs_panel ._nou_fs_row:has(._nou_fs_chips) {
     align-items: flex-start;
   }
 
   #_nou_fs_panel ._nou_fs_row:has(._nou_fs_chips) ._nou_fs_label {
-    line-height: 23px;
+    line-height: 22px;
   }
 
   #_nou_fs_panel ._nou_fs_chip,

@@ -1,0 +1,19 @@
+0.3.7
+
+The watch page keeps its gestures
+- A double tap is taken at its second press, not its release, so a burst of
+  skip taps no longer leaves the page playing at 2x.
+- A locked gesture is claimed from the pointer family as well as the touch
+  family, so a swipe down no longer opens the desktop site under the finger.
+- A gesture that has picked its job is not re-tested against the page while it
+  moves: a drag survives YouTube swapping the player under it, and the seek
+  lands on the clip it started on.
+- Only taps and swipes that start on the player are taken. A second tap 40 px
+  below the video, on the seek bar or in the comment box arrives again.
+- The fullscreen panel is one row shorter for lock and captions, its rows are
+  38 px, and each chip group is one strip that scrolls sideways instead of a
+  block that wraps.
+- Description and captions no longer swallow a press that has nothing behind
+  it.
+- A brightness or volume drag, or a swipe out of fullscreen, no longer leaves
+  its click behind for the player to take as play/pause.
