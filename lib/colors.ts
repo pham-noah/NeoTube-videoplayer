@@ -47,6 +47,13 @@ export const barCls = 'rounded-bar border border-black/[0.06] bg-zinc-100/85 dar
 // the seam inside one.
 export const dividerCls = 'border-b border-black/[0.06] dark:border-white/[0.08]'
 
+// Pressed state, at two strengths. Every tappable had invented its own alpha --
+// 0.04, 0.05, 0.06, 0.08 with four different dark values -- so two rows side by
+// side answered a touch differently. A row is large, so it needs the lighter
+// wash; a 44px circle needs the stronger one or the press is invisible.
+export const pressedCls = 'active:bg-black/[0.04] dark:active:bg-white/[0.06]'
+export const pressedStrongCls = 'active:bg-black/[0.08] dark:active:bg-white/[0.12]'
+
 // Scrim follows the scheme, not the page: 50% grey over a white page is no
 // scrim at all. Used behind drawers and sheets.
 export const scrim = {

@@ -1,11 +1,12 @@
-import { View, TouchableOpacity } from 'react-native'
-import { NouText } from '../NouText'
+import { View } from 'react-native'
 import { useEffect, useRef } from 'react'
+import { t } from 'i18next'
 import { NouTubeView } from '@/modules/nou-tube-view'
 import { resolveUserAgent } from '@/lib/useragent'
 import { settings$ } from '@/states/settings'
 import { useValue } from '@legendapp/state/react'
 import { desktopPlatform, isIos } from '@/lib/utils'
+import { NouButton } from '../button/NouButton'
 
 export const EmbedVideoModal: React.FC<{
   videoId: string
@@ -39,9 +40,9 @@ export const EmbedVideoModal: React.FC<{
           onMessage={onMessage}
         />
         <View className="items-center my-4">
-          <TouchableOpacity onPress={onClose}>
-            <NouText className="rounded-full bg-zinc-200 px-6 py-2 text-center dark:bg-gray-700">Close</NouText>
-          </TouchableOpacity>
+          <NouButton variant="soft" onPress={onClose} className="self-center px-6">
+            {t('menus.close')}
+          </NouButton>
         </View>
       </View>
     </View>

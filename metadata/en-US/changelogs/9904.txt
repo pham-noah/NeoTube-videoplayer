@@ -1,0 +1,23 @@
+0.3.9
+
+The UI that was assembled instead of designed, put together properly
+
+- The bookmark, history and folder rows, and the big continue card, now answer a
+  touch. They used to sit completely still through the whole press, and the
+  continue card is the largest tappable in the app.
+- Two rows side by side no longer answer a touch differently: the app had five
+  different press strengths (0.04, 0.05, 0.06, 0.08, each with its own dark
+  value), invented one at a time. There are two now, by target size.
+- The back and close circle in six modal headers is one component. None of them
+  pressed before; one was 4 px shorter than the rest. It is translucent now
+  instead of a dark disc that read as a hole in the glass.
+- The tools sheet's download row is the app's progress bar in the app's accent,
+  not a fourth bar in sky blue, which was the last blue-green left in the UI.
+- Teal and stray indigo are gone: one accent, used once or twice a screen.
+- Settings rows are one component again instead of half shared, half private
+  copies at two heights — and one switch instead of the app's switch plus
+  Android's.
+- The only way out of a full-screen embedded video was text with padding inside
+  a touchable. It is a button.
+- Arbitrary pixel type sizes across nine files are the body, label and caption
+  sizes that already existed.

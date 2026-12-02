@@ -6,6 +6,8 @@ import { settings$ } from '@/states/settings'
 import { BaseModal } from './BaseModal'
 import { NouText } from '../NouText'
 import { NouButton } from '../button/NouButton'
+import { MaterialButton } from '../button/IconButtons'
+import { ProgressBar } from '../ui/ProgressBar'
 import { GlassSwitch } from '../glass/GlassSwitch'
 import { mainClient } from '@/lib/main-client'
 import { downloads$, failDownload } from '@/states/downloads'
@@ -81,19 +83,14 @@ const DownloadRow = memo(function DownloadRow({ url }: { url: string }) {
         )}
         {nIf(
           d.phase === 'downloading',
-          <ActivityIndicator size="small" color={isDark ? tw('sky-300') : tw('sky-600')} />,
+          <ActivityIndicator size="small" color={isDark ? tw('indigo-300') : tw('indigo-600')} />,
         )}
       </View>
       {d.phase === 'downloading' && (
-        <View className="h-2 overflow-hidden rounded-full bg-sky-100 dark:bg-sky-950">
-          <View
-            className="h-full rounded-full bg-sky-500 dark:bg-sky-400"
-            style={{ width: `${Math.max(2, getProgressValue(d.progress))}%` }}
-          />
-        </View>
+        <ProgressBar value={getProgressValue(d.progress) / 100} minVisible={0.02} className="h-2 rounded-full" />
       )}
       {d.phase === 'downloading' && (
-        <NouText className="text-sm text-sky-700 dark:text-sky-200 font-mono" numberOfLines={2}>
+        <NouText className="text-sm text-indigo-700 dark:text-indigo-200 font-mono" numberOfLines={2}>
           {d.progressLine || t('modals.starting')}
         </NouText>
       )}
@@ -427,7 +424,7 @@ export const ToolsModal = () => {
             }}
           >
             <View className="flex-row items-center justify-between">
-              <NouText className="text-sm font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+              <NouText className="text-label font-semibold text-zinc-600 dark:text-zinc-400">
                 {t('modals.downloadHistory')}
               </NouText>
               <Pressable
@@ -465,7 +462,7 @@ export const ToolsModal = () => {
                   key={opt.formatId}
                   className={
                     isPinned
-                      ? 'rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/40 p-4 gap-3'
+                      ? 'rounded-xl border border-accent-300 dark:border-accent-700 bg-accent-600/10 dark:bg-accent-950/40 p-4 gap-3'
                       : 'rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 p-4 gap-3'
                   }
                 >
@@ -475,43 +472,23 @@ export const ToolsModal = () => {
                         <NouText className="font-semibold">{opt.label}</NouText>
                         {nIf(
                           isPinned,
-                          <NouText className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                          <NouText className="text-caption font-semibold text-accent-600 dark:text-accent-400">
                             {t('modals.pinnedFormat')}
                           </NouText>,
                         )}
                       </View>
                       <NouText className="text-sm text-zinc-500 dark:text-zinc-400">{opt.description}</NouText>
                     </View>
-                    <Pressable
+                    <MaterialButton
+                      name="push-pin"
+                      size={20}
+                      color={isPinned ? tw('indigo-400') : isDark ? tw('zinc-500') : tw('zinc-400')}
                       onPress={() => togglePin(opt)}
                       accessibilityLabel={isPinned ? t('modals.unpinFormat') : t('modals.pinFormat')}
-                      className="h-11 w-11 items-center justify-center rounded-full active:bg-zinc-200 dark:active:bg-zinc-800"
-                    >
-                      <MaterialIcons
-                        name="push-pin"
-                        size={20}
-                        color={
-                          isPinned
-                            ? isDark
-                              ? tw('indigo-400')
-                              : tw('indigo-600')
-                            : isDark
-                              ? tw('zinc-500')
-                              : tw('zinc-400')
-                        }
-                      />
-                    </Pressable>
-                    <Pressable
-                      disabled={isDownloadingCurrent}
-                      onPress={() => handleDownload(opt.formatId)}
-                      className={
-                        isDownloadingCurrent
-                          ? 'h-11 w-11 items-center justify-center rounded-full bg-zinc-300 dark:bg-zinc-700'
-                          : 'h-11 w-11 items-center justify-center rounded-full bg-indigo-600 dark:bg-indigo-500 active:bg-indigo-700 dark:active:bg-indigo-400'
-                      }
-                    >
+                    />
+                    <NouButton size="icon" disabled={isDownloadingCurrent} onPress={() => handleDownload(opt.formatId)}>
                       <MaterialIcons name="download" size={20} color={onAccent} />
-                    </Pressable>
+                    </NouButton>
                   </View>
                 </View>
               )
@@ -522,7 +499,7 @@ export const ToolsModal = () => {
                 onPress={() => setShowAllFormats(!showAllFormats)}
                 className="flex-row items-center justify-center gap-1 rounded-lg py-2 active:bg-zinc-200 dark:active:bg-zinc-800"
               >
-                <NouText className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+                <NouText className="text-sm font-semibold text-accent-600 dark:text-accent-400">
                   {showAllFormats ? t('modals.showFewerFormats') : t('modals.showAllFormats')}
                 </NouText>
                 <MaterialIcons

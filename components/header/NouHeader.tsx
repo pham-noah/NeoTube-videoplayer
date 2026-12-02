@@ -24,6 +24,7 @@ import { showToast } from '@/lib/toast'
 import { feeds$ } from '@/states/feeds'
 import { unreadFeedBadge, unreadFeedCount } from '@/lib/feed-unread'
 import { NouText } from '../NouText'
+import { ProgressBar } from '@/components/ui/ProgressBar'
 import { formatPlaybackRate, playbackRatesWith } from '@/lib/playback-rate'
 import { formatPlaybackQuality, playbackQualities } from '@/lib/playback-quality'
 import { selectPlaybackRate } from '../modal/PlaybackSpeedModal'
@@ -486,7 +487,13 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
           accessibilityValue={{ min: 0, max: 100, now: Math.round(downloadProgress ?? 0) }}
           onPress={() => ui$.toolsModalOpen.set(true)}
         >
-          <View className="h-full bg-accent-600" style={{ width: `${Math.max(3, downloadProgress ?? 0)}%` }} />
+          {/* The track is transparent here: the bar is the header's own bottom
+              edge, not a chip sitting under it. */}
+          <ProgressBar
+            value={(downloadProgress ?? 0) / 100}
+            minVisible={0.03}
+            className="h-full rounded-none bg-transparent"
+          />
         </Pressable>,
       )}
       {/* Holding the bar edits the bar. The toolbar is configurable but there
@@ -539,7 +546,7 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
                 >
                   <MaterialIcons name={button.icon} size={24} color={button.color ?? headerControlColor} />
                   <View className="absolute right-0.5 top-0.5 min-w-[16px] items-center justify-center rounded-full bg-accent-600 px-1">
-                    <NouText className="text-[10px] font-semibold leading-4 text-white">{feedBadge}</NouText>
+                    <NouText className="text-caption font-semibold leading-4 text-white">{feedBadge}</NouText>
                   </View>
                 </Pressable>
               )
@@ -777,12 +784,15 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
                         className={clsx(
                           'rounded-full px-2 py-1',
                           desktopMode
-                            ? 'bg-indigo-500/20 border border-indigo-400/40'
+                            ? 'bg-accent-500/20 border border-accent-400/40'
                             : 'bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700',
                         )}
                       >
                         <NouText
-                          className={clsx('text-[11px] font-medium', desktopMode ? 'text-indigo-200' : 'text-zinc-400')}
+                          className={clsx(
+                            'text-caption font-medium',
+                            desktopMode ? 'text-accent-200' : 'text-zinc-400',
+                          )}
                         >
                           {desktopMode ? t('menus.on') : t('menus.off')}
                         </NouText>

@@ -2,12 +2,15 @@ import MaterialIcons, { type MaterialIconsIconName } from '@react-native-vector-
 import { useValue } from '@legendapp/state/react'
 import { t } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, PanResponder, Pressable, Switch, useColorScheme, View } from 'react-native'
+import { Animated, PanResponder, Pressable, useColorScheme, View } from 'react-native'
 import { settings$ } from '@/states/settings'
 import { getToolbarButtonLabel, isMenuToolbarButton, moveItem, type ToolbarButtonId } from '@/lib/toolbar-buttons'
 import { useTwColor } from '@/lib/theme'
 import { clsx } from '@/lib/utils'
+import { dividerCls } from '@/lib/colors'
 import { NouText } from '../NouText'
+import { GlassSwitch } from '../glass/GlassSwitch'
+import { iconWrapCls } from './settings/primitives'
 import { useSettingsScroller, type SettingsScroller } from './settings-scroll'
 
 const ROW_HEIGHT = 64
@@ -246,7 +249,7 @@ const ToolbarButtonRow: React.FC<{
       className={clsx(
         'bg-white dark:bg-zinc-900',
         dragging && 'rounded-2xl',
-        index < count - 1 && !dragging && 'border-b-2 border-zinc-100 dark:border-zinc-950',
+        index < count - 1 && !dragging && dividerCls,
       )}
     >
       <Pressable
@@ -264,18 +267,13 @@ const ToolbarButtonRow: React.FC<{
           }
         }}
       >
-        <View className="h-10 w-10 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-950">
+        <View className={iconWrapCls}>
           <MaterialIcons name={buttonIcon[id]} color={isDark ? tw('zinc-300') : tw('slate-600')} size={18} />
         </View>
         <NouText className="flex-1 font-medium" numberOfLines={1}>
           {label}
         </NouText>
-        <Switch
-          value={shown}
-          onValueChange={() => toggleButton(id)}
-          trackColor={{ false: tw('zinc-600'), true: tw('blue-700') }}
-          thumbColor={shown ? tw('blue-50') : tw('zinc-100')}
-        />
+        <GlassSwitch value={shown} />
         <View
           className="h-full w-12 items-center justify-center"
           testID={`toolbar-button-handle-${id}`}

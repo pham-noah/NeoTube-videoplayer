@@ -37,8 +37,8 @@ export const FeedManageItem: React.FC<{
       onPress={() => onPress(item)}
       className={clsx(
         'mx-3 bg-white dark:bg-zinc-900 px-3 py-3 active:bg-zinc-200 dark:active:bg-zinc-800',
-        isFirst && 'rounded-t-[24px]',
-        isLast ? 'mb-3 rounded-b-[24px]' : 'mb-[2px]',
+        isFirst && 'rounded-t-card',
+        isLast ? 'mb-3 rounded-b-card' : 'mb-0.5',
       )}
     >
       <View className="flex-row items-start gap-3">
@@ -51,7 +51,7 @@ export const FeedManageItem: React.FC<{
         <View className="flex-1">
           <View className="flex-row items-start gap-2">
             <View className="flex-1 flex-row items-center gap-2">
-              <NouText className="shrink text-[15px] font-semibold" numberOfLines={2}>
+              <NouText className="shrink text-body font-semibold" numberOfLines={2}>
                 {item.channel.title}
               </NouText>
               {/* Why the bell has a number on it: this is the channel that
@@ -59,7 +59,7 @@ export const FeedManageItem: React.FC<{
               {nIf(
                 item.unreadCount > 0,
                 <View className="min-w-[18px] rounded-full bg-accent-600 px-1.5 py-0.5">
-                  <NouText className="text-center text-[10px] font-semibold text-white">
+                  <NouText className="text-center text-caption font-semibold text-white">
                     {item.unreadCount > 99 ? '99+' : item.unreadCount}
                   </NouText>
                 </View>,

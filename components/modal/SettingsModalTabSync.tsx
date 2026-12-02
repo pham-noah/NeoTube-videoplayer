@@ -19,6 +19,7 @@ import { MaterialButton } from '../button/IconButtons'
 import { NouButton } from '../button/NouButton'
 import { useTwColor } from '@/lib/theme'
 import { surfaceCls } from '@/lib/colors'
+import { sectionLabelCls } from './settings/primitives'
 import { accountChoice$ } from '@/lib/supabase/sync/session'
 import type { AccountChoice } from '@/lib/supabase/sync/account'
 import { settingsSyncer } from '@/lib/supabase/sync/settings'
@@ -28,7 +29,6 @@ import { syncMeta$ } from '@/states/sync-meta'
 import { saveFile } from '@/lib/file'
 import { settingsBackupFilename } from '@/lib/settings-transfer'
 
-const sectionLabelCls = 'mb-2 px-1 text-[11px] uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-500'
 const TERMS_OF_USE_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
 const PRIVACY_POLICY_URL = 'https://inks.page/p/privacy'
 
@@ -245,7 +245,7 @@ export const SettingsModalTabSync = () => {
                 {/* Link renders a Text, so style it directly: a View nested in
                     it gets clipped on iOS. */}
                 <NouLink
-                  className="overflow-hidden rounded-full bg-indigo-600 px-6 py-2 text-white dark:bg-indigo-500"
+                  className="overflow-hidden rounded-full bg-accent-600 px-6 py-2 text-white dark:bg-accent-600/100"
                   href="https://noutube.inks.page/auth/app"
                   target="_blank"
                 >

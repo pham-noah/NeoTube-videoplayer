@@ -23,14 +23,10 @@ export interface ExtensionMainClient {
 }
 
 export async function fetchFeedDirectly(url: string): Promise<FetchFeedResult> {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 10000)
-  try {
-    const res = await fetch(url, { signal: controller.signal })
-    return { ok: res.ok, status: res.status, statusText: res.statusText, body: await res.text() }
-  } finally {
-    clearTimeout(timeout)
-  }
+  // AbortSignal.timeout covers the body read too; the old timer was cleared inside
+  // the finally, so the abort could only ever fire before the headers came back.
+  const res = await fetch(url, { signal: AbortSignal.timeout(10000) })
+  return { ok: res.ok, status: res.status, statusText: res.statusText, body: await res.text() }
 }
 
 const fetchFeed = (url: string): Promise<FetchFeedResult> =>

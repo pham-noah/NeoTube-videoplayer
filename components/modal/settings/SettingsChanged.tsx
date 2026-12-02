@@ -63,7 +63,7 @@ export const SettingsChangedContent = () => {
               accessibilityLabel={`${t('settings.resetOne')}: ${humanizeSettingKey(String(key))}`}
               className="rounded-full bg-black/[0.05] px-3 py-1.5 active:opacity-70 dark:bg-white/[0.08]"
             >
-              <NouText className="text-label font-semibold text-teal-700 dark:text-teal-400">
+              <NouText className="text-label font-semibold text-accent-700 dark:text-accent-400">
                 {t('settings.resetOne')}
               </NouText>
             </Pressable>

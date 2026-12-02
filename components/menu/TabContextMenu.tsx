@@ -23,7 +23,7 @@ export const TabContextMenu: React.FC<{ children: ReactNode; items: TabMenuItem[
             key={index}
             color={item.color}
             onClick={item.handler}
-            className="min-w-[160px] px-3 py-2 text-[13px] leading-[20px]"
+            className="min-w-[160px] px-3 py-2 text-label leading-[20px]"
           >
             <div className="flex min-w-0 flex-row items-center gap-3 leading-none">
               {item.icon ? (

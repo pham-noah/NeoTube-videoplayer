@@ -94,7 +94,7 @@ export const MoveBookmarkModal = () => {
                   onPress={() => moveTo(item)}
                   className={clsx(
                     'flex-row items-center gap-3 px-4 py-3 active:bg-zinc-100 dark:active:bg-zinc-800',
-                    selected && 'bg-indigo-50 dark:bg-zinc-800',
+                    selected && 'bg-accent-600/10 dark:bg-zinc-800',
                   )}
                 >
                   <MaterialIcons

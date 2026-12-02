@@ -55,10 +55,7 @@ export const NouMenu: React.FC<{
 
     if (item.kind === 'label') {
       return (
-        <DropdownMenu.Label
-          key={index}
-          className="px-3 py-2 text-xs font-medium uppercase tracking-wide text-zinc-600 dark:text-zinc-500"
-        >
+        <DropdownMenu.Label key={index} className="px-3 py-2 text-label font-semibold text-zinc-600 dark:text-zinc-400">
           {item.label}
         </DropdownMenu.Label>
       )
@@ -80,7 +77,7 @@ export const NouMenu: React.FC<{
             <div className="h-5 w-5 shrink-0" />
           ) : null}
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] leading-[20px] text-zinc-900 dark:text-zinc-100">{item.label}</div>
+            <div className="truncate text-label leading-[20px] text-zinc-900 dark:text-zinc-100">{item.label}</div>
             {item.description ? (
               <div className="truncate text-xs text-zinc-600 dark:text-zinc-500">{item.description}</div>
             ) : null}

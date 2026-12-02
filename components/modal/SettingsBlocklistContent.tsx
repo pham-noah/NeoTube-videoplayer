@@ -1,26 +1,18 @@
-import { Pressable, Switch, TextInput, View, useColorScheme } from 'react-native'
+import { Pressable, TextInput, View, useColorScheme } from 'react-native'
 import { useState } from 'react'
 import { useValue } from '@legendapp/state/react'
 import MaterialIcons, { type MaterialIconsIconName } from '@react-native-vector-icons/material-icons'
 import { t } from 'i18next'
 import { blocklist$ } from '@/states/blocklist'
 import type { BlocklistEntry, BlocklistKind } from '@/lib/blocklist'
-import { clsx, isWeb, nIf } from '@/lib/utils'
+import { clsx, nIf } from '@/lib/utils'
 import { NouText } from '../NouText'
 import { NouButton } from '../button/NouButton'
 import { useTwColor } from '@/lib/theme'
-import { surfaceCls } from '@/lib/colors'
-
-const sectionLabelCls = 'mb-2 px-1 text-[11px] uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-500'
-const iconWrapCls = 'h-10 w-10 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-950'
-const rowDividerCls = 'border-b-2 border-zinc-100 dark:border-zinc-950'
-
-const SettingsSection: React.FC<React.PropsWithChildren<{ label: string }>> = ({ label, children }) => (
-  <View>
-    <NouText className={sectionLabelCls}>{label}</NouText>
-    {children}
-  </View>
-)
+import { dividerCls, surfaceCls } from '@/lib/colors'
+import { GlassSwitch } from '../glass/GlassSwitch'
+import { SettingsSection, iconWrapCls } from './settings/primitives'
+import { MaterialButton } from '@/components/button/IconButtons'
 
 const BlocklistRow: React.FC<{
   entry: BlocklistEntry
@@ -46,12 +38,7 @@ const BlocklistRow: React.FC<{
   }
 
   return (
-    <View
-      className={clsx(
-        'flex-row items-center gap-3 px-4 py-3',
-        !isLast && 'border-b-2 border-zinc-100 dark:border-zinc-950',
-      )}
-    >
+    <View className={clsx('flex-row items-center gap-3 px-gutter py-rowY', !isLast && dividerCls)}>
       <Pressable onPress={toggle} className="flex-1">
         <NouText
           className={clsx('font-medium', !entry.enabled && 'text-zinc-500 dark:text-zinc-500')}
@@ -60,21 +47,22 @@ const BlocklistRow: React.FC<{
           {entry.value}
         </NouText>
       </Pressable>
-      <View {...(isWeb ? { onClick: (e: any) => e.stopPropagation() } : {})}>
-        <Switch
-          value={entry.enabled}
-          onValueChange={toggle}
-          trackColor={{ false: tw('zinc-600'), true: tw('blue-700') }}
-          thumbColor={entry.enabled ? tw('blue-50') : tw('zinc-100')}
-          {...(isWeb ? { activeThumbColor: tw('blue-50') } : {})}
-        />
-      </View>
+      {/* Same switch as every other settings row: the accent the user picked,
+          not a platform blue, and the row is the only state the thumb mirrors. */}
       <Pressable
-        onPress={remove}
-        className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-200 dark:active:bg-zinc-800"
+        onPress={toggle}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: entry.enabled }}
+        accessibilityLabel={entry.value}
       >
-        <MaterialIcons name="delete-outline" size={20} color={isDark ? tw('zinc-300') : tw('slate-600')} />
+        <GlassSwitch value={entry.enabled} />
       </Pressable>
+      <MaterialButton
+        name="delete-outline"
+        size={20}
+        color={isDark ? tw('zinc-300') : tw('slate-600')}
+        onPress={remove}
+      />
     </View>
   )
 }
@@ -102,7 +90,7 @@ const BlocklistSection: React.FC<{
   return (
     <SettingsSection label={label}>
       <View className={surfaceCls}>
-        <View className={clsx('flex-row items-center gap-3 px-4 py-4', rowDividerCls)}>
+        <View className={clsx('flex-row items-center gap-3 px-gutter py-rowY', dividerCls)}>
           <View className={iconWrapCls}>
             <MaterialIcons name={icon} color={isDark ? tw('zinc-300') : tw('slate-600')} size={18} />
           </View>
@@ -112,7 +100,7 @@ const BlocklistSection: React.FC<{
             onSubmitEditing={add}
             placeholder={placeholder}
             placeholderTextColor={isDark ? tw('zinc-500') : tw('slate-500')}
-            className="min-h-11 flex-1 rounded-2xl border border-zinc-300 bg-zinc-50 px-3 text-base text-zinc-950 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+            className="min-h-11 flex-1 rounded-field border border-zinc-300 bg-zinc-50 px-3 text-body text-zinc-950 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="done"
@@ -122,20 +110,15 @@ const BlocklistSection: React.FC<{
           </NouButton>
         </View>
 
-        <View
-          className={clsx(
-            'flex-row gap-3 px-4 py-3 bg-zinc-50/70 dark:bg-zinc-950/30',
-            entries.length > 0 && rowDividerCls,
-          )}
-        >
+        <View className={clsx('flex-row gap-3 px-gutter py-rowY', entries.length > 0 && dividerCls)}>
           <MaterialIcons name="info-outline" color={isDark ? tw('zinc-400') : tw('slate-500')} size={18} />
-          <NouText className="flex-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{note}</NouText>
+          <NouText className="flex-1 text-label text-zinc-600 dark:text-zinc-400">{note}</NouText>
         </View>
 
         {nIf(
           entries.length === 0,
           <View className="px-4 py-5">
-            <NouText className="text-sm text-zinc-600 dark:text-zinc-400">{empty}</NouText>
+            <NouText className="text-label text-zinc-600 dark:text-zinc-400">{empty}</NouText>
           </View>,
         )}
 

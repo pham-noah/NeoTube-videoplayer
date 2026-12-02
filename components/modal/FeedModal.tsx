@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
 } from 'react-native'
 import { NouText } from '../NouText'
+import { FilledIconButton } from '@/components/button/IconButtons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { clsx, isWeb, nIf } from '@/lib/utils'
 import { useValue } from '@legendapp/state/react'
@@ -449,12 +450,11 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
         <View className="flex-row items-center gap-2">
           {nIf(
             mode === 'manage' || showClose,
-            <Pressable
+            <FilledIconButton
+              name={mode === 'manage' ? 'arrow-back' : 'close'}
+              color={iconColor}
               onPress={mode === 'manage' ? () => setModeIndex(0) : onClose}
-              className="h-11 w-11 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-900"
-            >
-              <MaterialIcons name={mode === 'manage' ? 'arrow-back' : 'close'} color={iconColor} size={22} />
-            </Pressable>,
+            />,
           )}
           <NouText className="flex-1 text-lg font-semibold">{t('modals.feeds')}</NouText>
           <Pressable
@@ -479,12 +479,7 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
               <MaterialIcons name="arrow-drop-down" color={iconColor} size={18} />
             </Pressable>
           ) : (
-            <Pressable
-              onPress={() => setModeIndex(1)}
-              className="h-11 w-11 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-900"
-            >
-              <MaterialIcons name="settings" color={iconColor} size={20} />
-            </Pressable>
+            <FilledIconButton name="settings" size={20} color={iconColor} onPress={() => setModeIndex(1)} />
           )}
         </View>
       </View>
@@ -545,7 +540,7 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
                         className={clsx(
                           'rounded-full border px-4 py-2',
                           action.tone === 'accent'
-                            ? 'border-indigo-500/40 bg-indigo-500/10'
+                            ? 'border-accent-500/40 bg-accent-500/10'
                             : 'border-zinc-300 dark:border-zinc-700 bg-zinc-200 dark:bg-zinc-800',
                           action.disabled && 'opacity-60',
                         )}
@@ -563,7 +558,7 @@ export const FeedContent: React.FC<{ showClose?: boolean; onClose?: () => void; 
                               size={16}
                             />
                           ) : null}
-                          <NouText className={clsx('text-sm', action.tone === 'accent' && 'text-indigo-200')}>
+                          <NouText className={clsx('text-sm', action.tone === 'accent' && 'text-accent-200')}>
                             {action.label}
                           </NouText>
                         </View>

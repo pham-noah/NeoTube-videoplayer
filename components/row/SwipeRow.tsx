@@ -102,7 +102,7 @@ export const SwipeRow: React.FC<{
           className="absolute inset-y-0 right-0 w-[88px] items-center justify-center bg-red-600"
         >
           <MaterialIcons name="delete-outline" size={22} color="#fff" />
-          <NouText className="mt-0.5 text-[11px] font-medium text-white" numberOfLines={1}>
+          <NouText className="mt-0.5 text-caption font-medium text-white" numberOfLines={1}>
             {label}
           </NouText>
         </Pressable>
@@ -116,7 +116,7 @@ export const SwipeRow: React.FC<{
           style={{ backgroundColor: start.color }}
         >
           <MaterialIcons name={start.icon} size={22} color="#fff" />
-          <NouText className="mt-0.5 text-[11px] font-medium text-white" numberOfLines={1}>
+          <NouText className="mt-0.5 text-caption font-medium text-white" numberOfLines={1}>
             {start.label}
           </NouText>
         </Pressable>

@@ -6,6 +6,7 @@ import { NouText } from '@/components/NouText'
 import { formatSize } from '@/lib/app-update'
 import { updateDownload$ } from '@/states/update-download'
 import { useTwColor } from '@/lib/theme'
+import { ProgressBar } from '@/components/ui/ProgressBar'
 
 /*
  * A download does not belong to the sheet that started it. Pinned under the
@@ -59,9 +60,10 @@ export const UpdateProgressRow: React.FC<{ onPress: () => void }> = ({ onPress }
             </NouText>
           </View>
           {downloading ? (
-            <View className="mt-2 h-1 w-full overflow-hidden rounded-chip bg-zinc-200 dark:bg-zinc-800">
-              <View className="h-full rounded-chip bg-accent-500" style={{ width: `${percent ?? 0}%` }} />
-            </View>
+            // The bar chases the fractions instead of repainting at each one:
+            // a transfer that reports every 100 KB stepped visibly, and one
+            // that stalled froze mid-step with nothing to read.
+            <ProgressBar value={state.fraction} minVisible={0.03} className="mt-2 h-1" />
           ) : null}
         </View>
       </View>

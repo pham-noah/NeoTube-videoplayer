@@ -6,20 +6,19 @@ import { auth$ } from '@/states/auth'
 import { settings$, type SettingsSnapshot } from '@/states/settings'
 import { t } from 'i18next'
 import { capitalize } from 'es-toolkit'
-import MaterialIcons, { type MaterialIconsIconName } from '@react-native-vector-icons/material-icons'
+import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { queryClient } from '@/lib/query/client'
 import { FORK } from '@/lib/fork'
-import { surfaceCls } from '@/lib/colors'
+import { statusColor, surfaceCls } from '@/lib/colors'
 import { canCheckForUpdates, checkForAppUpdate, type AppRelease } from '@/lib/app-update'
 import { UpdateSheet } from '@/components/modal/settings/UpdateSheet'
 import { getReleaseFeedQuery } from '@/lib/query/changelog'
 import { mainClient } from '@/lib/main-client'
 import { showToast } from '@/lib/toast'
 import { NouText } from '../NouText'
-import { NouLink } from '../link/NouLink'
+import { FilledIconButton } from '../button/IconButtons'
 import { SettingsModalTabSync } from './SettingsModalTabSync'
 import {
-  SettingsActionRow,
   SettingsAppearanceContent,
   SettingsPreferencesContent,
   SettingsToolsContent,
@@ -31,7 +30,13 @@ import { SettingsUserStylesContent } from './SettingsUserStylesContent'
 import { UpdateProgressRow } from './settings/UpdateProgressRow'
 import { SettingsBlocklistContent } from './SettingsBlocklistContent'
 import { ResetSettingsRow } from './settings/ResetSettingsRow'
-import { SettingsToggleRow } from './settings/primitives'
+import {
+  SettingsActionRow,
+  SettingsLinkRow,
+  SettingsSection,
+  SettingsToggleRow,
+  sectionLabelCls,
+} from './settings/primitives'
 import { SettingsChangedContent } from './settings/SettingsChanged'
 import { changedSettings } from '@/lib/settings-defaults'
 import { useTwColor } from '@/lib/theme'
@@ -52,10 +57,9 @@ const donateLinks = [
 ]
 // Imported above for this file's own use, and re-exported so the extension
 // (which imports it from here) keeps working while only one copy of the string
-// exists, in lib/colors.
+// exists: the label in settings/primitives, the surface in lib/colors.
 export { surfaceCls }
-export const sectionLabelCls = 'mb-2 px-1 text-[11px] uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-500'
-export const iconWrapCls = 'h-10 w-10 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-950'
+export { iconWrapCls, sectionLabelCls } from './settings/primitives'
 
 export type SettingsPage =
   | 'home'
@@ -70,82 +74,6 @@ export type SettingsPage =
   | 'about'
   | 'changelog'
   | 'changed'
-
-export const SettingsSection: React.FC<React.PropsWithChildren<{ label?: string }>> = ({ label, children }) => {
-  return (
-    <View>
-      {label ? <NouText className={sectionLabelCls}>{label}</NouText> : null}
-      {children}
-    </View>
-  )
-}
-
-export const SettingsNavRow: React.FC<{
-  title: string
-  description: string
-  icon: MaterialIconsIconName
-  meta?: string
-  onPress: () => void
-  isLast?: boolean
-}> = ({ title, description, icon, meta, onPress, isLast = false }) => {
-  const tw = useTwColor()
-  const colorScheme = useColorScheme()
-  const isDark = colorScheme !== 'light'
-  return (
-    <Pressable
-      onPress={onPress}
-      className={clsx(
-        'flex-row items-center gap-3 px-4 py-4 active:bg-zinc-200/80 dark:active:bg-zinc-800/80',
-        !isLast && 'border-b-2 border-zinc-100 dark:border-zinc-950',
-      )}
-    >
-      <View className={iconWrapCls}>
-        <MaterialIcons name={icon} color={isDark ? tw('zinc-300') : tw('slate-600')} size={18} />
-      </View>
-      <View className="flex-1">
-        <View className="flex-row items-center gap-2">
-          <NouText className="flex-1 font-medium">{title}</NouText>
-          {meta ? (
-            <NouText className="text-xs uppercase tracking-[0.16em] text-zinc-600 dark:text-zinc-500">{meta}</NouText>
-          ) : null}
-        </View>
-        <NouText className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{description}</NouText>
-      </View>
-      <MaterialIcons name="chevron-right" color={isDark ? tw('zinc-500') : tw('zinc-600')} size={20} />
-    </Pressable>
-  )
-}
-
-export const SettingsExternalRow: React.FC<{
-  title: string
-  detail: string
-  href: string
-  icon?: MaterialIconsIconName
-  isLast?: boolean
-}> = ({ title, detail, href, icon = 'open-in-new', isLast = false }) => {
-  const tw = useTwColor()
-  const colorScheme = useColorScheme()
-  const isDark = colorScheme !== 'light'
-  return (
-    <NouLink href={href}>
-      <View
-        className={clsx(
-          'flex-row items-center gap-3 px-4 py-4',
-          !isLast && 'border-b-2 border-zinc-100 dark:border-zinc-950',
-        )}
-      >
-        <View className={iconWrapCls}>
-          <MaterialIcons name={icon} color={isDark ? tw('zinc-300') : tw('slate-600')} size={18} />
-        </View>
-        <View className="flex-1">
-          <NouText className="font-medium">{title}</NouText>
-          <NouText className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{detail}</NouText>
-        </View>
-        <MaterialIcons name="chevron-right" color={isDark ? tw('zinc-500') : tw('zinc-600')} size={20} />
-      </View>
-    </NouLink>
-  )
-}
 
 function formatPlanLabel(plan?: string) {
   return plan ? capitalize(plan) : 'Free'
@@ -368,10 +296,7 @@ export const SettingsTree = forwardRef<
           >
             <View className="flex-1">
               <NouText className="font-medium">{t(entry.labelKey)}</NouText>
-              <NouText
-                className="mt-0.5 text-xs uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400"
-                numberOfLines={1}
-              >
+              <NouText className="mt-0.5 text-label text-zinc-500 dark:text-zinc-400" numberOfLines={1}>
                 {entry.sectionKey && t(entry.sectionKey) !== pageMeta[entry.page].title
                   ? `${pageMeta[entry.page].title} · ${t(entry.sectionKey)}`
                   : pageMeta[entry.page].title}
@@ -391,20 +316,20 @@ export const SettingsTree = forwardRef<
           <View className="gap-8">
             <SettingsSection label={t('settings.groupYouTube')}>
               <View className={surfaceCls}>
-                <SettingsNavRow
-                  title={t('settings.preferences')}
+                <SettingsActionRow
+                  label={t('settings.preferences')}
                   description={t('settings.preferencesYouTubeHint')}
                   icon="tune"
                   onPress={() => pushPage('content')}
                 />
-                <SettingsNavRow
-                  title={t('settings.blocklist.label')}
+                <SettingsActionRow
+                  label={t('settings.blocklist.label')}
                   description={t('settings.blocklist.hint')}
                   icon="block"
                   onPress={() => pushPage('blocklist')}
                 />
-                <SettingsNavRow
-                  title={t('settings.userStyles.label')}
+                <SettingsActionRow
+                  label={t('settings.userStyles.label')}
                   description={t('settings.userStyles.hint')}
                   icon="brush"
                   onPress={() => pushPage('styles')}
@@ -415,14 +340,14 @@ export const SettingsTree = forwardRef<
 
             <SettingsSection label={t('settings.groupNouTube')}>
               <View className={surfaceCls}>
-                <SettingsNavRow
-                  title={t('settings.preferences')}
+                <SettingsActionRow
+                  label={t('settings.preferences')}
                   description={t('settings.preferencesNouTubeHint')}
                   icon="toggle-on"
                   onPress={() => pushPage('preferences')}
                 />
-                <SettingsNavRow
-                  title={t('settings.appearance')}
+                <SettingsActionRow
+                  label={t('settings.appearance')}
                   description={t('settings.appearanceHint')}
                   icon="palette"
                   meta={themeLabel}
@@ -436,16 +361,16 @@ export const SettingsTree = forwardRef<
               <View className={surfaceCls}>
                 {nIf(
                   FORK.syncEnabled,
-                  <SettingsNavRow
-                    title={t('sync.label')}
+                  <SettingsActionRow
+                    label={t('sync.label')}
                     description={user?.email || t('settings.syncHintShort')}
                     icon="sync"
                     meta={formatPlanLabel(plan)}
                     onPress={() => pushPage('sync')}
                   />,
                 )}
-                <SettingsNavRow
-                  title={t('settings.transfer')}
+                <SettingsActionRow
+                  label={t('settings.transfer')}
                   description={t('settings.transferHint')}
                   icon="import-export"
                   onPress={() => pushPage('transfer')}
@@ -453,8 +378,8 @@ export const SettingsTree = forwardRef<
                 />
                 {nIf(
                   showShellTools,
-                  <SettingsNavRow
-                    title={t('settings.tools')}
+                  <SettingsActionRow
+                    label={t('settings.tools')}
                     description={t('settings.toolsHint')}
                     icon="build"
                     onPress={() => pushPage('tools')}
@@ -466,8 +391,8 @@ export const SettingsTree = forwardRef<
 
             <SettingsSection>
               <View className={surfaceCls}>
-                <SettingsNavRow
-                  title={t('settings.changed')}
+                <SettingsActionRow
+                  label={t('settings.changed')}
                   description={
                     changedCount ? t('settings.changedHint', { count: changedCount }) : t('settings.changedNone')
                   }
@@ -481,8 +406,8 @@ export const SettingsTree = forwardRef<
 
             <SettingsSection label={t('about.label')}>
               <View className={surfaceCls}>
-                <SettingsNavRow
-                  title={t('about.label')}
+                <SettingsActionRow
+                  label={t('about.label')}
                   description={t('about.hint')}
                   icon="info-outline"
                   meta={`v${version}`}
@@ -490,8 +415,8 @@ export const SettingsTree = forwardRef<
                 />
                 {nIf(
                   !!FORK.repoUrl,
-                  <SettingsNavRow
-                    title={t('changelog.label')}
+                  <SettingsActionRow
+                    label={t('changelog.label')}
                     description={t('changelog.hint')}
                     icon="history"
                     onPress={() => pushPage('changelog')}
@@ -547,15 +472,13 @@ export const SettingsTree = forwardRef<
               accessibilityRole="button"
               accessibilityLabel={t('about.copyVersion', { version })}
               onPress={copyVersion}
-              className="rounded-[28px] bg-white dark:bg-zinc-900 px-5 py-5"
+              className={clsx(surfaceCls, 'px-5 py-5')}
             >
-              <NouText className="text-[11px] uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-500">
-                {FORK.appName}
-              </NouText>
+              <NouText className={sectionLabelCls}>{FORK.appName}</NouText>
               <View className="mt-2 flex-row items-center gap-2">
                 <NouText className="text-xl font-semibold tracking-tight">v{version}</NouText>
                 {versionCopied ? (
-                  <MaterialIcons name="check" size={16} color={tw('indigo-500')} />
+                  <MaterialIcons name="check" size={16} color={statusColor('success', isDark)} />
                 ) : (
                   <MaterialIcons name="content-copy" size={14} color={tw('zinc-500')} />
                 )}
@@ -589,9 +512,9 @@ export const SettingsTree = forwardRef<
 
             <SettingsSection label={t('about.credit')}>
               <View className={surfaceCls}>
-                <SettingsExternalRow
-                  title={t('about.madeBy')}
-                  detail={FORK.ownerUrl.replace('https://', '')}
+                <SettingsLinkRow
+                  label={t('about.madeBy')}
+                  description={FORK.ownerUrl.replace('https://', '')}
                   href={FORK.ownerUrl}
                   icon="person"
                   isLast
@@ -601,9 +524,9 @@ export const SettingsTree = forwardRef<
 
             <SettingsSection label={t('about.help')}>
               <View className={surfaceCls}>
-                <SettingsExternalRow
-                  title={t('about.faq')}
-                  detail={t('about.faqHint')}
+                <SettingsLinkRow
+                  label={t('about.faq')}
+                  description={t('about.faqHint')}
                   href={FAQ_URL}
                   icon="help-outline"
                   isLast
@@ -613,21 +536,21 @@ export const SettingsTree = forwardRef<
 
             <SettingsSection label={t('about.code')}>
               <View className={surfaceCls}>
-                <SettingsExternalRow
-                  title={t('about.source')}
-                  detail={FORK.repoUrl.replace('https://', '')}
+                <SettingsLinkRow
+                  label={t('about.source')}
+                  description={FORK.repoUrl.replace('https://', '')}
                   href={FORK.repoUrl}
                   icon="code"
                 />
-                <SettingsExternalRow
-                  title={t('about.report')}
-                  detail={t('about.reportHint')}
+                <SettingsLinkRow
+                  label={t('about.report')}
+                  description={t('about.reportHint')}
                   href={`${FORK.repoUrl}/issues`}
                   icon="bug-report"
                 />
-                <SettingsExternalRow
-                  title={t('about.upstream')}
-                  detail="github.com/nonbili/NouTube"
+                <SettingsLinkRow
+                  label={t('about.upstream')}
+                  description="github.com/nonbili/NouTube"
                   href={FORK.upstreamUrl}
                   icon="code"
                   isLast
@@ -637,9 +560,9 @@ export const SettingsTree = forwardRef<
 
             <SettingsSection label={t('about.license')}>
               <View className={surfaceCls}>
-                <SettingsExternalRow
-                  title="AGPL-3.0"
-                  detail={t('about.licenseHint')}
+                <SettingsLinkRow
+                  label="AGPL-3.0"
+                  description={t('about.licenseHint')}
                   href={`${FORK.upstreamUrl}/blob/main/LICENSE`}
                   icon="gavel"
                   isLast
@@ -650,10 +573,10 @@ export const SettingsTree = forwardRef<
             <SettingsSection label={t('about.supportUpstream')}>
               <View className={surfaceCls}>
                 {donateLinks.map((item, index) => (
-                  <SettingsExternalRow
+                  <SettingsLinkRow
                     key={item.url}
-                    title={item.label}
-                    detail={item.detail}
+                    label={item.label}
+                    description={item.detail}
                     href={item.url}
                     isLast={index === donateLinks.length - 1}
                   />
@@ -687,7 +610,8 @@ export const SettingsTree = forwardRef<
       <View className="px-3 py-3">
         <View className="flex-row items-center gap-2">
           {showBackButton ? (
-            <Pressable
+            <FilledIconButton
+              name={canGoBack ? 'arrow-back' : 'close'}
               onPress={() => {
                 if (canGoBack) {
                   popPage()
@@ -695,35 +619,24 @@ export const SettingsTree = forwardRef<
                 }
                 onExit?.()
               }}
-              accessibilityRole="button"
               accessibilityLabel={canGoBack ? t('a11y.back') : t('menus.close')}
-              className="h-11 w-11 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-900"
-            >
-              <MaterialIcons
-                name={canGoBack ? 'arrow-back' : 'close'}
-                color={isDark ? 'white' : tw('gray-900')}
-                size={22}
-              />
-            </Pressable>
+            />
           ) : null}
           <View className="flex-1">
             <NouText className="text-lg font-semibold">
               {searchOpen ? t('settings.searchPlaceholder') : pageMeta[currentPage].title}
             </NouText>
           </View>
-          <Pressable
+          <FilledIconButton
+            name={searchOpen ? 'close' : 'search'}
+            // The button ticks on press already; a second call here fired two.
             onPress={() => {
-              hapticTick()
               setQuery('')
               setSearchOpen((open) => !open)
             }}
-            accessibilityRole="button"
             accessibilityLabel={searchOpen ? t('menus.close') : t('settings.searchPlaceholder')}
             accessibilityState={{ expanded: searchOpen }}
-            className="h-11 w-11 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-900"
-          >
-            <MaterialIcons name={searchOpen ? 'close' : 'search'} color={isDark ? 'white' : tw('gray-900')} size={22} />
-          </Pressable>
+          />
         </View>
         {nIf(
           searchOpen,

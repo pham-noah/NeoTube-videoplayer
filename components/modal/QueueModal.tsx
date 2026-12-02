@@ -1,7 +1,7 @@
 import { View, Pressable, FlatList } from 'react-native'
 import { useRef, useState } from 'react'
 import { NouText } from '../NouText'
-import { nIf } from '@/lib/utils'
+import { clsx, nIf } from '@/lib/utils'
 import { useValue } from '@legendapp/state/react'
 import { QueueItem } from '../queue/QueueItem'
 import { queue$ } from '@/states/queue'
@@ -12,6 +12,7 @@ import { t } from 'i18next'
 import { EmptyState } from '../row/EmptyState'
 import { showUndoToast } from '@/states/undo-toast'
 import { hapticError } from '@/lib/haptics'
+import { pressedCls } from '@/lib/colors'
 
 export const QueueModal = () => {
   const queueModalOpen = useValue(ui$.queueModalOpen)
@@ -76,7 +77,7 @@ export const QueueModal = () => {
             className={
               clearArmed
                 ? 'rounded-full bg-red-600 px-4 py-1.5 active:opacity-80'
-                : 'rounded-full border border-gray-600 px-4 py-1.5 active:bg-black/[0.05] dark:active:bg-white/[0.08]'
+                : clsx('rounded-full border border-gray-600 px-4 py-1.5', pressedCls)
             }
           >
             <NouText className={clearArmed ? 'text-white text-sm' : 'text-center text-sm'}>

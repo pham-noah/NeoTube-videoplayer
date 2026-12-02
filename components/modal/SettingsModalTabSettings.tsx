@@ -9,6 +9,7 @@ import { isDynamicColorAvailable } from '@/lib/dynamic-palette'
 import { useValue } from '@legendapp/state/react'
 import { settings$, ZOOM_PRESETS } from '@/states/settings'
 import { Segmented } from '../picker/Segmented'
+import { MenuCheck } from '../menu/MenuCheck'
 import { NouMenu } from '../menu/NouMenu'
 import { getDocumentAsync } from 'expo-document-picker'
 import { importCsv, importList, importZip } from '@/lib/import'
@@ -759,7 +760,7 @@ export const SettingsYouTubeContent = () => {
                   items={ZOOM_PRESETS.map((zoom) => ({
                     label: `${zoom}%`,
                     handler: () => settings$.defaultZoom.set(zoom),
-                    metaLabel: settings.defaultZoom === zoom ? '✓' : undefined,
+                    meta: settings.defaultZoom === zoom ? <MenuCheck /> : undefined,
                   }))}
                 />
               </View>
@@ -790,14 +791,18 @@ export const SettingsYouTubeContent = () => {
                   items={[
                     {
                       label: t('menus.off'),
-                      metaLabel: settings.translateComments ? undefined : '✓',
+                      meta: settings.translateComments ? undefined : <MenuCheck />,
                       handler: () => settings$.translateComments.set(false),
                     },
                     { kind: 'separator', label: '', handler: () => {} },
                     ...translationLanguageMenuItems.map(({ language, metaLabel }) => ({
                       label: translationLanguageLabel(language, effectiveLanguage),
-                      metaLabel:
-                        settings.translateComments && settings.translationTargetLanguage === language ? '✓' : metaLabel,
+                      meta:
+                        settings.translateComments && settings.translationTargetLanguage === language ? (
+                          <MenuCheck />
+                        ) : metaLabel ? (
+                          <NouText className="text-xs text-zinc-600 dark:text-zinc-500">{metaLabel}</NouText>
+                        ) : undefined,
                       handler: () => settings$.assign({ translationTargetLanguage: language, translateComments: true }),
                     })),
                   ]}
@@ -872,12 +877,12 @@ export const SettingsAppearanceContent = () => {
     {
       label: `${t('settings.language.system')} (${toLanguageLabel(systemLanguage)})`,
       handler: () => settings$.setLanguage(null),
-      metaLabel: isSystemLanguageSelected ? '✓' : undefined,
+      meta: isSystemLanguageSelected ? <MenuCheck /> : undefined,
     },
     ...supportedI18nLanguages.map((language) => ({
       label: toLanguageLabel(language),
       handler: () => settings$.setLanguage(language),
-      metaLabel: settings.language === language ? '✓' : undefined,
+      meta: settings.language === language ? <MenuCheck /> : undefined,
     })),
   ]
 
@@ -887,7 +892,7 @@ export const SettingsAppearanceContent = () => {
         !isWeb,
         <SettingsSection label={t('settings.toolbar')}>
           <View className={surfaceCls}>
-            <View className="flex-row items-center gap-3 px-4 py-4 border-b-2 border-zinc-100 dark:border-zinc-950">
+            <View className="flex-row items-center gap-3 px-gutter py-rowY border-b border-black/[0.06] dark:border-white/[0.08]">
               <View className={iconWrapCls}>
                 <MaterialIcons
                   name="vertical-align-bottom"

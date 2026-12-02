@@ -18,7 +18,7 @@ import { RetryImage } from '../image/RetryImage'
 import { withoutResumeTime } from '@/lib/last-playing'
 import { remainingSeconds, isUnfinished, resumeUrl, formatTime, hasStarted } from '@/lib/watch-progress'
 import { whenOptions, whenShape, type WhenShape } from '@/lib/history-when'
-import { actionPositive } from '@/lib/colors'
+import { actionPositive, pressedCls } from '@/lib/colors'
 import { useTwColor } from '@/lib/theme'
 import { RowActionSheet } from '../row/RowActionSheet'
 import { SwipeRow } from '../row/SwipeRow'
@@ -186,7 +186,7 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
       <View className="flex-row my-2 overflow-hidden px-2">
         <View className="flex-row items-center">
           <Pressable
-            className={clsx('w-[120px]')}
+            className={clsx('w-[120px]', pressedCls)}
             onPress={onPress}
             onLongPress={() => setActionsOpen(true)}
             accessibilityRole="button"
@@ -210,13 +210,13 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
             {nIf(
               bookmark.duration > 0,
               <View className="absolute bottom-2 right-2 rounded bg-black/75 px-1">
-                <NouText className="text-[11px] text-white">{formatDuration(bookmark.duration)}</NouText>
+                <NouText className="text-caption tabular-nums text-white">{formatDuration(bookmark.duration)}</NouText>
               </View>,
             )}
           </Pressable>
         </View>
         <Pressable
-          className="flex-1 ml-3"
+          className={clsx('flex-1 ml-3 rounded-chip', pressedCls)}
           onPress={onPress}
           onLongPress={() => setActionsOpen(true)}
           accessibilityRole="button"
@@ -235,12 +235,10 @@ export const HistoryItem: React.FC<{ bookmark: History }> = memo(({ bookmark }) 
             {nIf(
               watching,
               <View className="rounded-full bg-accent-600 px-2 py-0.5">
-                <NouText className="text-[10px] font-semibold uppercase tracking-[0.08em] text-white">
-                  {t('history.watching')}
-                </NouText>
+                <NouText className="text-caption font-semibold text-white">{t('history.watching')}</NouText>
               </View>,
             )}
-            <NouText className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            <NouText className="text-caption text-zinc-500 dark:text-zinc-400">
               {[formatWhen(bookmark.updatedAt), formatLeft(bookmark)].filter(Boolean).join(' · ')}
             </NouText>
           </View>

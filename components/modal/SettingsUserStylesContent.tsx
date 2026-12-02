@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Platform, Pressable, ScrollView, Switch, TextInput, View, useColorScheme } from 'react-native'
+import { Platform, Pressable, ScrollView, TextInput, View, useColorScheme } from 'react-native'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { getDocumentAsync } from 'expo-document-picker'
 import { useValue } from '@legendapp/state/react'
@@ -23,58 +23,25 @@ import { showToast } from '@/lib/toast'
 import { NouButton } from '../button/NouButton'
 import { MaterialButton } from '../button/IconButtons'
 import { useTwColor } from '@/lib/theme'
-import { statusColor, surfaceCls } from '@/lib/colors'
+import { dividerCls, onAccent, statusColor, surfaceCls } from '@/lib/colors'
+import { SettingsToggleRow } from './settings/primitives'
+import { GlassSwitch } from '../glass/GlassSwitch'
 
-const subheaderCls = 'mb-3 text-xs uppercase tracking-[0.18em] text-zinc-600 dark:text-gray-500'
-const rowCls = 'px-4 py-4'
-const rowBorderCls = 'border-b-2 border-zinc-100 dark:border-zinc-950'
+// One label style for every subheader in this tab: the caption step of the type
+// scale, never a 700-weight 11px with 0.2em tracking, which read as a different
+// typeface from the labels on the pages next to it.
+const subheaderCls = 'mb-3 text-label font-semibold text-zinc-600 dark:text-zinc-400'
+const rowCls = 'px-gutter py-rowY'
+const rowBorderCls = dividerCls
 const textInputCls =
-  'rounded-2xl border border-zinc-300 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-950 px-4 py-4 text-zinc-900 dark:text-white'
+  'rounded-field border border-zinc-300 dark:border-zinc-800 bg-black/[0.04] dark:bg-white/[0.06] px-4 py-4 text-body text-zinc-900 dark:text-white'
 // The full screen editors trade the labelled, roomy fields of the sidebar for a
 // single compact name row, so the code area keeps the rest of the screen.
 const nameInputCls =
-  'rounded-2xl border border-zinc-300 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-950 px-4 py-3 text-zinc-900 dark:text-white'
-const editorLabelCls =
-  'mb-2 mt-4 px-1 text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-500'
-
-const switchProps = Platform.select({
-  ios: { style: { transform: [{ scale: 0.8 }] } },
-})
+  'rounded-field border border-zinc-300 dark:border-zinc-800 bg-black/[0.04] dark:bg-white/[0.06] px-4 py-3 text-body text-zinc-900 dark:text-white'
+const editorLabelCls = subheaderCls
 
 const runAtOf = (early: boolean): UserScriptRunAt => (early ? 'document-start' : 'document-end')
-
-const ToggleRow: React.FC<{
-  title: string
-  hint: string
-  value: boolean
-  onValueChange: (value: boolean) => void
-  disabled?: boolean
-  isLast?: boolean
-}> = ({ title, hint, value, onValueChange, disabled, isLast }) => {
-  const tw = useTwColor()
-  return (
-    <View
-      className={clsx(
-        'flex-row items-center justify-between px-4 py-3',
-        !isLast && rowBorderCls,
-        disabled && 'opacity-50',
-      )}
-    >
-      <View className="flex-1 pr-4">
-        <NouText className="font-medium">{title}</NouText>
-        <NouText className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-500">{hint}</NouText>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        disabled={disabled}
-        trackColor={{ false: tw('zinc-800'), true: tw('indigo-800') }}
-        thumbColor={value ? tw('indigo-400') : tw('zinc-500')}
-        {...(isWeb ? { activeThumbColor: tw('indigo-400') } : switchProps)}
-      />
-    </View>
-  )
-}
 
 type DraftState = {
   id: string | null
@@ -293,13 +260,12 @@ export const SettingsUserStylesContent = () => {
           <View>
             <View className="mb-3 flex-row items-center justify-between">
               <NouText className={subheaderCls}>{t('settings.userStyles.custom.label')}</NouText>
-              <Pressable
-                onPress={() => setDraft(createDraft())}
-                className="flex-row items-center gap-1 rounded-full bg-indigo-600/10 px-3 py-1.5 active:bg-indigo-600/20"
-              >
-                <MaterialIcons name="add" color={tw('indigo-400')} size={18} />
-                <NouText className="text-xs font-semibold text-indigo-400">{t('settings.userStyles.add')}</NouText>
-              </Pressable>
+              <NouButton variant="soft" size="1" onPress={() => setDraft(createDraft())}>
+                <MaterialIcons name="add" color={tw('indigo-500')} size={18} />
+                <NouText className="text-xs font-semibold text-accent-600 dark:text-accent-300">
+                  {t('settings.userStyles.add')}
+                </NouText>
+              </NouButton>
             </View>
             <View className={surfaceCls}>
               {!hasStyles ? (
@@ -330,20 +296,16 @@ export const SettingsUserStylesContent = () => {
                       {style.name}
                     </NouText>
                   </View>
-                  <Switch
-                    value={style.enabled}
-                    onValueChange={() => userStyles$.toggleCustomStyle(style.id)}
-                    trackColor={{ false: tw('zinc-800'), true: tw('indigo-800') }}
-                    thumbColor={style.enabled ? tw('indigo-400') : tw('zinc-500')}
-                    {...Platform.select({
-                      web: {
-                        activeThumbColor: tw('indigo-400'),
-                      },
-                      ios: {
-                        style: { transform: [{ scale: 0.8 }] },
-                      },
-                    })}
-                  />
+                  <View {...(isWeb ? { onClick: (e: { stopPropagation: () => void }) => e.stopPropagation() } : {})}>
+                    <Pressable
+                      onPress={() => userStyles$.toggleCustomStyle(style.id)}
+                      accessibilityRole="switch"
+                      accessibilityState={{ checked: style.enabled }}
+                      accessibilityLabel={style.name}
+                    >
+                      <GlassSwitch value={style.enabled} />
+                    </Pressable>
+                  </View>
                 </Pressable>
               ))}
             </View>
@@ -352,15 +314,12 @@ export const SettingsUserStylesContent = () => {
           <View className="mt-10">
             <View className="mb-3 flex-row items-center justify-between">
               <NouText className={subheaderCls}>{t('settings.userStyles.scripts.label')}</NouText>
-              <Pressable
-                onPress={() => setScriptDraft(createScriptDraft())}
-                className="flex-row items-center gap-1 rounded-full bg-indigo-600/10 px-3 py-1.5 active:bg-indigo-600/20"
-              >
-                <MaterialIcons name="add" color={tw('indigo-400')} size={18} />
-                <NouText className="text-xs font-semibold text-indigo-400">
+              <NouButton variant="soft" size="1" onPress={() => setScriptDraft(createScriptDraft())}>
+                <MaterialIcons name="add" color={tw('indigo-500')} size={18} />
+                <NouText className="text-xs font-semibold text-accent-600 dark:text-accent-300">
                   {t('settings.userStyles.scripts.add')}
                 </NouText>
-              </Pressable>
+              </NouButton>
             </View>
             <View className={surfaceCls}>
               {!hasScripts ? (
@@ -406,20 +365,16 @@ export const SettingsUserStylesContent = () => {
                       style={{ marginRight: 12 }}
                     />,
                   )}
-                  <Switch
-                    value={script.enabled}
-                    onValueChange={() => userStyles$.toggleCustomScript(script.id)}
-                    trackColor={{ false: tw('zinc-800'), true: tw('indigo-800') }}
-                    thumbColor={script.enabled ? tw('indigo-400') : tw('zinc-500')}
-                    {...Platform.select({
-                      web: {
-                        activeThumbColor: tw('indigo-400'),
-                      },
-                      ios: {
-                        style: { transform: [{ scale: 0.8 }] },
-                      },
-                    })}
-                  />
+                  <View {...(isWeb ? { onClick: (e: { stopPropagation: () => void }) => e.stopPropagation() } : {})}>
+                    <Pressable
+                      onPress={() => userStyles$.toggleCustomScript(script.id)}
+                      accessibilityRole="switch"
+                      accessibilityState={{ checked: script.enabled }}
+                      accessibilityLabel={script.name}
+                    >
+                      <GlassSwitch value={script.enabled} />
+                    </Pressable>
+                  </View>
                 </Pressable>
               ))}
             </View>
@@ -432,7 +387,7 @@ export const SettingsUserStylesContent = () => {
           <View className="pb-4">
             <View>
               <View className="flex-row items-center gap-3">
-                <View className="h-10 w-10 items-center justify-center rounded-xl bg-indigo-600/10">
+                <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent-600/10">
                   <MaterialIcons name="auto-fix-high" color={tw('indigo-400')} size={20} />
                 </View>
                 <NouText className="text-xl font-bold tracking-tight">
@@ -441,7 +396,7 @@ export const SettingsUserStylesContent = () => {
               </View>
 
               <View className="mt-8">
-                <NouText className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-500">
+                <NouText className="mb-2 px-1 text-label font-semibold text-zinc-600 dark:text-zinc-400">
                   {t('settings.userStyles.nameLabel')}
                 </NouText>
                 <TextInput
@@ -456,9 +411,7 @@ export const SettingsUserStylesContent = () => {
               </View>
 
               <View className="mt-6">
-                <NouText className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-500">
-                  CSS
-                </NouText>
+                <NouText className="mb-2 px-1 text-label font-semibold text-zinc-600 dark:text-zinc-400">CSS</NouText>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -589,7 +542,7 @@ export const SettingsUserStylesContent = () => {
           <View className="pb-4">
             <View>
               <View className="flex-row items-center gap-3">
-                <View className="h-10 w-10 items-center justify-center rounded-xl bg-indigo-600/10">
+                <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent-600/10">
                   <MaterialIcons name="code" color={tw('indigo-400')} size={20} />
                 </View>
                 <NouText className="text-xl font-bold tracking-tight">
@@ -600,7 +553,7 @@ export const SettingsUserStylesContent = () => {
               </View>
 
               <View className="mt-8">
-                <NouText className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-500">
+                <NouText className="mb-2 px-1 text-label font-semibold text-zinc-600 dark:text-zinc-400">
                   {t('settings.userStyles.nameLabel')}
                 </NouText>
                 <TextInput
@@ -614,23 +567,25 @@ export const SettingsUserStylesContent = () => {
                 />
               </View>
 
-              <View className="mt-6 overflow-hidden rounded-2xl border border-zinc-300 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-950">
-                <ToggleRow
-                  title={t('settings.userStyles.scripts.pinToHeader')}
-                  hint={t('settings.userStyles.scripts.pinToHeaderHint')}
+              <View className={clsx(surfaceCls, 'mt-6 overflow-hidden')}>
+                <SettingsToggleRow
+                  label={t('settings.userStyles.scripts.pinToHeader')}
+                  description={t('settings.userStyles.scripts.pinToHeaderHint')}
                   value={scriptDraft.pinToHeader}
-                  onValueChange={(pinToHeader) =>
-                    setScriptDraft((value) => (value ? { ...value, pinToHeader } : value))
+                  onPress={() =>
+                    setScriptDraft((value) => (value ? { ...value, pinToHeader: !value.pinToHeader } : value))
                   }
                 />
-                <ToggleRow
-                  title={t('settings.userStyles.scripts.runAtStart')}
+                <SettingsToggleRow
+                  label={t('settings.userStyles.scripts.runAtStart')}
                   // The desktop webview only gets the content script on dom-ready, so
                   // there is no earlier slot to offer yet.
-                  hint={t('settings.userStyles.scripts.runAtStartDesktopHint')}
+                  description={t('settings.userStyles.scripts.runAtStartDesktopHint')}
                   value={scriptDraft.runAt === 'document-start'}
-                  onValueChange={(early) =>
-                    setScriptDraft((value) => (value ? { ...value, runAt: runAtOf(early) } : value))
+                  onPress={() =>
+                    setScriptDraft((value) =>
+                      value ? { ...value, runAt: runAtOf(value.runAt !== 'document-start') } : value,
+                    )
                   }
                   disabled
                   isLast
@@ -639,18 +594,13 @@ export const SettingsUserStylesContent = () => {
 
               <View className="mt-6">
                 <View className="mb-2 flex-row items-center justify-between px-1">
-                  <NouText className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-500">
-                    JavaScript
-                  </NouText>
-                  <Pressable
-                    onPress={onRunScript}
-                    className="h-8 flex-row items-center gap-1.5 rounded-lg bg-indigo-600 px-3 active:bg-indigo-700"
-                  >
-                    <MaterialIcons name="play-arrow" color="white" size={16} />
-                    <NouText className="text-xs font-semibold" style={{ color: 'white' }}>
+                  <NouText className="text-label font-semibold text-zinc-600 dark:text-zinc-400">JavaScript</NouText>
+                  <NouButton size="1" onPress={onRunScript}>
+                    <MaterialIcons name="play-arrow" color={onAccent} size={16} />
+                    <NouText className="text-xs font-semibold" style={{ color: onAccent }}>
                       {t('settings.userStyles.scripts.run')}
                     </NouText>
-                  </Pressable>
+                  </NouButton>
                 </View>
                 <ScrollView
                   horizontal
@@ -750,21 +700,23 @@ export const SettingsUserStylesContent = () => {
                     value={scriptDraft.name}
                   />
 
-                  <View className="mt-3 overflow-hidden rounded-2xl border border-zinc-300 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-950">
-                    <ToggleRow
-                      title={t('settings.userStyles.scripts.pinToHeader')}
-                      hint={t('settings.userStyles.scripts.pinToHeaderHint')}
+                  <View className={clsx(surfaceCls, 'mt-3 overflow-hidden')}>
+                    <SettingsToggleRow
+                      label={t('settings.userStyles.scripts.pinToHeader')}
+                      description={t('settings.userStyles.scripts.pinToHeaderHint')}
                       value={scriptDraft.pinToHeader}
-                      onValueChange={(pinToHeader) =>
-                        setScriptDraft((value) => (value ? { ...value, pinToHeader } : value))
+                      onPress={() =>
+                        setScriptDraft((value) => (value ? { ...value, pinToHeader: !value.pinToHeader } : value))
                       }
                     />
-                    <ToggleRow
-                      title={t('settings.userStyles.scripts.runAtStart')}
-                      hint={t('settings.userStyles.scripts.runAtStartHint')}
+                    <SettingsToggleRow
+                      label={t('settings.userStyles.scripts.runAtStart')}
+                      description={t('settings.userStyles.scripts.runAtStartHint')}
                       value={scriptDraft.runAt === 'document-start'}
-                      onValueChange={(early) =>
-                        setScriptDraft((value) => (value ? { ...value, runAt: runAtOf(early) } : value))
+                      onPress={() =>
+                        setScriptDraft((value) =>
+                          value ? { ...value, runAt: runAtOf(value.runAt !== 'document-start') } : value,
+                        )
                       }
                       isLast
                     />
@@ -773,12 +725,10 @@ export const SettingsUserStylesContent = () => {
               )}
 
               <View className={clsx('mb-2 flex-row items-center justify-between px-1', !codeExpanded && 'mt-4')}>
-                <NouText className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-500">
-                  JavaScript
-                </NouText>
+                <NouText className="text-label font-semibold text-zinc-600 dark:text-zinc-400">JavaScript</NouText>
                 <Pressable
                   onPress={onRunScript}
-                  className="h-8 flex-row items-center gap-1.5 rounded-lg bg-indigo-600 px-3 active:bg-indigo-700"
+                  className="h-8 flex-row items-center gap-1.5 rounded-lg bg-accent-600 px-3 active:bg-accent-700"
                 >
                   <MaterialIcons name="play-arrow" color="white" size={16} />
                   <NouText className="text-xs font-semibold" style={{ color: 'white' }}>

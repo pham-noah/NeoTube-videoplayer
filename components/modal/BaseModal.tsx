@@ -1,20 +1,12 @@
 import { clsx, isIos, isWeb } from '@/lib/utils'
 import { useEffect, useState, type ReactNode } from 'react'
 import { openModalCount$ } from '@/states/ui'
-import {
-  Animated,
-  BackHandler,
-  Easing,
-  KeyboardAvoidingView,
-  Modal,
-  Pressable,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { Animated, BackHandler, KeyboardAvoidingView, Modal, Pressable, useWindowDimensions, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GlassSurface } from '@/components/glass/GlassSurface'
 import { UndoToastInline } from '@/components/row/UndoToastInline'
 import { useModalFocusReturn } from '@/lib/hooks/useWebviewFocusReturn'
+import { EASE, MS } from '@/lib/motion'
 import { useModal } from '@/lib/hooks/useModal'
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion'
 
@@ -79,8 +71,8 @@ export const BaseModal: React.FC<{
     }
     Animated.timing(enter, {
       toValue: 1,
-      duration: 190,
-      easing: Easing.out(Easing.cubic),
+      duration: MS.base,
+      easing: EASE.out,
       useNativeDriver: true,
     }).start()
   }, [enter, reduceMotion])

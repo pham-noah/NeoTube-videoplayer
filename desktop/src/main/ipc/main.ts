@@ -26,12 +26,13 @@ const interfaces = {
   },
   fetchFeed: async (url: string) => {
     try {
-      const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 10000)
       // net.fetch routes through the Electron session (default partition), so it
       // honors the configured proxy; global fetch (undici) would bypass it.
-      const res = await net.fetch(url, { signal: controller.signal })
-      clearTimeout(timeout)
+      //
+      // AbortSignal.timeout rather than a hand-rolled timer: the timer used to be
+      // cleared as soon as the headers arrived, so a feed that stalled mid-body
+      // held the IPC call open forever. The signal now covers the body read too.
+      const res = await net.fetch(url, { signal: AbortSignal.timeout(10000) })
       return {
         ok: res.ok,
         status: res.status,
@@ -83,7 +84,7 @@ const interfaces = {
             } catch (e) {
               console.error('Failed to parse yt-dlp output', { code, stdout: stdout.slice(0, 1000), stderr })
               const detail = (stderr.trim() || stdout.trim()).slice(0, 300) || 'empty output'
-              reject(new Error(`Failed to parse yt-dlp output (${(e as Error).message}): ${detail}`))
+              reject(new Error(`Failed to parse yt-dlp output (${(e as Error).message}): ${detail}`, { cause: e }))
               return
             }
             try {
@@ -93,7 +94,7 @@ const interfaces = {
               })
             } catch (e) {
               console.error('Failed to build format options', e)
-              reject(new Error(`Failed to build format options: ${(e as Error).message}`))
+              reject(new Error(`Failed to build format options: ${(e as Error).message}`, { cause: e }))
             }
           })
         }),

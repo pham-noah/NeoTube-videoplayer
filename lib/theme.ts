@@ -6,6 +6,11 @@ import { twColors, type DynamicPalette, type TwColor } from './tw-colors'
 // The wallpaper palette when dynamic color is on, otherwise null and the static
 // Tailwind colors apply. Classes pick it up through the --nou-* CSS variables
 // (see tailwind.config.js); inline colors go through twColor/useTwColor.
+//
+// The accent has two names for one value: class strings say `accent-*` (the
+// alias family in tailwind.palette.js), and twColor/useTwColor say `indigo-*`,
+// because they are keyed by the real family that follows the accent. Same hue,
+// same variable -- only the lookup differs.
 export const dynamicPalette$ = observable<DynamicPalette | null>(null)
 
 const scheme = (colorScheme: string | null | undefined) => (colorScheme === 'light' ? 'light' : 'dark')

@@ -1,6 +1,6 @@
 import { View, Pressable, SectionList, useColorScheme } from 'react-native'
-import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { NouText } from '../NouText'
+import { FilledIconButton } from '@/components/button/IconButtons'
 import { useMemo, useState } from 'react'
 import { clsx, nIf } from '@/lib/utils'
 import { useValue } from '@legendapp/state/react'
@@ -124,14 +124,9 @@ export const HistoryModal = () => {
     historyModalOpen,
     <BaseModal onClose={close}>
       <View className="flex-row items-center gap-2 px-3 py-3">
-        <Pressable
-          onPress={close}
-          // Same box as the feeds sheet's close: the sheet covers 80% of the page,
-          // and the only other way out is the sliver of page beside it.
-          className="h-11 w-11 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-900"
-        >
-          <MaterialIcons name="close" color={iconColor} size={22} />
-        </Pressable>
+        {/* Same box as the feeds sheet's close: the sheet covers 80% of the page,
+            and the only other way out is the sliver of page beside it. */}
+        <FilledIconButton name="close" color={iconColor} onPress={close} />
         <NouText className="flex-1 text-lg font-semibold">{t('modals.history')}</NouText>
         {nIf(
           searched.length,
@@ -182,7 +177,7 @@ export const HistoryModal = () => {
         renderItem={({ item }) => <HistoryItem bookmark={item} />}
         renderSectionHeader={({ section }) => (
           <View className="px-4 pb-1 pt-3">
-            <NouText className="text-[11px] uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+            <NouText className="text-label font-semibold text-zinc-500 dark:text-zinc-400">
               {t(section.titleKey)}
             </NouText>
           </View>

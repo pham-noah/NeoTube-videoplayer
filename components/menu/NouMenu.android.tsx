@@ -113,7 +113,7 @@ export const NouMenu: React.FC<{
                 if (item.kind === 'label') {
                   return (
                     <View key={index} className="px-4 pt-2 pb-1">
-                      <NouText className="text-[11px] uppercase tracking-[1px] text-zinc-600 dark:text-zinc-500">
+                      <NouText className="text-label font-semibold text-zinc-600 dark:text-zinc-400">
                         {item.label}
                       </NouText>
                     </View>

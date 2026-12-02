@@ -1,6 +1,6 @@
 import { useValue } from '@legendapp/state/react'
-import { useEffect } from 'react'
-import { AppState, Pressable, View, useColorScheme } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Animated, AppState, Pressable, View, useColorScheme } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { t } from 'i18next'
 import { NouText } from './NouText'
@@ -9,6 +9,45 @@ import { dismissToast, toasts$ } from '@/states/toast'
 import { pruneExpiredUndoToasts, runUndoAction, undoToasts$ } from '@/states/undo-toast'
 import { hapticTick } from '@/lib/haptics'
 import { openModalCount$ } from '@/states/ui'
+import { useReducedMotion } from '@/lib/hooks/useReducedMotion'
+import { EASE, MS } from '@/lib/motion'
+
+/*
+ * A chip that arrives instead of appearing. Both kinds of toast used to pop into
+ * place between frames, which on a screen the user is reading reads as a glitch
+ * rather than a message -- the same reason the sheets slide. It only animates
+ * the way in: the queue can dismiss a chip the moment the user taps Undo, and an
+ * exit animation there would delay the thing they asked for.
+ *
+ * The className sits on the child, not on the Animated.View: NativeWind drops
+ * className there.
+ */
+const Entering = ({ children }: React.PropsWithChildren) => {
+  const reduce = useReducedMotion()
+  const [enter] = useState(() => new Animated.Value(reduce ? 1 : 0))
+  useEffect(() => {
+    if (reduce) {
+      enter.setValue(1)
+      return
+    }
+    Animated.timing(enter, {
+      toValue: 1,
+      duration: MS.quick,
+      easing: EASE.out,
+      useNativeDriver: true,
+    }).start()
+  }, [enter, reduce])
+  return (
+    <Animated.View
+      style={{
+        opacity: enter,
+        transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
+      }}
+    >
+      {children}
+    </Animated.View>
+  )
+}
 
 /*
  * One host for both kinds of message. They used to be two components mounted in
@@ -48,52 +87,54 @@ export const ToastHost = () => {
     >
       <View pointerEvents="box-none" className="w-full max-w-[420px] gap-2">
         {(sheetOpen ? [] : undoToasts).map((toast) => (
-          <View
-            key={toast.id}
-            accessibilityLiveRegion="polite"
-            className="flex-row items-center rounded-xl px-4 py-3 shadow-xl"
-            style={{ backgroundColor: toastColors.background }}
-          >
-            <NouText
-              pointerEvents="none"
-              className="min-w-0 flex-1"
-              style={{ color: toastColors.text }}
-              numberOfLines={2}
+          <Entering key={toast.id}>
+            <View
+              accessibilityLiveRegion="polite"
+              className="flex-row items-center rounded-xl px-4 py-3 shadow-xl"
+              style={{ backgroundColor: toastColors.background }}
             >
-              {toast.message}
-            </NouText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('buttons.undo')}
-              onPress={() => {
-                hapticTick()
-                runUndoAction(toast.id)
-              }}
-              hitSlop={8}
-              className="ml-4 px-2 py-1"
-            >
-              <NouText className="font-semibold" style={{ color: toastColors.accent }}>
-                {t('buttons.undo')}
+              <NouText
+                pointerEvents="none"
+                className="min-w-0 flex-1"
+                style={{ color: toastColors.text }}
+                numberOfLines={2}
+              >
+                {toast.message}
               </NouText>
-            </Pressable>
-          </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('buttons.undo')}
+                onPress={() => {
+                  hapticTick()
+                  runUndoAction(toast.id)
+                }}
+                hitSlop={8}
+                className="ml-4 px-2 py-1"
+              >
+                <NouText className="font-semibold" style={{ color: toastColors.accent }}>
+                  {t('buttons.undo')}
+                </NouText>
+              </Pressable>
+            </View>
+          </Entering>
         ))}
         {toasts.map((toast) => (
-          <Pressable
-            key={toast.id}
-            accessibilityLiveRegion="polite"
-            accessibilityRole={toast.onPress ? 'button' : undefined}
-            onPress={() => {
-              dismissToast(toast.id)
-              toast.onPress?.()
-            }}
-            className="rounded-xl px-4 py-3 shadow-xl"
-            style={{ backgroundColor: toastColors.background }}
-          >
-            <NouText style={{ color: toastColors.text }} numberOfLines={3}>
-              {toast.message}
-            </NouText>
-          </Pressable>
+          <Entering key={toast.id}>
+            <Pressable
+              accessibilityLiveRegion="polite"
+              accessibilityRole={toast.onPress ? 'button' : undefined}
+              onPress={() => {
+                dismissToast(toast.id)
+                toast.onPress?.()
+              }}
+              className="rounded-xl px-4 py-3 shadow-xl"
+              style={{ backgroundColor: toastColors.background }}
+            >
+              <NouText style={{ color: toastColors.text }} numberOfLines={3}>
+                {toast.message}
+              </NouText>
+            </Pressable>
+          </Entering>
         ))}
       </View>
     </View>

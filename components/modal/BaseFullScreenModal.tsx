@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode } from 'react'
-import { Modal, Pressable, View, useColorScheme } from 'react-native'
+import { Modal, View } from 'react-native'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { NouText } from '../NouText'
@@ -8,6 +8,7 @@ import { useModal } from '@/lib/hooks/useModal'
 import { useTwColor } from '@/lib/theme'
 import { GlassSurface } from '../glass/GlassSurface'
 import { useModalFocusReturn } from '@/lib/hooks/useWebviewFocusReturn'
+import { FilledIconButton } from '@/components/button/IconButtons'
 
 /*
  * A page, not a card: editors that own the whole screen (code, long forms) get
@@ -33,7 +34,6 @@ export const BaseFullScreenModal: React.FC<{
   const tw = useTwColor()
   useModal(onClose)
   useModalFocusReturn()
-  const isDark = useColorScheme() !== 'light'
   const insets = useSafeAreaInsets()
   const keyboardHeight = useKeyboardHeight()
 
@@ -42,12 +42,7 @@ export const BaseFullScreenModal: React.FC<{
       <SafeAreaView className="flex-1" edges={['top', 'bottom']}>
         <GlassSurface className="absolute inset-0" />
         <View className="flex-row items-center gap-2 px-3 py-3">
-          <Pressable
-            onPress={onClose}
-            className="h-11 w-11 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-900"
-          >
-            <MaterialIcons name="arrow-back" color={isDark ? 'white' : tw('gray-900')} size={22} />
-          </Pressable>
+          <FilledIconButton name="arrow-back" onPress={onClose} />
           <View className="flex-1 flex-row items-center gap-2">
             <MaterialIcons name={icon} color={tw('indigo-400')} size={18} />
             <NouText className="text-lg font-semibold" numberOfLines={1}>

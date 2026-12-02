@@ -2,6 +2,8 @@ import { View, Pressable } from 'react-native'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { NouText } from '../NouText'
 import { useTwColor } from '@/lib/theme'
+import { clsx } from '@/lib/utils'
+import { pressedCls } from '@/lib/colors'
 
 /*
  * An empty list used to be a sheet of blank space: no word for why it was
@@ -31,7 +33,7 @@ export const EmptyState: React.FC<{
           onPress={onAction}
           accessibilityRole="button"
           accessibilityLabel={actionLabel}
-          className="mt-5 rounded-full border border-gray-300 px-5 py-2 active:bg-black/[0.05] dark:border-gray-600 dark:active:bg-white/[0.08]"
+          className={clsx('mt-5 rounded-full border border-gray-300 px-5 py-2 dark:border-gray-600', pressedCls)}
         >
           <NouText className="text-sm">{actionLabel}</NouText>
         </Pressable>

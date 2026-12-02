@@ -3,9 +3,9 @@ import { View, Pressable, useColorScheme } from 'react-native'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { Folder, removeFolder } from '@/states/folders'
 import { ui$ } from '@/states/ui'
-import { colors } from '@/lib/colors'
+import { colors, pressedCls } from '@/lib/colors'
 import { NouText } from '../NouText'
-import { nIf, isWeb, isIos } from '@/lib/utils'
+import { clsx, isIos, isWeb, nIf } from '@/lib/utils'
 import { NouMenu } from '../menu/NouMenu'
 import { MaterialButton } from '../button/IconButtons'
 import { t } from 'i18next'
@@ -26,7 +26,10 @@ const FolderItemRow = ({
 
   return (
     <View className="flex-row items-center min-h-[56px] px-2">
-      <Pressable className="flex-1 flex-row items-center gap-3 py-2" onPress={() => onPress(folder)}>
+      <Pressable
+        className={clsx('flex-1 flex-row items-center gap-3 rounded-chip py-2', pressedCls)}
+        onPress={() => onPress(folder)}
+      >
         <MaterialIcons name="folder" color={isDark ? tw(colors.icon) : tw(colors.iconLight)} size={24} />
         <NouText className="flex-1 leading-5" numberOfLines={2} ellipsizeMode="tail">
           {folder.name}

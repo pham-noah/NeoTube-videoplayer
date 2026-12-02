@@ -1,10 +1,13 @@
 import { Pressable, ScrollView, View } from 'react-native'
+import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { NouText } from '../NouText'
 import { BaseModal } from '../modal/BaseModal'
 import type { Item } from '../menu/NouMenu'
-import { isWeb } from '@/lib/utils'
+import { clsx, isWeb } from '@/lib/utils'
+import { useTwColor } from '@/lib/theme'
 import { hapticTick } from '@/lib/haptics'
 import { t } from 'i18next'
+import { pressedCls, pressedStrongCls } from '@/lib/colors'
 
 /*
  * The same actions the row's menu offers, for a long press. A long press has no
@@ -17,6 +20,9 @@ export const RowActionSheet: React.FC<{
   title?: string
   items: Item[]
 }> = ({ open, onClose, title, items }) => {
+  // Above the early return: hooks cannot be called conditionally, and the close
+  // glyph needs the same resolved tone as the rest of the sheet's icons.
+  const tw = useTwColor()
   if (!open) {
     return null
   }
@@ -25,19 +31,16 @@ export const RowActionSheet: React.FC<{
     <BaseModal onClose={onClose} useNativeModal={!isWeb} presentation="bottom">
       <View className="px-4 pb-2 pt-3">
         <View className="mb-2 flex-row items-center justify-between">
-          <NouText
-            className="flex-1 pr-3 text-xs uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400"
-            numberOfLines={1}
-          >
+          <NouText className="flex-1 pr-3 text-label font-semibold text-zinc-600 dark:text-zinc-400" numberOfLines={1}>
             {title ?? ''}
           </NouText>
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel={t('menus.close', 'Close')}
-            className="h-9 w-9 items-center justify-center rounded-full active:bg-black/[0.06] dark:active:bg-white/[0.1]"
+            className={clsx('h-9 w-9 items-center justify-center rounded-full', pressedStrongCls)}
           >
-            <NouText className="text-base text-zinc-400">✕</NouText>
+            <MaterialIcons name="close" size={18} color={tw('zinc-400')} />
           </Pressable>
         </View>
       </View>
@@ -57,7 +60,7 @@ export const RowActionSheet: React.FC<{
                 onClose()
                 item.handler()
               }}
-              className="flex-row items-center gap-3 px-4 py-3 active:bg-black/[0.05] dark:active:bg-white/[0.08]"
+              className={clsx('flex-row items-center gap-3 px-4 py-3', pressedCls)}
             >
               {item.icon ? <View className="w-5 items-center">{item.icon}</View> : null}
               <NouText className="flex-1 text-base text-zinc-900 dark:text-zinc-100" numberOfLines={1}>

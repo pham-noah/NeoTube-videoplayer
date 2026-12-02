@@ -80,6 +80,10 @@ function parseArgs(argv) {
     prebuild: true,
     verifyOnly: null,
     expectCert: RELEASE_CERT_SHA256,
+    publish: false,
+    announce: false,
+    summary: '',
+    publicDir: path.resolve(ROOT, '..', 'public'),
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -98,6 +102,10 @@ function parseArgs(argv) {
     else if (arg === '--expect-cert' || arg.startsWith('--expect-cert=')) opts.expectCert = value().toLowerCase()
     else if (arg === '--verify-only' || arg.startsWith('--verify-only=')) opts.verifyOnly = path.resolve(value())
     else if (arg === '--print-toolchain') opts.printToolchain = true
+    else if (arg === '--publish') opts.publish = true
+    else if (arg === '--announce') opts.announce = true
+    else if (arg === '--summary' || arg.startsWith('--summary=')) opts.summary = value()
+    else if (arg === '--public' || arg.startsWith('--public=')) opts.publicDir = path.resolve(value())
     else die(`unknown argument: ${arg} (try --help)`)
   }
   return opts
@@ -120,6 +128,12 @@ function printHelp() {
   --verify-only=<apk> verify an existing APK and exit — used on published assets too
   --print-toolchain   print the JDK, SDK and build-tools it would use, then exit
   --expect-cert=<hex> signer SHA-256 to require (default: the published release key)
+
+  --publish           snapshot, tag, release and audit once the APK verifies — the whole
+                      chain in one command, gated by scripts/release-preflight.ts first
+  --announce          with --publish: post the release to Discord and read it back
+  --summary="…"       the one line Discord shows (required with --announce)
+  --public=<dir>      clone of the public repo (default ../public)
 
   Env: JAVA_HOME, ANDROID_HOME (detected from the usual install locations if unset).`)
 }
@@ -582,6 +596,16 @@ async function main() {
   log(`  out      ${opts.out}`)
   log(`  java     ${toolchain.javaHome}`)
 
+  // Before the eighteen minutes, not after: every publish failure this tree has produced
+  // was visible in package.json, the notes and the remote in under a second.
+  if (opts.publish) {
+    step('preflight — a tree that cannot publish must not cost a build')
+    const res = spawnSync('bun', [path.join(ROOT, 'scripts', 'release-preflight.ts'), '--remote'], {
+      stdio: 'inherit',
+    })
+    if ((res.status ?? 1) !== 0) die('preflight failed — fix the tree, then build')
+  }
+
   if (opts.clean) {
     step(`deleting the mirror ${opts.mirror}`)
     fs.rmSync(opts.mirror, { recursive: true, force: true })
@@ -610,6 +634,20 @@ async function main() {
   if (destHash !== info.sha256) die('copy differs from the build — check the disk')
   log(`\n  copied      ${dest}`)
   log(`  identical   yes (sha256 ${destHash.slice(0, 16)}…)`)
+
+  if (opts.publish) {
+    step('publishing')
+    const args = [path.join(ROOT, 'scripts', 'publish-release.ts'), `--apk=${dest}`, `--public=${opts.publicDir}`]
+    if (opts.announce) args.push('--announce')
+    if (opts.summary) args.push(`--summary=${opts.summary}`)
+    const res = spawnSync('bun', args, { stdio: 'inherit' })
+    // The APK is verified and on disk either way; say so, because the retry is publish
+    // alone and must not start another eighteen-minute build.
+    if ((res.status ?? 1) !== 0)
+      die(`publish failed — the APK is fine at ${dest}, rerun: bun scripts/publish-release.ts --apk=${dest}`)
+    return
+  }
+
   log('\nNext: install it, then publish.')
 }
 

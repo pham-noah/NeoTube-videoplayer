@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native'
 import { t } from 'i18next'
-import { actionPositive } from '@/lib/colors'
+import { actionPositive, pressedCls } from '@/lib/colors'
 import { NouText } from '../NouText'
 import { RetryImage } from '../image/RetryImage'
 import { getThumbnail } from '@/lib/page'
@@ -9,6 +9,7 @@ import { history$, snapshotEntry, type History } from '@/states/history'
 import { formatTime, progressPercent, remainingSeconds, resumeUrl } from '@/lib/watch-progress'
 import { SwipeRow } from '../row/SwipeRow'
 import { showUndoToast } from '@/states/undo-toast'
+import { clsx } from '@/lib/utils'
 
 /*
  * The history sheet opens on a list you have to search, even though the app
@@ -63,7 +64,12 @@ export const ContinueCard = ({ bookmark }: { bookmark: History }) => {
           total: formatTime(bookmark.duration),
           minutes: minutesLeft,
         })}
-        className="mx-2 mb-1 rounded-2xl border border-accent-600/40 bg-accent-600/[0.07] p-2"
+        className={clsx(
+          // rounded-2xl, not the card token: this card is 260px wide inside a
+          // horizontal shelf, and radius 24 would eat its corners.
+          'mx-2 mb-1 rounded-2xl border border-accent-600/40 bg-accent-600/[0.07] p-2',
+          pressedCls,
+        )}
       >
         <View className="relative overflow-hidden rounded-xl">
           <RetryImage
@@ -77,18 +83,18 @@ export const ContinueCard = ({ bookmark }: { bookmark: History }) => {
             <View className="h-full bg-red-600" style={{ width: `${progress}%` }} />
           </View>
           <View className="absolute bottom-2 right-2 rounded bg-black/75 px-1">
-            <NouText className="text-[11px] text-white">{formatTime(bookmark.duration)}</NouText>
+            <NouText className="text-caption tabular-nums text-white">{formatTime(bookmark.duration)}</NouText>
           </View>
         </View>
         <View className="mt-2 flex-row items-end">
           <View className="flex-1 pr-3">
-            <NouText className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-600 dark:text-accent-300">
+            <NouText className="text-label font-semibold text-accent-600 dark:text-accent-300">
               {t('history.continueWatching')}
             </NouText>
             <NouText className="mt-0.5 leading-5" numberOfLines={2} ellipsizeMode="tail">
               {bookmark.title}
             </NouText>
-            <NouText className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <NouText className="mt-0.5 text-caption text-zinc-500 dark:text-zinc-400">
               {t('history.cardMeta', {
                 position: formatTime(bookmark.current),
                 total: formatTime(bookmark.duration),

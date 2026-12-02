@@ -4,7 +4,7 @@ import { Bookmark, removeBookmark } from '@/states/bookmarks'
 import { tabs$ } from '@/states/tabs'
 import { ui$, updateUrl } from '@/states/ui'
 import { NouText } from '../NouText'
-import { isWeb, isIos } from '@/lib/utils'
+import { clsx, isIos, isWeb } from '@/lib/utils'
 import { getPageType, getThumbnail } from '@/lib/page'
 import { NouMenu, type Item } from '../menu/NouMenu'
 import { t } from 'i18next'
@@ -12,7 +12,7 @@ import { MaterialButton } from '../button/IconButtons'
 import { share } from '@/lib/share'
 import { RetryImage } from '../image/RetryImage'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
-import { onAccent } from '@/lib/colors'
+import { onAccent, pressedCls } from '@/lib/colors'
 import { useTwColor } from '@/lib/theme'
 import { RowActionSheet } from '../row/RowActionSheet'
 import { SwipeRow } from '../row/SwipeRow'
@@ -109,9 +109,10 @@ export const BookmarkItem: React.FC<{
 
   return (
     <SwipeRow label={t('menus.remove')} onSwipe={() => removeBookmark(bookmark)}>
-      <View className={selected ? 'flex-row items-start px-2 py-2 bg-teal-500/10' : 'flex-row items-start px-2 py-2'}>
+      <View className={selected ? 'flex-row items-start px-2 py-2 bg-accent-600/10' : 'flex-row items-start px-2 py-2'}>
         <Pressable
           style={{ width: thumbnailWidth }}
+          className={pressedCls}
           onPress={onPress}
           onLongPress={onLongPress}
           accessibilityRole={selecting ? 'checkbox' : 'button'}
@@ -138,7 +139,7 @@ export const BookmarkItem: React.FC<{
           ) : null}
         </Pressable>
         <Pressable
-          className="flex-1 ml-3"
+          className={clsx('flex-1 ml-3 rounded-chip', pressedCls)}
           onPress={onPress}
           onLongPress={onLongPress}
           accessibilityRole={selecting ? 'checkbox' : 'button'}

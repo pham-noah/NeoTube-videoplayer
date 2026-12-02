@@ -2,6 +2,8 @@ import { View, TextInput, Pressable } from 'react-native'
 import MaterialIcons from '@react-native-vector-icons/material-icons'
 import { useTwColor } from '@/lib/theme'
 import { t } from 'i18next'
+import { clsx } from '@/lib/utils'
+import { pressedStrongCls } from '@/lib/colors'
 
 /*
  * One search field for every list. It appears only when there is something to
@@ -29,7 +31,7 @@ export const SearchField: React.FC<{
         returnKeyType="search"
         autoCorrect={false}
         autoCapitalize="none"
-        className="h-10 flex-1 text-[15px] text-zinc-900 dark:text-zinc-100"
+        className="h-10 flex-1 text-body text-zinc-900 dark:text-zinc-100"
       />
       {value.length > 0 ? (
         <Pressable
@@ -37,7 +39,7 @@ export const SearchField: React.FC<{
           accessibilityRole="button"
           accessibilityLabel={t('buttons.clear')}
           hitSlop={8}
-          className="h-7 w-7 items-center justify-center rounded-full active:bg-black/[0.06] dark:active:bg-white/[0.1]"
+          className={clsx('h-7 w-7 items-center justify-center rounded-full', pressedStrongCls)}
         >
           <MaterialIcons name="close" size={16} color={tw('zinc-400')} />
         </Pressable>

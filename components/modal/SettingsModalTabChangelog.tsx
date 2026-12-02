@@ -10,6 +10,7 @@ import { t } from 'i18next'
 import { getReleaseFeedQuery } from '@/lib/query/changelog'
 import { useTwColor } from '@/lib/theme'
 import { surfaceCls } from '@/lib/colors'
+import { iconWrapCls } from './settings/primitives'
 
 function formatReleaseDate(value: string) {
   const date = new Date(value)
@@ -75,19 +76,16 @@ export const SettingsChangelogContent = () => {
           >
             <View className="flex-row items-start gap-3">
               <View
-                className={clsx(
-                  'mt-0.5 h-10 w-10 items-center justify-center rounded-2xl border bg-zinc-100 dark:bg-zinc-950',
-                  isCurrent ? 'border-blue-500' : 'border-transparent',
-                )}
+                className={clsx('mt-0.5 border', iconWrapCls, isCurrent ? 'border-accent-500' : 'border-transparent')}
               >
-                <MaterialIcons name="history" color={isCurrent ? tw('blue-300') : tw('slate-500')} size={18} />
+                <MaterialIcons name="history" color={isCurrent ? tw('indigo-300') : tw('slate-500')} size={18} />
               </View>
               <View className="flex-1">
                 <View className="flex-row items-center gap-2">
                   <NouText className="flex-1 text-base font-semibold tracking-tight">{entry.tag}</NouText>
                   {isCurrent ? (
-                    <View className="rounded-full border border-blue-500/40 bg-blue-500/10 px-2 py-1">
-                      <NouText className="text-[10px] uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
+                    <View className="rounded-full border border-accent-500/40 bg-accent-500/10 px-2 py-1">
+                      <NouText className="text-caption font-semibold text-accent-700 dark:text-accent-300">
                         {t('changelog.current')}
                       </NouText>
                     </View>

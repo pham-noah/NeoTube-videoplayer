@@ -10,6 +10,7 @@ import { formatSize, type AppRelease } from '@/lib/app-update'
 import NouTubeViewModule from '@/modules/nou-tube-view'
 import { parseNotes } from '@/lib/notes-blocks'
 import { useTwColor } from '@/lib/theme'
+import { ProgressBar } from '@/components/ui/ProgressBar'
 import { surfaceCls } from '@/lib/colors'
 import {
   adoptDownloadedUpdate,
@@ -96,7 +97,7 @@ export const UpdateSheet: React.FC<{
     <BaseModal onClose={busy ? () => undefined : onClose}>
       <View className="flex-1">
         <View className="flex-row items-center gap-3 px-4 pt-2 pb-4">
-          <View className="h-11 w-11 items-center justify-center rounded-chip bg-indigo-100 dark:bg-indigo-500/20">
+          <View className="h-11 w-11 items-center justify-center rounded-chip bg-accent-600/10 dark:bg-accent-500/20">
             <MaterialIcons name="system-update" size={22} color={tw('indigo-600')} />
           </View>
           <View className="flex-1">
@@ -109,12 +110,12 @@ export const UpdateSheet: React.FC<{
 
         <ScrollView className="flex-1 px-4" contentContainerClassName="pb-4">
           {size ? (
-            <NouText className="mb-3 text-label uppercase tracking-[0.08em] text-zinc-600 dark:text-zinc-400">
+            <NouText className="mb-3 text-label font-semibold text-zinc-600 dark:text-zinc-400">
               {t('update.size', { size })}
             </NouText>
           ) : null}
           <View className={`${surfaceCls} px-4 py-4`}>
-            <NouText className="mb-2 text-caption font-semibold uppercase text-zinc-600 dark:text-zinc-400">
+            <NouText className="mb-2 text-label font-semibold text-zinc-600 dark:text-zinc-400">
               {t('update.notes')}
             </NouText>
             {notes.length ? (
@@ -140,12 +141,7 @@ export const UpdateSheet: React.FC<{
 
         {current.status === 'downloading' ? (
           <View className="px-4 pb-2">
-            <View className="h-1.5 w-full overflow-hidden rounded-chip bg-zinc-200 dark:bg-zinc-800">
-              <View
-                className="h-full rounded-chip bg-teal-500"
-                style={{ width: `${Math.round((current.fraction ?? 0) * 100)}%` }}
-              />
-            </View>
+            <ProgressBar value={current.fraction} minVisible={0.03} className="h-1.5" />
             <View className="mt-2 flex-row items-center justify-between gap-3">
               <NouText className="flex-1 text-label text-zinc-600 dark:text-zinc-400">
                 {t('update.downloading', { version: release.version })}
