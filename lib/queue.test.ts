@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { queue$ } from '@/states/queue'
 import { newBookmark } from '@/states/bookmarks'
-import { getNextQueueUrl, trackQueueEnded } from './queue'
+import {
+  advanceQueue,
+  cancelUpNext,
+  clearUpNextCancellation,
+  getNextQueueUrl,
+  isUpNextCancelled,
+  trackQueueEnded,
+} from './queue'
 
 const first = 'https://m.youtube.com/watch?v=YE7VzlLtp-4'
 const second = 'https://m.youtube.com/watch?v=aqz-KE-bpKQ'
@@ -73,5 +80,49 @@ describe('getNextQueueUrl for media Next', () => {
     expect(getNextQueueUrl(second)).toBeUndefined()
     queue$.bookmarks.set([])
     expect(getNextQueueUrl(first)).toBeUndefined()
+  })
+})
+
+describe('advanceQueue honours a cancelled up-next', () => {
+  beforeEach(() => {
+    queue$.bookmarks.set([newBookmark({ url: first }), newBookmark({ url: second })])
+    queue$.lastPlayedUrl.set('')
+    queue$.lastPlayedEnded.set(false)
+    clearUpNextCancellation()
+  })
+
+  afterEach(() => {
+    queue$.bookmarks.set([])
+    queue$.lastPlayedUrl.set('')
+    queue$.lastPlayedEnded.set(false)
+    clearUpNextCancellation()
+  })
+
+  it('does not advance when the strip on this video was dismissed', () => {
+    expect(advanceQueue(first)).toBe(second)
+    cancelUpNext(first)
+    expect(isUpNextCancelled(first)).toBe(true)
+    expect(advanceQueue(first)).toBeUndefined()
+  })
+
+  it('advances again on the next video, because the cancellation is spent', () => {
+    cancelUpNext(first)
+    expect(advanceQueue(first)).toBeUndefined()
+    expect(isUpNextCancelled(first)).toBe(false)
+    expect(advanceQueue(first)).toBe(second)
+  })
+
+  it('still lets the person press next themselves', () => {
+    cancelUpNext(first)
+    expect(advanceQueue(first, { manual: true })).toBe(second)
+  })
+
+  it('cancels only the video it was asked about', () => {
+    cancelUpNext(first)
+    expect(isUpNextCancelled(second)).toBe(false)
+    expect(advanceQueue(second)).toBeUndefined()
+    // second is the last entry, so nothing follows it either way -- the
+    // question is only that the cancellation was not applied to it.
+    expect(isUpNextCancelled(first)).toBe(true)
   })
 })

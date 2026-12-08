@@ -11,6 +11,7 @@ import { onDomMutations } from './dom-mutations'
 import { handleMenu } from './menu'
 import { pinchToZoom } from './pinch'
 import { installBlocklistFilter } from './blocklist'
+import { installAdMarks } from './ad-marks'
 import { installDislikeCount } from './dislikes'
 import { installCommentTranslateButtons } from './translate'
 import { interceptClipboard } from './clipboard'
@@ -27,7 +28,9 @@ import { installVideoContextMenu } from './video-context'
 import { installFeedMarks } from './feed-marks'
 import { installGestureHints } from './gesture-hints'
 import { installDescriptionShortcut } from './description'
+import { installSleepFade } from './sleep-fade'
 import { installHomePreconnect } from './warm-home'
+import { installNoYTMusic } from './no-yt-music'
 
 try {
   if ((window as any).NouTubePreferH264) {
@@ -47,6 +50,11 @@ try {
   }
 
   window.NouTube = initNouTube()
+  // First, and before anything reads the page: on the music site this replaces
+  // the document outright, and every other installer below belongs to the video
+  // site. It is also what turns a music link clicked inside a page back onto
+  // the video site, which the app's own navigation never sees.
+  installNoYTMusic()
   installIOSFullscreen()
   if ((window as any).NouTubeNoAdRequests) installNoAdWatchLinks()
   ;(window.NouTube as any).setMuted = setMuted
@@ -55,6 +63,9 @@ try {
   interceptClipboard()
   installWatchNavigation()
   installSplitView()
+  // Not gated on anything: a deadline that arrives before a video does is still
+  // a deadline, and the ramp looks the player up when it starts.
+  installSleepFade()
 
   if (!window.electron) {
     intercept()
@@ -97,6 +108,7 @@ async function initObserver() {
 
   handleMenu()
   installBlocklistFilter()
+  installAdMarks()
   installDislikeCount()
   installDoubleTapGestures()
   installPlayerGestures()

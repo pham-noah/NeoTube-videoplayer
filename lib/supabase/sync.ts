@@ -3,6 +3,8 @@ import { bookmarksSyncer } from './sync/bookmarks'
 import { foldersSyncer } from './sync/folders'
 import { settingsSyncer } from './sync/settings'
 import { userStylesSyncer } from './sync/user-styles'
+import { queueSyncer } from './sync/queue'
+import { historySyncer } from './sync/history'
 import { canSync } from './sync/session'
 import { watchLocalSyncChanges } from './sync/watch'
 
@@ -20,6 +22,8 @@ export async function syncSupabase() {
     foldersSyncer.syncNow(),
     settingsSyncer.syncNow(),
     userStylesSyncer.syncNow(),
+    queueSyncer.syncNow(),
+    historySyncer.syncNow(),
   ])
   logger.log('completed syncSupabase')
 }

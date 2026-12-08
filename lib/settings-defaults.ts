@@ -46,6 +46,7 @@ export const SETTINGS_DEFAULTS: Partial<SettingsSnapshot> = {
   hideShorts: true,
   hideShortsInNavbar: false,
   hideMixPlaylist: false,
+  shelfOnFeed: true,
   keepHistory: true,
   replaceWatchNavigation: false,
   forceLandscape: false,

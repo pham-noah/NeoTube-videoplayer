@@ -28,5 +28,10 @@ export function getUserAgent(platform = 'android', isDesktop = false) {
 
 export function resolveUserAgent(platform = 'android', customUserAgent = '', isDesktop = false) {
   const override = customUserAgent.trim()
-  return override || getUserAgent(platform, isDesktop)
+  if (override) return override
+  // The desktop shell keeps Chromium's own agent -- desktop/src/main/index.ts
+  // rewrites the Electron token out of it -- so the page sees Chrome's real
+  // version and platform, which is what YouTube serves captions to. An empty
+  // string is how a webview is told to keep its default agent.
+  return platform === 'web' ? '' : getUserAgent(platform, isDesktop)
 }

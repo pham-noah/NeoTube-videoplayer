@@ -36,6 +36,10 @@ class NouTubeViewModule extends NativeModule {
   async installApk() {
     throw new Error('installApk is only available on Android')
   }
+
+  async cancelDownload() {
+    return false
+  }
 }
 
 export default registerWebModule(NouTubeViewModule, 'NouTubeViewModule')

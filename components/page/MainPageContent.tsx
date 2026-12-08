@@ -53,6 +53,7 @@ import { openPastedUrl } from '@/lib/paste-url'
 import { usePasteUrl } from '@/lib/hooks/usePasteUrl'
 import { useWebviewFocusReturn } from '@/lib/hooks/useWebviewFocusReturn'
 import { history$ } from '@/states/history'
+import { sleepTimer$ } from '@/states/sleep-timer'
 import { toWatchMarks } from '@/lib/watch-marks'
 import { watchMarksScript } from './content-bridge'
 import { buildUserScriptSources, userScriptsInvalidationSource } from '@/lib/user-styles'
@@ -68,6 +69,7 @@ import { PlayerFrame } from './PlayerFrame'
 import { GoogleLoginNotice } from './GoogleLoginNotice'
 import { FeedGateNotice } from './FeedGateNotice'
 import { KeepWatchingShelf } from './KeepWatchingShelf'
+import { UpNextBar } from './UpNextBar'
 import { RowActionSheet } from '../row/RowActionSheet'
 import type { Item } from '../menu/NouMenu'
 import { share } from '@/lib/share'
@@ -93,6 +95,7 @@ import {
   onScroll,
   restoreLastPlaying,
   settingsSyncScript,
+  sleepTimerScript,
   splitRolePrelude,
 } from './content-bridge'
 import { DesktopTabView } from './desktop-tab-view'
@@ -210,59 +213,121 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
   // sent to the page below, because finishing a video in one tab should not need
   // a reload before the browse page stops offering it.
   const watchMarks = useMemo(() => toWatchMarks(historyBookmarks), [historyBookmarks])
-  const buildPrelude = () =>
-    `window.NouTubeInitialSettings = ${JSON.stringify(getContentSettingsSnapshot())};` +
-    `window.NouTubeHideShorts = ${settings$.hideShorts.get() ? 'true' : 'false'};` +
-    `window.NouTubePreferH264 = ${settings$.preferH264.get() ? 'true' : 'false'};` +
-    `window.NouTubeClickbaitThumbnail = ${JSON.stringify(settings$.clickbaitThumbnail.get())};` +
-    `window.NouTubeUserStyles = ${JSON.stringify(getUserStylesSnapshot())};` +
-    `window.NouTubeBlocklist = ${JSON.stringify(getBlocklistSnapshot())};` +
-    `window.NouTubeDownloads = ${isIos ? 'false' : 'true'};`
+  // Read here so a page that loads mid-timer is told about the deadline at the
+  // same moment it is told its settings.
+  const sleepEndsAt = useValue(sleepTimer$.expiresAtMs)
+  // The prelude carries translated sentences, so the prelude has to be rebuilt
+  // when the language changes rather than whenever this component happens to
+  // re-render next.
+  const preludeLanguage = useValue(settings$.language)
+  // Reads the stores at call time, so its identity never has to change.
+  const buildPrelude = useCallback(
+    () =>
+      `window.NouTubeInitialSettings = ${JSON.stringify(getContentSettingsSnapshot())};` +
+      `window.NouTubeHideShorts = ${settings$.hideShorts.get() ? 'true' : 'false'};` +
+      `window.NouTubePreferH264 = ${settings$.preferH264.get() ? 'true' : 'false'};` +
+      `window.NouTubeClickbaitThumbnail = ${JSON.stringify(settings$.clickbaitThumbnail.get())};` +
+      `window.NouTubeUserStyles = ${JSON.stringify(getUserStylesSnapshot())};` +
+      `window.NouTubeBlocklist = ${JSON.stringify(getBlocklistSnapshot())};` +
+      `window.NouTubeDownloads = ${isIos ? 'false' : 'true'};`,
+    [],
+  )
   // Subscribed so the next document starts with the current preference: the
   // prelude decides what the in-page interceptor strips before the page renders,
   // and the post-load sync cannot bring back data stripped on the way in.
   const blockAds = useValue(settings$.blockAds)
-  const contentSettings = { ...getContentSettingsSnapshot(), blockAds }
   // Subscribed so a saved or toggled script reaches the next document start.
   const userStylesState = useValue(userStyles$)
   const userScriptsOnStart = buildUserScriptSources(getUserStylesSnapshot(userStylesState))
-  const preludeJs =
-    `window.NouTubeNoAdRequests = ${isAndroid || isIos};` +
-    `window.NouTubeInitialSettings = ${JSON.stringify(contentSettings)};` +
-    `window.NouTubeHideShorts = ${hideShorts ? 'true' : 'false'};` +
-    `window.NouTubePreferH264 = ${preferH264 ? 'true' : 'false'};` +
-    `window.NouTubeClickbaitThumbnail = ${JSON.stringify(clickbaitThumbnail)};` +
-    `window.NouTubeUserStyles = ${JSON.stringify(getUserStylesSnapshot())};` +
-    `window.NouTubeBlocklist = ${JSON.stringify(getBlocklistSnapshot(blocklistState))};` +
-    `window.NouTubeDownloads = ${isIos ? 'false' : 'true'};` +
-    // What the page already knows about your watching, so the first paint of the
-    // feed carries the ticks instead of correcting itself a moment later.
-    `window.NouTubeWatchMarks = ${JSON.stringify(watchMarks)};` +
-    // The content bundle is compiled once and cannot translate itself, so its
-    // two sentences arrive from here.
-    `window.NouTubeStrings = ${JSON.stringify({
-      swipeUp: t('gestures.swipeUp'),
-      swipeDown: t('gestures.swipeDown'),
-      dragScrub: t('gestures.dragScrub'),
-      doubleTap: t('gestures.doubleTap'),
-      holdSpeed: t('gestures.holdSpeed'),
-      description: t('player.description'),
-      exitFullscreen: t('player.exitFullscreen'),
-      lock: t('player.lock'),
-      unlock: t('player.unlock'),
-      speed: t('player.speed'),
-      quality: t('player.quality'),
-      switchSide: t('player.switchSide'),
-      close: t('player.close'),
-      copy: t('player.copy'),
-      copied: t('player.copied'),
-      controls: t('player.controls'),
-      captions: t('player.captions'),
-      chapters: t('player.chapters'),
-    })};`
+  // Everything the prelude carries, in string form. The prelude itself is only
+  // rebuilt when one of these strings changes -- and a string compares by value,
+  // so a re-render that changed nothing costs a compare rather than a rebuild.
+  // Deliberately not memoised: getContentSettingsSnapshot() reads the store, and
+  // turning it into a string here is the cheapest way to notice whether anything
+  // in it moved.
+  const contentSettingsJson = JSON.stringify({ ...getContentSettingsSnapshot(), blockAds })
+  const userStylesJson = useMemo(() => JSON.stringify(getUserStylesSnapshot(userStylesState)), [userStylesState])
+  const blocklistJson = useMemo(() => JSON.stringify(getBlocklistSnapshot(blocklistState)), [blocklistState])
+  const watchMarksJson = useMemo(() => JSON.stringify(watchMarks), [watchMarks])
+  /*
+   * Rebuilt only when something it carries actually changed. The concatenation
+   * with the content bundle is ~200 KB, and this component re-renders on every
+   * observable it reads -- history moves while a video plays, the header hides
+   * and shows -- so building it inside the JSX handed the native views a new
+   * value to compare and marshal on every one of those, for a string that was
+   * byte-identical.
+   */
+  const preludeJs = useMemo(
+    () =>
+      `window.NouTubeNoAdRequests = ${isAndroid || isIos};` +
+      `window.NouTubeInitialSettings = ${contentSettingsJson};` +
+      `window.NouTubeHideShorts = ${hideShorts ? 'true' : 'false'};` +
+      `window.NouTubePreferH264 = ${preferH264 ? 'true' : 'false'};` +
+      `window.NouTubeClickbaitThumbnail = ${JSON.stringify(clickbaitThumbnail)};` +
+      `window.NouTubeUserStyles = ${userStylesJson};` +
+      `window.NouTubeBlocklist = ${blocklistJson};` +
+      `window.NouTubeDownloads = ${isIos ? 'false' : 'true'};` +
+      // A page that loads while the timer runs still has to land on silence
+      // rather than on a cut (content/sleep-fade.ts).
+      `window.NouTubeSleepEndsAt = ${sleepEndsAt == null ? 'null' : sleepEndsAt};` +
+      // What the page already knows about your watching, so the first paint of the
+      // feed carries the ticks instead of correcting itself a moment later.
+      `window.NouTubeWatchMarks = ${watchMarksJson};` +
+      // The content bundle is compiled once and cannot translate itself, so its
+      // two sentences arrive from here.
+      `window.NouTubeStrings = ${JSON.stringify({
+        swipeUp: t('gestures.swipeUp'),
+        swipeDown: t('gestures.swipeDown'),
+        dragScrub: t('gestures.dragScrub'),
+        doubleTap: t('gestures.doubleTap'),
+        holdSpeed: t('gestures.holdSpeed'),
+        description: t('player.description'),
+        exitFullscreen: t('player.exitFullscreen'),
+        lock: t('player.lock'),
+        unlock: t('player.unlock'),
+        speed: t('player.speed'),
+        quality: t('player.quality'),
+        switchSide: t('player.switchSide'),
+        close: t('player.close'),
+        copy: t('player.copy'),
+        copied: t('player.copied'),
+        controls: t('player.controls'),
+        captions: t('player.captions'),
+        chapters: t('player.chapters'),
+        view: t('player.view'),
+        fit: t('player.fit'),
+        fill: t('player.fill'),
+      })};`,
+    [
+      contentSettingsJson,
+      hideShorts,
+      preferH264,
+      clickbaitThumbnail,
+      userStylesJson,
+      blocklistJson,
+      sleepEndsAt,
+      watchMarksJson,
+      preludeLanguage,
+    ],
+  )
+  // The script each native view starts a document with: the same string and the
+  // same identity, so a re-render hands the view nothing new to compare or send.
+  const browseScript = useMemo(
+    () => `window.isAndroid = true;\n${splitRolePrelude(splitWatchView, 'browse')}\n${preludeJs}\n${contentJs}`,
+    [splitWatchView, preludeJs, contentJs],
+  )
+  const playerStartScript = useMemo(
+    () =>
+      `window.isAndroid = true;\n${splitRolePrelude(splitWatchView, 'player', playerMini)}window.NouTubePlayerWarmup = window.NouTubePlayerWarmup || ${!playerUrl};\n${preludeJs}\n${contentJs}`,
+    [splitWatchView, playerMini, playerUrl, preludeJs, contentJs],
+  )
+  const embedStartScript = useMemo(
+    () => `${isWeb ? 'window.isAndroid = false;' : 'window.isAndroid = true;'}\n${preludeJs}\n${contentJs}`,
+    [isWeb, preludeJs, contentJs],
+  )
   const { userId, me } = useMe()
   useAccountChoicePrompt()
-  const userAgent = resolveUserAgent(isIos ? 'ios' : (desktopPlatform() ?? 'android'), customUserAgent, desktopMode)
+  const userAgent = resolveUserAgent(isIos ? 'ios' : isWeb ? 'web' : 'android', customUserAgent, desktopMode)
   const getNoutube = useCallback(() => ui$.webview.get() || nativeRef.current, [])
   const nativeDoubleTapHeader = isAndroid && doubleTapToToggleHeader
   // Native has no vertical sidebar layout, so the toolbar overlays the page in
@@ -316,10 +381,19 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
             phase: 'error',
             errorMsg: messageKey ? t(messageKey) : detail || t('modals.downloadFailed'),
           })
+        } else if (payload.cancelled) {
+          downloads$[payload.url].assign({
+            phase: 'cancelled',
+            progress: 0,
+            progressLine: '',
+            savedPath: '',
+            sizeBytes: 0,
+          })
         } else {
           downloads$[payload.url].assign({
             progress: 100,
             savedPath: payload.filePath || '',
+            sizeBytes: payload.sizeBytes ?? 0,
             phase: 'done',
           })
         }
@@ -472,6 +546,14 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
       void mainClient.setBlockAds(settings.blockAds)
     }
   }, [nativeViews])
+
+  /* The timer starts, extends and clears without a reload, so the page has to be
+   * told each time (content/sleep-fade.ts keeps the ramp). */
+  useEffect(() => {
+    for (const ref of nativeViews()) {
+      executeQuietly(ref, sleepTimerScript(sleepEndsAt))
+    }
+  }, [sleepEndsAt, nativeViews])
 
   // The url observer below fires once as it mounts. When the restore above put
   // the video straight into the player, that first fire is the browsing page's
@@ -732,6 +814,9 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
           setLoadError(source, null)
           break
         case 'yt-music-desktop':
+          // The page asked for the music site's desktop layout; with music
+          // switched off there is no such page to ask for.
+          if (settings$.hideYTMusic.get()) break
           if (settings$.desktopMode.get()) break
           settings$.desktopMode.set(true)
           if (isWeb) {
@@ -975,10 +1060,13 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
 
   // The webview applies a new user agent on the next load, so every change to
   // it -- desktop mode, the desktop-site toggle, a custom agent -- needs a
-  // reload once the prop has been handed over.
+  // reload once the prop has been handed over. The desktop shell loads tabs
+  // through the webview itself (desktop-tab-view.tsx), which reloads on its
+  // own, and the agent there starts empty: reloading on the first render would
+  // only throw the page away.
   const previousUserAgentRef = useRef(userAgent)
   useEffect(() => {
-    if (previousUserAgentRef.current == userAgent) {
+    if (isWeb || previousUserAgentRef.current == userAgent) {
       return
     }
     previousUserAgentRef.current = userAgent
@@ -1120,7 +1208,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
         useragent={userAgent}
         pullToRefreshEnabled={false}
         textZoom={defaultZoom}
-        scriptOnStart={`window.isAndroid = true;\n${splitRolePrelude(splitWatchView, 'player', playerMini)}window.NouTubePlayerWarmup = window.NouTubePlayerWarmup || ${!playerUrl};\n${preludeJs}\n${contentJs}`}
+        scriptOnStart={playerStartScript}
         userScriptsOnStart={userScriptsOnStart}
         onLoad={onPlayerLoad}
         onMessage={onPlayerMessage}
@@ -1188,8 +1276,12 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
                     useragent={userAgent}
                     pullToRefreshEnabled={pullToRefreshEnabled}
                     textZoom={defaultZoom}
-                    scriptOnStart={`window.isAndroid = true;\n${splitRolePrelude(splitWatchView, 'browse')}\n${preludeJs}\n${contentJs}`}
+                    scriptOnStart={browseScript}
                     userScriptsOnStart={userScriptsOnStart}
+                    // The idle slot stays mounted so a home switch is free, but
+                    // a page nobody is looking at does not need its renderer
+                    // held at important priority (NouTubeView.setBackgrounded).
+                    backgrounded={swapActive !== 'a'}
                     onLoad={onSlotLoad('a')}
                     onMessage={onSlotMessage('a')}
                   />
@@ -1204,8 +1296,9 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
                     useragent={userAgent}
                     pullToRefreshEnabled={pullToRefreshEnabled}
                     textZoom={defaultZoom}
-                    scriptOnStart={`window.isAndroid = true;\n${splitRolePrelude(splitWatchView, 'browse')}\n${preludeJs}\n${contentJs}`}
+                    scriptOnStart={browseScript}
                     userScriptsOnStart={userScriptsOnStart}
+                    backgrounded={swapActive !== 'b'}
                     onLoad={onSlotLoad('b')}
                     onMessage={onSlotMessage('b')}
                   />
@@ -1216,6 +1309,10 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
                 committed yet -- the home switch being the long one. Above the
                 browse webview, below the player and the error page. */}
             <PageSwitchOverlay />
+            {/* What the queue will play next, while a watch page is open. Only
+                on a video: on the feed there is no "next" to name, and the
+                queue modal is one tap away in the header. */}
+            <UpNextBar pageUrl={splitWatchView ? browsePageUrl : currentPageUrl} />
             {/* One player webview in three presentations -- covering the app,
                 shrunk into the mini player, or waiting offscreen. It is never
                 unmounted between them, which is what keeps the video playing
@@ -1261,7 +1358,7 @@ export const MainPageContent: React.FC<{ contentJs: string }> = ({ contentJs }) 
           embedVideoId,
           <EmbedVideoModal
             videoId={embedVideoId}
-            scriptOnStart={`${isWeb ? 'window.isAndroid = false;' : 'window.isAndroid = true;'}\n${preludeJs}\n${contentJs}`}
+            scriptOnStart={embedStartScript}
             // Only the native view injects these; on web the props land on a
             // <webview> element as attributes.
             userScriptsOnStart={isWeb ? undefined : userScriptsOnStart}

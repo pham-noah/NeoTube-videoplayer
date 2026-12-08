@@ -94,6 +94,8 @@
     "activeDownloads": "Téléchargements actifs",
     "starting": "C'est parti...",
     "downloadComplete": "Téléchargement complet",
+    "cancelDownload": "Annuler",
+    "downloadCancelled": "Téléchargement annulé",
     "downloadFailed": "Échec du téléchargement",
     "failedToLoadFormats": "Échec du chargement des formats",
     "playbackSpeed": "Vitesse de lecture",
@@ -116,7 +118,13 @@
     "pinFormat": "Définir comme format par défaut",
     "unpinFormat": "Désélectionner le format par défaut",
     "clearQueueConfirm": "Vider la file d'attente ?",
-    "clearQueueBody": "Toutes les vidéos de la file seront retirées. C'est annulable."
+    "clearQueueBody": "Toutes les vidéos de la file seront retirées. C'est annulable.",
+    "useDownloadsFolder": "Utiliser le dossier « Téléchargements »",
+    "failedToSelectFolder": "Impossible de sélectionner un dossier. Veuillez réessayer.",
+    "downloadIosHint": "Télécharge un seul fichier MP4 lorsqu'il est disponible. Ne téléchargez que les vidéos que vous êtes autorisé à enregistrer.",
+    "exportDownload": "Exporter",
+    "downloadErrorSignInIos": "YouTube exige que l'utilisateur soit connecté pour visionner cette vidéo, ce qui n'est pas pris en charge sur iOS.",
+    "downloadErrorFormatIos": "Aucun format MP4 progressif compatible n'est disponible pour cette vidéo."
   },
   "settings": {
     "resetAll": "Réinitialiser les réglages",
@@ -127,6 +135,7 @@
     "general": "Général",
     "restoreOnStart": "Restaurer la dernière session au démarrage",
     "hideShorts": "Masquer les shorts dans la chronologie",
+    "hideYTMusic": "Masquer YouTube Music",
     "channelsFeed": "Flux des chaînes",
     "watchHistory": "Historique des visionnages",
     "theme": {
@@ -193,6 +202,9 @@
         },
         "hideEndScreens": {
           "label": "Masquer les écrans de fin"
+        },
+        "hideComments": {
+          "label": "Masquer les commentaires"
         }
       },
       "custom": {
@@ -431,6 +443,21 @@
       "chaptersHint": "Va à un chapitre depuis le panneau plein écran",
       "replayHints": "Réafficher les astuces",
       "replayHintsDone": "Les astuces apparaîtront sur la prochaine vidéo"
+    },
+    "shelfOnFeed": "Reprendre au-dessus du fil",
+    "toolbarButton": {
+      "library": "Bibliothèque",
+      "back": "Retour",
+      "forward": "Suivant",
+      "home": "Accueil",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Vitesse de lecture",
+      "quality": "Qualité vidéo",
+      "sleepTimer": "Minuterie de mise en veille",
+      "queue": "File d'attente",
+      "scripts": "Scripts épinglés",
+      "moveUp": "Remonter",
+      "moveDown": "Descendre"
     }
   },
   "sync": {
@@ -653,7 +680,9 @@
   },
   "queue": {
     "removed": "Retiré de la file",
-    "cleared": "File vidée"
+    "cleared": "File vidée",
+    "upNextPosition": "À suivre · {{index}} sur {{total}}",
+    "upNextCancel": "Annuler la vidéo suivante"
   },
   "common": {
     "on": "Activé",
@@ -672,11 +701,35 @@
     "copied": "Copié",
     "controls": "Commandes du lecteur",
     "captions": "Sous-titres",
-    "chapters": "Chapitres"
+    "chapters": "Chapitres",
+    "view": "Affichage",
+    "fit": "Ajuster",
+    "fill": "Remplir"
   },
   "gestures": {
     "dragScrub": "Fais glisser pour te déplacer",
     "doubleTap": "Double tape sur un côté : 10 secondes",
     "holdSpeed": "Maintiens pour 2×"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "hint": "Les raccourcis clavier sont ignorés lors de la saisie dans un champ de texte.",
+    "newTab": "Nouvel onglet",
+    "reopenClosedTab": "Rouvrir l'onglet fermé",
+    "closeTab": "Fermer l'onglet",
+    "selectTab": "Passer à l'onglet 1 à 9",
+    "library": "Bibliothèque",
+    "history": "Historique",
+    "openUrl": "Ouvrir l'URL",
+    "download": "Télécharger",
+    "settings": "Paramètres",
+    "shortcuts": "Raccourcis clavier",
+    "closeModal": "Fermer la boîte de dialogue ou le panneau"
+  },
+  "taskbar": {
+    "previous": "Précédent",
+    "play": "Lecture",
+    "pause": "Pause",
+    "next": "Suivant"
   }
 }

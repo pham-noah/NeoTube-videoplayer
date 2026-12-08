@@ -85,11 +85,30 @@ class NouJsInterface(private val context: Context, private val view: NouTubeView
   // The mode the tap that is about to enter fullscreen will need, so the shell
   // can rotate before the page's own transition starts (see
   // NouTubeView.onShowCustomView). Token-gated: every frame sees this interface.
+  //
+  // Posted, not called: these arrive on the WebView's Java bridge thread, and
+  // both of them turn the activity's window, pin the WebView and add a view to
+  // the decor -- none of which is legal anywhere but the UI thread (setBrightness
+  // above posts for the same reason). Called straight through, the pre-rotation
+  // threw CalledFromWrongThreadException into the bridge, which logs a failed JS
+  // call and leaves the app to do at onShowCustomView what it was meant to start
+  // at the tap.
   @JavascriptInterface
   fun setFullscreenIntent(token: String?, mode: Int) {
     if (!view.isBridgeTokenValid(token)) {
       return
     }
-    view.setFullscreenIntent(mode)
+    view.post { view.setFullscreenIntent(mode) }
+  }
+
+  // The same button, tapped while a session is up, is the way out: reported
+  // before the page starts tearing its own fullscreen UI down, so the shell can
+  // overlap the turn with it (see NouTubeView.beginFullscreenExitPreRotate).
+  @JavascriptInterface
+  fun setFullscreenExitIntent(token: String?) {
+    if (!view.isBridgeTokenValid(token)) {
+      return
+    }
+    view.post { view.setFullscreenExitIntent() }
   }
 }

@@ -105,6 +105,8 @@
     "downloadHistory": "Historial de descargas",
     "starting": "Iniciando...",
     "downloadComplete": "Descarga completada",
+    "cancelDownload": "Cancelar",
+    "downloadCancelled": "Descarga cancelada",
     "downloadFailed": "Descarga fallida",
     "failedToLoadFormats": "Error al cargar los formatos",
     "playbackSpeed": "Velocidad de reproducción",
@@ -126,7 +128,13 @@
     "pinFormat": "Fijar como formato predeterminado",
     "unpinFormat": "Desfijar formato predeterminado",
     "clearQueueConfirm": "¿Vaciar la cola?",
-    "clearQueueBody": "Se quitarán todos los vídeos de la cola. Se puede deshacer."
+    "clearQueueBody": "Se quitarán todos los vídeos de la cola. Se puede deshacer.",
+    "useDownloadsFolder": "Usar la carpeta Descargas",
+    "failedToSelectFolder": "No se pudo seleccionar una carpeta. Por favor, inténtalo de nuevo.",
+    "downloadIosHint": "Descarga un único MP4 cuando esté disponible. Descarga únicamente videos que tengas permiso para guardar.",
+    "exportDownload": "Exportar",
+    "downloadErrorSignInIos": "YouTube requiere una sesión iniciada para este video, lo cual no es compatible en iOS.",
+    "downloadErrorFormatIos": "No hay disponible un formato MP4 progresivo compatible para este video."
   },
   "sleepTimer": {
     "label": "Temporizador de apagado",
@@ -211,6 +219,7 @@
     "autoHideHeader": "Ocultar y mostrar la barra de herramientas según la dirección del desplazamiento",
     "hideToolbarWhenScrolled": "Ocultar la barra de herramientas cuando la página no esté arriba",
     "hideShorts": "Ocultar shorts en la línea de tiempo",
+    "hideYTMusic": "Ocultar YouTube Music",
     "hideShortsInNavbar": "Ocultar shorts en la barra de navegación",
     "hideMixPlaylist": "Ocultar listas de reproducción Mix",
     "miniPlayer": "Minirreproductor",
@@ -246,6 +255,9 @@
         },
         "hideEndScreens": {
           "label": "Ocultar pantallas finales"
+        },
+        "hideComments": {
+          "label": "Ocultar comentarios"
         }
       },
       "custom": {
@@ -370,7 +382,13 @@
       "host": "Servidor proxy",
       "port": "Puerto proxy",
       "hostPlaceholder": "e.j., 127.0.0.1 o proxy.ejemplo.com",
-      "portPlaceholder": "e.j., 1080"
+      "portPlaceholder": "e.j., 1080",
+      "username": "Nombre de usuario",
+      "password": "Contraseña",
+      "credentialsHint": "Opcional. Los cambios se aplican poco después de dejar de escribir. Las credenciales permanecen en este dispositivo y se excluyen de las copias de seguridad y la sincronización. Mientras la autenticación esté activada, otras aplicaciones de este dispositivo pueden usar el retransmisor proxy local.",
+      "applyFailed": "No se pudo aplicar la configuración del proxy.",
+      "credentialsHintIos": "Opcional. Los cambios se aplican poco después de dejar de escribir. Las credenciales permanecen en este dispositivo y se excluyen de las copias de seguridad y la sincronización.",
+      "iosRequires17": "En iOS 16, solo se puede usar un proxy HTTP para las fuentes. El proxy para navegación, SOCKS y la autenticación requieren iOS 17 o posterior."
     },
     "toolbar": "Barra de herramientas",
     "toolbarButtons": "Botones de la barra de herramientas",
@@ -489,7 +507,29 @@
       "chaptersHint": "Salta a un capítulo desde el panel de pantalla completa",
       "replayHints": "Mostrar las sugerencias otra vez",
       "replayHintsDone": "Las sugerencias aparecerán en el próximo vídeo"
-    }
+    },
+    "shelfOnFeed": "Seguir viendo sobre el feed",
+    "toolbarButton": {
+      "library": "Biblioteca",
+      "back": "Atrás",
+      "forward": "Adelante",
+      "home": "Inicio",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Velocidad de reproducción",
+      "quality": "Calidad de video",
+      "sleepTimer": "Temporizador de apagado",
+      "queue": "Cola",
+      "scripts": "Scripts fijados",
+      "moveUp": "Mover hacia arriba",
+      "moveDown": "Mover hacia abajo"
+    },
+    "disableAutoplay": "Desactivar reproducción automática",
+    "disableAutoplayHint": "Mantén desactivada la reproducción automática de YouTube para evitar los siguientes videos recomendados. Las colas y listas de reproducción continuarán reproduciéndose.",
+    "forceLandscape": "Forzar orientación horizontal",
+    "forceLandscapeDescription": "Mantener la aplicación en horizontal en teléfonos, incluso cuando la rotación automática esté desactivada. Android puede ignorar esto en tabletas y dispositivos plegables abiertos.",
+    "googleLoginCookieHint": "El inicio de sesión de Google a menudo no funciona en el webview. Es posible que debas inyectar cookies desde un navegador donde hayas iniciado sesión.",
+    "cookieFaq": "Cómo inyectar cookies",
+    "injectCookieAction": "Inyectar cookie"
   },
   "native": {
     "format_bestQuality": "Mejor calidad",
@@ -524,7 +564,21 @@
     "expiresAt": "Se renueva o vence: {{value}}",
     "legalNotice": "Las suscripciones se renuevan automáticamente a menos que se cancelen. Al suscribirte, aceptas los Términos de uso (EULA) y la Política de privacidad.",
     "termsOfUse": "Términos de uso (EULA)",
-    "privacyPolicy": "Política de privacidad"
+    "privacyPolicy": "Política de privacidad",
+    "accountChoiceTitle": "Datos de otra cuenta",
+    "accountChoiceMessage": "Los marcadores, carpetas, configuraciones y estilos de este dispositivo se sincronizaron con otra cuenta de NouTube. La sincronización está en pausa hasta que elijas qué hacer con ellos.",
+    "accountChoiceUseAccount": "Usar los datos de esta cuenta",
+    "accountChoiceMerge": "Combinar este dispositivo con la cuenta",
+    "accountChoiceLater": "Más tarde",
+    "accountChoiceHint": "Usar los datos de esta cuenta reemplaza lo que hay en este dispositivo. Combinar añade a esta cuenta lo que solo tiene este dispositivo. En cualquier caso, primero se guarda una copia de seguridad de este dispositivo.",
+    "accountChoiceToast": "La sincronización está en pausa: este dispositivo tiene datos de otra cuenta. Elige qué hacer en Configuración › Sincronización.",
+    "accountChoiceFailed": "No se pudieron cambiar los datos a esta cuenta: {{message}}",
+    "exportSwitchBackup": "Exportar datos anteriores al cambio",
+    "exportSwitchBackupHint": "Guardado el {{date}}. Guarda los marcadores como CSV y la configuración como archivo de copia de seguridad, para importar en Configuración.",
+    "mergeBackupHint": "Otro dispositivo cambió algunos de los mismos elementos que este dispositivo y se conservaron sus cambios. Puedes restaurar lo que tenía este dispositivo.",
+    "restoreMergeBackup": "Restaurar {{name}} del {{date}}",
+    "backupSettings": "configuración",
+    "backupUserStyles": "estilos y scripts"
   },
   "update": {
     "check": "Buscar actualizaciones",
@@ -626,7 +680,9 @@
   },
   "queue": {
     "removed": "Quitado de la cola",
-    "cleared": "Cola vaciada"
+    "cleared": "Cola vaciada",
+    "upNextPosition": "A continuación · {{index}} de {{total}}",
+    "upNextCancel": "Cancelar el siguiente vídeo"
   },
   "common": {
     "on": "Activado",
@@ -645,11 +701,35 @@
     "copied": "Copiado",
     "controls": "Controles del reproductor",
     "captions": "Subtítulos",
-    "chapters": "Capítulos"
+    "chapters": "Capítulos",
+    "view": "Vista",
+    "fit": "Ajustar",
+    "fill": "Rellenar"
   },
   "gestures": {
     "dragScrub": "Arrastra para avanzar",
     "doubleTap": "Doble toque a un lado: 10 segundos",
     "holdSpeed": "Mantén pulsado para 2×"
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "hint": "Los atajos de letras se ignoran al escribir en un campo de texto.",
+    "newTab": "Nueva pestaña",
+    "reopenClosedTab": "Volver a abrir pestaña cerrada",
+    "closeTab": "Cerrar pestaña",
+    "selectTab": "Cambiar a pestaña 1-9",
+    "library": "Biblioteca",
+    "history": "Historial",
+    "openUrl": "Abrir URL",
+    "download": "Descargar",
+    "settings": "Configuración",
+    "shortcuts": "Atajos de teclado",
+    "closeModal": "Cerrar cuadro de diálogo o panel"
+  },
+  "taskbar": {
+    "previous": "Anterior",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "next": "Siguiente"
   }
 }

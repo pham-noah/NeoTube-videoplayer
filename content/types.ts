@@ -16,6 +16,11 @@ interface NouTubeI {
   // Added in app 0.6.9: the mode the tap is about to need, so the shell can
   // rotate before the page enters fullscreen (see content/player.ts).
   setFullscreenIntent?: (token: string, mode: number) => void
+  // The same button, tapped while a session is already up, is the way out. The
+  // shell turns the window back at the tap instead of waiting for its own
+  // onHideCustomView, which only runs once the page has finished tearing its
+  // fullscreen UI down (see content/player.ts).
+  setFullscreenExitIntent?: (token: string) => void
 }
 
 declare global {

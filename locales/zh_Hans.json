@@ -94,6 +94,8 @@
     "activeDownloads": "正在下载",
     "starting": "正在启动…",
     "downloadComplete": "下载完成",
+    "cancelDownload": "取消",
+    "downloadCancelled": "已取消下载",
     "downloadFailed": "下载失败",
     "failedToLoadFormats": "无法加载格式",
     "playbackSpeed": "播放速度",
@@ -116,7 +118,13 @@
     "pinFormat": "固定为默认格式",
     "unpinFormat": "取消固定默认格式",
     "clearQueueConfirm": "清空队列？",
-    "clearQueueBody": "队列中的所有视频都会被移除。可以撤销。"
+    "clearQueueBody": "队列中的所有视频都会被移除。可以撤销。",
+    "useDownloadsFolder": "使用下载文件夹",
+    "failedToSelectFolder": "无法选择文件夹。请重试。",
+    "downloadIosHint": "可用时下载单个 MP4。请仅下载您有权限保存的视频。",
+    "exportDownload": "导出",
+    "downloadErrorSignInIos": "YouTube 要求为此视频登录账号，iOS 上暂不支持此操作。",
+    "downloadErrorFormatIos": "此视频没有可用的兼容渐进式 MP4 格式。"
   },
   "settings": {
     "resetAll": "重置设置",
@@ -127,6 +135,7 @@
     "general": "常规",
     "restoreOnStart": "启动时恢复上次会话",
     "hideShorts": "在时间线中隐藏 Shorts 短视频",
+    "hideYTMusic": "隐藏 YouTube Music",
     "channelsFeed": "频道订阅源",
     "watchHistory": "观看记录",
     "theme": {
@@ -193,6 +202,9 @@
         },
         "hideEndScreens": {
           "label": "隐藏片尾画面"
+        },
+        "hideComments": {
+          "label": "隐藏评论"
         }
       },
       "custom": {
@@ -299,7 +311,13 @@
       "host": "代理主机",
       "port": "代理端口",
       "hostPlaceholder": "例如：127.0.0.1 或 proxy.example.com",
-      "portPlaceholder": "例如：1080"
+      "portPlaceholder": "例如：1080",
+      "username": "用户名",
+      "password": "密码",
+      "credentialsHint": "可选。停止输入后不久将应用更改。凭据保留在此设备上，不包含在备份和同步中。启用身份验证时，此设备上的其他应用可以使用本地代理中继。",
+      "applyFailed": "无法应用代理设置。",
+      "credentialsHintIos": "可选。停止输入后不久将应用更改。凭据保留在此设备上，不包含在备份和同步中。",
+      "iosRequires17": "在 iOS 16 上，HTTP 代理仅可用于订阅源。代理浏览、SOCKS 和身份验证需要 iOS 17 或更高版本。"
     },
     "toolbar": "工具栏",
     "toolbarButtons": "工具栏按钮",
@@ -407,7 +425,40 @@
       "chaptersHint": "在全屏面板中跳转到章节",
       "replayHints": "再次显示手势提示",
       "replayHintsDone": "提示将在下一个视频出现"
-    }
+    },
+    "shelfOnFeed": "在信息流上方继续观看",
+    "discord": {
+      "label": "Discord",
+      "enabled": "在 Discord 上显示正在播放的内容",
+      "hint": "使用您的 Discord 账号登录，并将正在播放的视频或歌曲显示为您的活动状态。Discord 官方并不支持此功能。",
+      "login": "登录 Discord",
+      "logout": "退出 Discord"
+    },
+    "toolbarButton": {
+      "library": "媒体库",
+      "back": "返回",
+      "forward": "前进",
+      "home": "首页",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "播放速度",
+      "quality": "视频画质",
+      "sleepTimer": "睡眠定时器",
+      "queue": "播放队列",
+      "scripts": "固定脚本",
+      "moveUp": "上移",
+      "moveDown": "下移"
+    },
+    "disableAutoplay": "禁用自动播放",
+    "disableAutoplayHint": "保持 YouTube 的自动播放开关处于关闭状态，以阻止自动播放推荐的下一个视频。队列和播放列表仍将继续播放。",
+    "feedNotifications": "订阅源新视频通知",
+    "feedNotificationsDescription": "在后台检查已保存的频道。系统可能会延迟推送。强制退出应用将停止检查，直到您重新打开应用。",
+    "feedNotificationsUnavailable": "在系统设置中允许通知和后台活动以启用订阅源提醒。",
+    "feedNotificationsError": "无法启用订阅源通知。请重试。",
+    "forceLandscape": "强制横屏模式",
+    "forceLandscapeDescription": "在手机上保持横屏显示，即使已关闭自动旋转。Android 可能会在平板电脑和展开的折叠屏设备上忽略此设置。",
+    "googleLoginCookieHint": "Google 登录在网页视图中通常无法正常使用。您可能需要从已登录的浏览器中注入 Cookie。",
+    "cookieFaq": "如何注入 Cookie",
+    "injectCookieAction": "注入 Cookie"
   },
   "sync": {
     "label": "同步",
@@ -430,7 +481,21 @@
     "expiresAt": "续订或到期时间：{{value}}",
     "legalNotice": "除非取消，否则订阅将自动续订。订阅即表示您同意《使用条款》（最终用户许可协议）和《隐私政策》。",
     "termsOfUse": "使用条款（最终用户许可协议）",
-    "privacyPolicy": "隐私政策"
+    "privacyPolicy": "隐私政策",
+    "accountChoiceTitle": "来自另一个账号的数据",
+    "accountChoiceMessage": "此设备上的书签、文件夹、设置和样式已与另一个 NouTube 账号同步。同步已暂停，直到您选择如何处理这些数据。",
+    "accountChoiceUseAccount": "使用此账号的数据",
+    "accountChoiceMerge": "将此设备合并至账号",
+    "accountChoiceLater": "稍后",
+    "accountChoiceHint": "使用此账号的数据将替换此设备上的内容。合并会将此设备独有的内容添加到此账号。无论选择哪种方式，都会先保留此设备的备份。",
+    "accountChoiceToast": "同步已暂停：此设备包含来自另一个账号的数据。请在“设置 › 同步”中选择处理方式。",
+    "accountChoiceFailed": "无法将数据切换至此账号：{{message}}",
+    "exportSwitchBackup": "导出切换前的数据",
+    "exportSwitchBackupHint": "保存于 {{date}}。将书签保存为 CSV 文件，将设置保存为备份文件，以便在“设置”中导入。",
+    "mergeBackupHint": "另一台设备修改了与此设备相同的部分内容，且保留了其更改。您可以恢复此设备原有的内容。",
+    "restoreMergeBackup": "恢复 {{date}} 的 {{name}}",
+    "backupSettings": "设置",
+    "backupUserStyles": "样式和脚本"
   },
   "feeds": {
     "updates": "更新",
@@ -468,7 +533,12 @@
     "emptyBodyWaiting": "您保存的频道已准备就绪。请保持应用打开片刻或稍后重新打开，近期上传内容将显示在此处。",
     "removeTitle": "移除 {{title}}？",
     "removeMessage": "这将从媒体库中移除该频道并清除其订阅源视频。",
-    "communityPost": "社区帖子"
+    "communityPost": "社区帖子",
+    "notificationTitle": "订阅源中有新视频",
+    "notificationSummary_one": "来自 {{channels}} 个频道的 {{count}} 个新视频",
+    "notificationSummary_other": "来自 {{channels}} 个频道的 {{count}} 个新视频",
+    "notificationBody_one": "来自 {{channel}} 的 {{count}} 个新视频",
+    "notificationBody_other": "来自 {{channel}} 的 {{count}} 个新视频"
   },
   "changelog": {
     "label": "更新日志",
@@ -610,7 +680,9 @@
   },
   "queue": {
     "removed": "已从队列中移除",
-    "cleared": "队列已清空"
+    "cleared": "队列已清空",
+    "upNextPosition": "接下来播放 · 第 {{index}} / {{total}} 个",
+    "upNextCancel": "取消下一个视频"
   },
   "common": {
     "on": "开",
@@ -629,11 +701,35 @@
     "copied": "已复制",
     "controls": "播放器控制",
     "captions": "字幕",
-    "chapters": "章节"
+    "chapters": "章节",
+    "view": "视图",
+    "fit": "适应画面",
+    "fill": "填充画面"
   },
   "gestures": {
     "dragScrub": "拖动以跳转",
     "doubleTap": "双击侧边快进 10 秒",
     "holdSpeed": "长按 2× 播放"
+  },
+  "shortcuts": {
+    "title": "快捷键",
+    "hint": "在文本框中输入时将忽略字母快捷键。",
+    "newTab": "新建标签页",
+    "reopenClosedTab": "重新打开已关闭的标签页",
+    "closeTab": "关闭标签页",
+    "selectTab": "切换到标签页 1-9",
+    "library": "媒体库",
+    "history": "历史记录",
+    "openUrl": "打开 URL",
+    "download": "下载",
+    "settings": "设置",
+    "shortcuts": "快捷键",
+    "closeModal": "关闭对话框或面板"
+  },
+  "taskbar": {
+    "previous": "上一个",
+    "play": "播放",
+    "pause": "暂停",
+    "next": "下一个"
   }
 }

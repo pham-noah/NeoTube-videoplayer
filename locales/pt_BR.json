@@ -93,6 +93,8 @@
     "downloadsFolder": "Pasta de downloads",
     "starting": "Iniciando…",
     "downloadComplete": "Download concluído",
+    "cancelDownload": "Cancelar",
+    "downloadCancelled": "Download cancelado",
     "downloadFailed": "Falha no download",
     "failedToLoadFormats": "Erro ao carregar os formatos",
     "playbackSpeed": "Velocidade de reprodução",
@@ -118,7 +120,11 @@
     "clearQueueConfirm": "Limpar a fila?",
     "clearQueueBody": "Todos os vídeos da fila serão removidos. Dá para desfazer.",
     "useDownloadsFolder": "Usar a pasta Downloads",
-    "failedToSelectFolder": "Não foi possível selecionar uma pasta. Tente novamente."
+    "failedToSelectFolder": "Não foi possível selecionar uma pasta. Tente novamente.",
+    "downloadIosHint": "Baixa um único MP4 quando disponível. Baixe apenas vídeos que você tem permissão para salvar.",
+    "exportDownload": "Exportar",
+    "downloadErrorSignInIos": "O YouTube requer uma sessão iniciada para este vídeo, o que não é suportado no iOS.",
+    "downloadErrorFormatIos": "Nenhum formato MP4 progressivo compatível está disponível para este vídeo."
   },
   "settings": {
     "resetAll": "Redefinir configurações",
@@ -129,6 +135,7 @@
     "general": "Geral",
     "restoreOnStart": "Restaurar a última sessão ao iniciar",
     "hideShorts": "Oculta Shorts na tela inicial",
+    "hideYTMusic": "Ocultar YouTube Music",
     "channelsFeed": "Feed de canais",
     "watchHistory": "Histórico de reprodução",
     "theme": {
@@ -430,6 +437,21 @@
       "chaptersHint": "Pule para um capítulo no painel de tela cheia",
       "replayHints": "Mostrar as dicas novamente",
       "replayHintsDone": "As dicas aparecem no próximo vídeo"
+    },
+    "shelfOnFeed": "Continuar assistindo acima do feed",
+    "toolbarButton": {
+      "library": "Biblioteca",
+      "back": "Voltar",
+      "forward": "Avançar",
+      "home": "Início",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Velocidade de reprodução",
+      "quality": "Qualidade do vídeo",
+      "sleepTimer": "Timer de suspensão",
+      "queue": "Fila",
+      "scripts": "Scripts fixados",
+      "moveUp": "Mover para cima",
+      "moveDown": "Mover para baixo"
     }
   },
   "sync": {
@@ -652,7 +674,9 @@
   },
   "queue": {
     "removed": "Removido da fila",
-    "cleared": "Fila limpa"
+    "cleared": "Fila limpa",
+    "upNextPosition": "A seguir · {{index}} de {{total}}",
+    "upNextCancel": "Cancelar o próximo vídeo"
   },
   "common": {
     "on": "Ativado",
@@ -686,11 +710,20 @@
     "copied": "Copiado",
     "controls": "Controles do player",
     "captions": "Legendas",
-    "chapters": "Capítulos"
+    "chapters": "Capítulos",
+    "view": "Exibição",
+    "fit": "Ajustar",
+    "fill": "Preencher"
   },
   "gestures": {
     "dragScrub": "Arrasta para avançar",
     "doubleTap": "Toque duplo num lado: 10 segundos",
     "holdSpeed": "Segure para 2×"
+  },
+  "taskbar": {
+    "previous": "Anterior",
+    "play": "Reproduzir",
+    "pause": "Pausar",
+    "next": "Próximo"
   }
 }

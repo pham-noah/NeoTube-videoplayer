@@ -28,6 +28,12 @@ export const splitRolePrelude = (enabled: boolean, role: 'browse' | 'player', mi
 export const watchMarksScript = (marks: Record<string, { current: number; duration: number }>) =>
   `window.__neotubeApplyWatchMarks && window.__neotubeApplyWatchMarks(${JSON.stringify(marks)})`
 
+/* When the sleep timer will pause. The page walks the player's volume down over
+ * the last twenty seconds before it (content/sleep-fade.ts); the deadline itself
+ * stays in Kotlin, which is what actually stops the playback. */
+export const sleepTimerScript = (endsAtMs: number | null) =>
+  `window.NouTube?.setSleepTimerEndsAt?.(${endsAtMs == null ? 'null' : Math.round(endsAtMs)})`
+
 export const getContentSettingsSnapshot = () => {
   const {
     sponsorBlock,
@@ -53,6 +59,7 @@ export const getContentSettingsSnapshot = () => {
     gestureHints,
     gestureHintsResetAt,
     watchChapters,
+    hideYTMusic,
   } = settings$.get()
   return {
     sponsorBlock,
@@ -79,6 +86,9 @@ export const getContentSettingsSnapshot = () => {
     gestureHints,
     gestureHintsResetAt,
     watchChapters,
+    // content/no-yt-music.ts reads it from here: a music link clicked inside a
+    // page never passes through the app's own navigation.
+    hideYTMusic,
   }
 }
 

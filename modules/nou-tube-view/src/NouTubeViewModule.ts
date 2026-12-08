@@ -42,7 +42,16 @@ declare class NouTubeViewModule extends NativeModule {
     url: string,
     useCookies: boolean,
   ): Promise<{ title: string; formats: Array<{ formatId: string; label: string; description: string }> }>
-  downloadVideo(url: string, formatId: string, outputDir: string, useCookies: boolean): Promise<void>
+  downloadVideo(
+    url: string,
+    formatId: string,
+    outputDir: string,
+    useCookies: boolean,
+    downloadId: string,
+  ): Promise<void>
+  /* Kills a running download by the id it was started with. False when that id
+   * is not running any more. */
+  cancelDownload(downloadId: string): Promise<boolean>
   getDownloadsPath(): Promise<string>
   /* Self-update: the download happens in JS (lib/update-install.ts); these three
    * hand the finished file to Android's package installer. */

@@ -10,6 +10,8 @@ const entry = (phase: DownloadPhase = 'downloading') => ({
   progressLine: '',
   errorMsg: '',
   savedPath: '',
+  downloadId: 'nou-test',
+  sizeBytes: 0,
 })
 
 afterEach(() => downloads$.set({}))

@@ -1,0 +1,21 @@
+0.4.0
+
+Fullscreen turns with the tap, YouTube Music is off by default, and a lot less
+work per frame
+
+- Fullscreen rotates the window as the tap lands, on the way in and on the way
+  out, instead of after YouTube's own transition. Leaving a video used to take
+  624 ms; the window now turns under the page's teardown.
+- A Fit/Fill chip in the fullscreen panel, so a 4:3 upload can use the whole
+  screen instead of two bars. The panel also says which stream is actually
+  decoding, not just the one you asked for.
+- YouTube Music is off by default. A music link still plays — it is rewritten
+  onto the video site — and Settings > distraction-free puts the second home
+  back. Its fullscreen picture keeps the hold-to-2x, seek, scrub and swipe.
+- Scrolling the page no longer costs a bridge message per touch event, and the
+  hidden home slot no longer holds a renderer at foreground priority.
+- Ten more languages, including Japanese, and every string this fork adds is
+  translated in each of them.
+- Blocking a channel now covers community posts and polls; the like and dislike
+  buttons stay put when the Ask button is hidden; Opus downloads carry their
+  metadata and cover art.

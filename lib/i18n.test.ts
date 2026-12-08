@@ -99,6 +99,9 @@ const forkKeys = [
   'player.copied',
   'player.controls',
   'player.captions',
+  'player.view',
+  'player.fit',
+  'player.fill',
 ]
 
 describe('i18n', () => {

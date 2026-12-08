@@ -261,6 +261,60 @@ const getVideoElement = () => {
   return video instanceof HTMLVideoElement ? video : null
 }
 
+/*
+ * A 4:3 upload, a vertical, anything shot wider than the phone: contain boxes it
+ * and the rest of the screen is bars. Fill crops instead -- the same choice
+ * YouTube's own player offers, two taps deep in a menu the fullscreen shell does
+ * not draw. Only the video element is touched, so the captions stay their own
+ * size and the gesture zones never see it.
+ */
+const fillKey = 'nou:fsFill'
+const fillOn = () => nouStorage.getItem(fillKey) === 'fill'
+// The element the scale was last written to, so the reset reaches the same one
+// even after YouTube has swapped the video for a new playback session.
+let fillTarget: HTMLVideoElement | null = null
+
+function clearFill() {
+  if (!fillTarget) {
+    return
+  }
+  fillTarget.style.removeProperty('transform')
+  fillTarget.style.removeProperty('transform-origin')
+  fillTarget.style.removeProperty('object-fit')
+  fillTarget = null
+}
+
+export function applyFill() {
+  const video = getVideoElement()
+  const host = getFullscreenElement() as HTMLElement | null
+  if (!fillOn() || !video || !host) {
+    clearFill()
+    return
+  }
+  const rect = video.getBoundingClientRect()
+  if (!rect.width || !rect.height || !host.clientWidth || !host.clientHeight) {
+    return
+  }
+  // The element is normally sized to the letterboxed box, so the scale is what
+  // actually fills the screen; object-fit covers the other shape of the same
+  // problem, where the box already spans the window and the picture inside it is
+  // still letterboxed.
+  const scale = Math.max(host.clientWidth / rect.width, host.clientHeight / rect.height)
+  video.style.transformOrigin = 'center center'
+  video.style.objectFit = 'cover'
+  video.style.transform = scale > 1.002 ? `scale(${scale.toFixed(4)})` : ''
+  fillTarget = video
+}
+
+function setFill(on: boolean) {
+  nouStorage.setItem(fillKey, on ? 'fill' : 'fit')
+  if (on) {
+    applyFill()
+  } else {
+    clearFill()
+  }
+}
+
 // The player's own volume tops out at 100, so a slider that starts there has
 // nowhere to go. Above 100 the extra gain comes from a Web Audio graph on the
 // media element instead. YouTube keeps one <video> across navigations, but it
@@ -342,6 +396,38 @@ function getAvailableQualities() {
   return playbackQualities.filter((q) => q.value === 'auto' || available.includes(q.value)).map((q) => q.value)
 }
 
+/*
+ * What the player is actually playing, as opposed to the chip above it, which is
+ * the level the user asked for. The two disagree for as long as a switch takes,
+ * and they disagree for good on auto -- so the numbers come from the stream and
+ * not from the setting.
+ */
+function playbackNote(): string {
+  const video = getVideoElement()
+  const player = getPlayer()
+  const parts: string[] = []
+  if (video && video.videoWidth && video.videoHeight) {
+    parts.push(`${video.videoWidth}×${video.videoHeight}`)
+  }
+  let stats: any
+  try {
+    const raw = player?.getVideoStats?.()
+    stats = typeof raw === 'string' ? parseJson(raw, null) : raw
+  } catch {
+    stats = null
+  }
+  const fps = Number(stats?.fps)
+  if (Number.isFinite(fps) && fps > 0) {
+    parts.push(`${Math.round(fps)} fps`)
+  }
+  const bitrate = Number(stats?.bitrate)
+  if (Number.isFinite(bitrate) && bitrate > 0) {
+    // The player reports bits per second.
+    parts.push(`${(bitrate / 1e6).toFixed(bitrate < 1e7 ? 2 : 1)} Mbps`)
+  }
+  return parts.join(' · ')
+}
+
 // The player reports the level it actually picked, which is not the user's
 // choice while on auto, so read the same saved setting player.ts applies.
 function getCurrentQuality() {
@@ -407,6 +493,9 @@ function panelStrings() {
     controls: source?.controls || 'Player controls',
     captions: source?.captions || 'Captions',
     chapters: source?.chapters || 'Chapters',
+    view: source?.view || 'View',
+    fit: source?.fit || 'Fit',
+    fill: source?.fill || 'Fill',
   }
 }
 
@@ -444,6 +533,7 @@ function renderPanelContent(panel: HTMLElement) {
   const qualityChips = getAvailableQualities()
     .map((q) => chip('quality', q, formatPlaybackQuality(q), q === currentQuality))
     .join('')
+  const note = playbackNote()
 
   panel.innerHTML = nouPolicy.createHTML(/* HTML */ `
     <div class="${rowClass}">
@@ -482,6 +572,19 @@ function renderPanelContent(panel: HTMLElement) {
     <div class="${rowClass}">
       <span class="_nou_fs_label">${strings.quality}</span>
       <div class="_nou_fs_chips">${qualityChips}</div>
+    </div>
+    ${
+      note
+        ? /* HTML */ `
+            <div class="${rowClass}"><span class="_nou_fs_note">${note}</span></div>
+          `
+        : ''
+    }
+    <div class="${rowClass}">
+      <span class="_nou_fs_label">${strings.view}</span>
+      <div class="_nou_fs_chips">
+        ${chip('view', 'fit', strings.fit, !fillOn())} ${chip('view', 'fill', strings.fill, fillOn())}
+      </div>
     </div>
     ${
       chapters.length
@@ -600,6 +703,8 @@ function renderPanelContent(panel: HTMLElement) {
       }
     } else if (group === 'rate') {
       getPlayer()?.setPlaybackRate?.(Number(value))
+    } else if (group === 'view') {
+      setFill(value === 'fill')
     } else if (group === 'quality') {
       const player = getPlayer()
       if (player?.setPlaybackQualityRange) {
@@ -731,6 +836,11 @@ export function installFullscreenControls() {
   const observer = new MutationObserver(() => {
     renderControlsButton()
     syncButtonVisibility()
+    // YouTube swaps the <video> on some navigations and on resolution changes;
+    // the scale was written to the old element, so it has to follow the new one.
+    if (fillOn() && fillTarget !== getVideoElement()) {
+      applyFill()
+    }
   })
 
   const onFullscreenChange = () => {
@@ -738,6 +848,9 @@ export function installFullscreenControls() {
     if (host) {
       renderControlsButton()
       applySavedBrightness()
+      // The rotation that follows changes the box the video has to fill, so the
+      // scale is measured again rather than carried over.
+      applyFill()
       // Only the web player needs the autohide class; on Android the CSS handles it,
       // and passing attributeFilter alongside attributes:false is a TypeError.
       observer.observe(host, {
@@ -749,6 +862,9 @@ export function installFullscreenControls() {
       observer.disconnect()
       closePanel()
       unlockScreen()
+      // The video element outlives the fullscreen session; leaving the crop on
+      // it would follow the user back into the watch page.
+      clearFill()
       // The brightness override belongs to the fullscreen player, not to
       // browsing, so hand control back to Android on the way out.
       resetBrightness()
@@ -757,4 +873,9 @@ export function installFullscreenControls() {
 
   document.addEventListener('fullscreenchange', onFullscreenChange)
   document.addEventListener('webkitfullscreenchange', onFullscreenChange)
+  window.addEventListener('resize', () => {
+    if (fillOn()) {
+      applyFill()
+    }
+  })
 }

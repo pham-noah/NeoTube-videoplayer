@@ -17,6 +17,9 @@ import {
 export interface SettingsSnapshot {
   language: SupportedI18nLanguage | null
   home: 'yt' | 'yt-music'
+  /* The fork's own default: one site, not two. Off means music.youtube.com is
+   * never opened -- links to it are rewritten onto the video site. */
+  hideYTMusic: boolean
 
   autoHideHeader: boolean
   autoHideSidebar: boolean
@@ -34,6 +37,8 @@ export interface SettingsSnapshot {
   hideShorts: boolean
   hideShortsInNavbar: boolean
   hideMixPlaylist: boolean
+  /* The "continue watching" shelf above a feed that has videos, not only above an empty one. */
+  shelfOnFeed: boolean
   keepHistory: boolean
   replaceWatchNavigation: boolean
   forceLandscape: boolean
@@ -177,6 +182,16 @@ export const normalizeSettings = <T extends Partial<SettingsSnapshot> | undefine
   if (typeof data.forceLandscape !== 'boolean') {
     data.forceLandscape = false
   }
+  // The fork ships with one site, not two. A stored snapshot from before the
+  // switch existed has no key at all, so only an explicit false keeps music.
+  if (typeof data.hideYTMusic !== 'boolean') {
+    data.hideYTMusic = true
+  }
+  // The music home is remembered through the switch, but it cannot be the home
+  // of a site that is not opened: with music off it falls back to the video one.
+  if (data.home === 'yt-music' && data.hideYTMusic) {
+    data.home = 'yt'
+  }
   if (data.headerPosition !== 'bottom') {
     data.headerPosition = 'top'
   }
@@ -304,7 +319,8 @@ export const getSettingsSnapshot = (value: Partial<Store> | undefined = settings
   language: normalizeI18nLanguage(value?.language),
   librarySort: value?.librarySort === 'oldest' || value?.librarySort === 'title' ? value.librarySort : 'newest',
   libraryFolderId: typeof value?.libraryFolderId === 'string' ? value.libraryFolderId : null,
-  home: value?.home === 'yt-music' ? 'yt-music' : 'yt',
+  hideYTMusic: value?.hideYTMusic !== false,
+  home: value?.home === 'yt-music' && value?.hideYTMusic === false ? 'yt-music' : 'yt',
 
   autoHideHeader: Boolean(value?.autoHideHeader),
   autoHideSidebar: Boolean(value?.autoHideSidebar),
@@ -323,6 +339,7 @@ export const getSettingsSnapshot = (value: Partial<Store> | undefined = settings
   hideShorts: typeof value?.hideShorts === 'boolean' ? value.hideShorts : true,
   hideShortsInNavbar: Boolean(value?.hideShortsInNavbar),
   hideMixPlaylist: Boolean(value?.hideMixPlaylist),
+  shelfOnFeed: typeof value?.shelfOnFeed === 'boolean' ? value.shelfOnFeed : true,
   keepHistory: typeof value?.keepHistory === 'boolean' ? value.keepHistory : true,
   replaceWatchNavigation: Boolean(value?.replaceWatchNavigation),
   forceLandscape: value?.forceLandscape === true,
@@ -400,7 +417,8 @@ export const settings$ = observable<Store>({
     settings$.language.set(normalizeI18nLanguage(language))
   },
   home: 'yt',
-  isYTMusic: (): boolean => settings$.home.get() === 'yt-music',
+  hideYTMusic: true,
+  isYTMusic: (): boolean => settings$.home.get() === 'yt-music' && !settings$.hideYTMusic.get(),
 
   autoHideHeader: false,
   autoHideSidebar: false,
@@ -416,6 +434,7 @@ export const settings$ = observable<Store>({
   hideShorts: true,
   hideShortsInNavbar: false,
   hideMixPlaylist: false,
+  shelfOnFeed: true,
   keepHistory: true,
   replaceWatchNavigation: false,
   forceLandscape: false,

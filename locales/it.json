@@ -116,6 +116,8 @@
     "downloadHistory": "Cronologia download",
     "starting": "Avvio in corso...",
     "downloadComplete": "Download completato",
+    "cancelDownload": "Annulla",
+    "downloadCancelled": "Download annullato",
     "downloadFailed": "Download non riuscito",
     "downloadErrorBlocked": "YouTube ha rifiutato questo download. Richiede un token che yt-dlp non è ancora in grado di generare, quindi al momento questo video non può essere scaricato: la maggior parte degli altri video funziona comunque.",
     "downloadErrorSignIn": "YouTube richiede una sessione autenticata per questo video. Attiva \"Usa i miei cookie\" e riprova.",
@@ -308,6 +310,7 @@
       "unsupported": "Questa coppia di lingue non è disponibile su questo dispositivo"
     },
     "hideShorts": "Nascondi gli Short nella sequenza",
+    "hideYTMusic": "Nascondi YouTube Music",
     "hideShortsInNavbar": "Nascondi gli Short nella barra di navigazione",
     "hideMixPlaylist": "Nascondi playlist mix",
     "miniPlayer": "Mini player",
@@ -526,6 +529,21 @@
       "chaptersHint": "Vai a un capitolo dal pannello a schermo intero",
       "replayHints": "Mostra di nuovo i suggerimenti",
       "replayHintsDone": "I suggerimenti appariranno sul prossimo video"
+    },
+    "shelfOnFeed": "Continua a guardare sopra il feed",
+    "toolbarButton": {
+      "library": "Libreria",
+      "back": "Indietro",
+      "forward": "Inoltra",
+      "home": "Home",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Velocità di riproduzione",
+      "quality": "Qualità video",
+      "sleepTimer": "Timer di spegnimento",
+      "queue": "Coda",
+      "scripts": "Script appuntati",
+      "moveUp": "Sposta su",
+      "moveDown": "Sposta giù"
     }
   },
   "native": {
@@ -648,7 +666,9 @@
   },
   "queue": {
     "removed": "Rimosso dalla coda",
-    "cleared": "Coda svuotata"
+    "cleared": "Coda svuotata",
+    "upNextPosition": "Prossimo · {{index}} di {{total}}",
+    "upNextCancel": "Annulla il prossimo video"
   },
   "common": {
     "on": "Attivo",
@@ -682,11 +702,20 @@
     "copied": "Copiato",
     "controls": "Controlli del lettore",
     "captions": "Sottotitoli",
-    "chapters": "Capitoli"
+    "chapters": "Capitoli",
+    "view": "Vista",
+    "fit": "Adatta",
+    "fill": "Riempi"
   },
   "gestures": {
     "dragScrub": "Trascina per scorrere",
     "doubleTap": "Doppio tocco sul lato: 10 secondi",
     "holdSpeed": "Tieni premuto per 2×"
+  },
+  "taskbar": {
+    "previous": "Precedente",
+    "play": "Riproduci",
+    "pause": "Pausa",
+    "next": "Successivo"
   }
 }

@@ -25,6 +25,20 @@ describe('settings', () => {
     }
   })
 
+  it('hides YouTube Music by default, and an explicitly kept music home survives only when it is on', () => {
+    expect(getSettingsSnapshot({}).hideYTMusic).toBe(true)
+    expect(normalizePartialSettings()?.hideYTMusic).toBe(true)
+    // A stored snapshot from before the switch existed has no key at all; it
+    // still lands on "hidden", which is what the fork ships.
+    expect(getSettingsSnapshot({ home: 'yt-music' }).hideYTMusic).toBe(true)
+    expect(getSettingsSnapshot({ home: 'yt-music' }).home).toBe('yt')
+    expect(getSettingsSnapshot({ hideYTMusic: false, home: 'yt-music' }).home).toBe('yt-music')
+    expect(getSettingsSnapshot({ hideYTMusic: true, home: 'yt-music' }).home).toBe('yt')
+    // The same answer from the persisted side, which is what a cold start reads.
+    expect(normalizeSettings({ home: 'yt-music' } as Partial<SettingsSnapshot>)?.home).toBe('yt')
+    expect(normalizeSettings({ hideYTMusic: false, home: 'yt-music' })?.home).toBe('yt-music')
+  })
+
   it('keeps proxy credentials out of backup and sync snapshots', () => {
     const snapshot = getSettingsSnapshot({ proxyUsername: 'device user', proxyPassword: 'device password' })
     expect(snapshot).not.toHaveProperty('proxyUsername')

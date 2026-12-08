@@ -30,6 +30,9 @@ internal class NouYtDlp(private val context: Context) {
   data class DownloadResult(
     val lastLine: String,
     val savedPath: String,
+    /* What actually landed, so the finished card can say how big it is instead of
+     * leaving the person to go and look. */
+    val sizeBytes: Long = 0L,
   )
 
   fun ensureInitialized() {
@@ -297,6 +300,7 @@ internal class NouYtDlp(private val context: Context) {
     formatId: String,
     outputDir: String,
     useCookies: Boolean,
+    downloadId: String,
     onProgress: (progress: Float, etaInSeconds: Long, line: String?) -> Unit,
   ): DownloadResult {
     val destination = if (outputDir.startsWith("content://")) Uri.parse(outputDir) else null
@@ -310,6 +314,10 @@ internal class NouYtDlp(private val context: Context) {
     ensureInitialized()
 
     val tempDir = File(context.cacheDir, "yt-dlp-download-${System.currentTimeMillis()}").apply { mkdirs() }
+    // Named after the request rather than the url: two formats of the same video
+    // can be downloading at once, and only the process a person pressed cancel on
+    // should stop.
+    val processId = downloadId.ifBlank { "nou-${System.currentTimeMillis()}" }
     val cookiesFile = if (useCookies) writeCookiesFile() else null
     val request = YoutubeDLRequest(url)
     val isMp3 = formatId == "bestaudio-mp3"
@@ -333,13 +341,19 @@ internal class NouYtDlp(private val context: Context) {
       // yt-dlp copies the existing Opus stream into an Ogg container.
       request.addOption("--extract-audio")
       request.addOption("--audio-format", "opus")
+      // Cover art in Ogg needs mutagen, which the bundled Python ships.
+      request.addOption("--add-metadata")
+      request.addOption("--embed-thumbnail")
     } else if (isCuratedFormat) {
       request.addOption("--merge-output-format", "mp4")
     }
     var lastLine = ""
 
     try {
-      YoutubeDL.getInstance().execute(request) { progress, etaInSeconds, line ->
+      // The process is named so it can be killed from outside while it runs: an
+      // execute() that has already started is otherwise unstoppable, and a stall on
+      // a bad format could only be ended by ending the app.
+      YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
         lastLine = line ?: lastLine
         onProgress(progress, etaInSeconds, line)
       }
@@ -354,11 +368,22 @@ internal class NouYtDlp(private val context: Context) {
       return DownloadResult(
         lastLine = lastLine,
         savedPath = savedUri.toString(),
+        sizeBytes = outputFile.length(),
       )
     } finally {
       cookiesFile?.delete()
       tempDir.deleteRecursively()
     }
+  }
+
+  /**
+   * Kills a running download by the id it was started with. yt-dlp itself has no
+   * cancel: the library's execute() blocks until the process it spawned exits, so
+   * taking the process away is what makes it return (as a CanceledException).
+   */
+  fun cancelDownload(downloadId: String): Boolean {
+    if (downloadId.isBlank()) return false
+    return runCatching { YoutubeDL.getInstance().destroyProcessById(downloadId) }.getOrDefault(false)
   }
 
   fun update() {

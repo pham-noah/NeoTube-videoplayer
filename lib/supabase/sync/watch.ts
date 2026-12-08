@@ -10,6 +10,12 @@ import { bookmarksSyncer } from './bookmarks'
 import { foldersSyncer } from './folders'
 import { settingsSyncer } from './settings'
 import { userStylesSyncer } from './user-styles'
+import { queueSyncer } from './queue'
+import { historySyncer } from './history'
+import { queue$ } from '@/states/queue'
+import { history$ } from '@/states/history'
+import { getQueueSignature } from '@/lib/sync-queue'
+import { getHistorySignature } from '@/lib/sync-history'
 import { canSync } from './session'
 
 const logger = createLogger('sync', { devOnly: true })
@@ -95,6 +101,52 @@ export function watchLocalSyncChanges(options: {
         if (canSync()) {
           foldersSyncer.scheduleSync()
         }
+      }
+    }),
+
+    queue$.onChange(({ value, getPrevious }) => {
+      if (queueSyncer.isApplyingRemote() || !ready(queue$)) {
+        return
+      }
+
+      const previous = getPrevious()
+      if (!previous) {
+        return
+      }
+
+      // Playback touches lastPlayedUrl far more often than the list itself, and
+      // that pointer is exactly what the other device resumes from.
+      if (getQueueSignature(value) === getQueueSignature(previous)) {
+        return
+      }
+
+      logger.log('detected local queue change')
+      queueSyncer.markDirty()
+      if (canSync()) {
+        queueSyncer.scheduleSync()
+      }
+    }),
+
+    history$.bookmarks.onChange(({ value, getPrevious }) => {
+      if (historySyncer.isApplyingRemote() || !ready(history$)) {
+        return
+      }
+
+      const previous = getPrevious()
+      if (!previous) {
+        return
+      }
+
+      // Only what would travel is compared: the cut at HISTORY_SYNC_LIMIT means
+      // an entry falling off the end is not a change worth a write.
+      if (getHistorySignature(value ?? []) === getHistorySignature(previous)) {
+        return
+      }
+
+      logger.log('detected local history change')
+      historySyncer.markDirty()
+      if (canSync()) {
+        historySyncer.scheduleSync()
       }
     }),
   ]

@@ -104,6 +104,8 @@
     "activeDownloads": "Aktywne pobierania",
     "starting": "Rozpoczynanie...",
     "downloadComplete": "Pobieranie zakończone",
+    "cancelDownload": "Anuluj",
+    "downloadCancelled": "Pobieranie anulowane",
     "downloadHistory": "Historia pobierania",
     "downloadFailed": "Błąd pobierania",
     "failedToLoadFormats": "Nie udało się załadować formatów",
@@ -275,6 +277,7 @@
     "showHistoryButtonInHeader": "Pokaż przycisk Historia na pasku narzędzi",
     "doubleTapToToggleHeader": "Kliknij dwukrotnie stronę, aby ukryć lub wyświetlić pasek narzędzi",
     "hideShorts": "Ukryj Shorts na osi czasu",
+    "hideYTMusic": "Ukryj YouTube Music",
     "hideShortsInNavbar": "Ukryj Shorts na pasku nawigacji",
     "hideMixPlaylist": "Ukryj playlistę Miks",
     "miniPlayer": "Mini odtwarzacz",
@@ -531,6 +534,21 @@
       "chaptersHint": "Przejdź do rozdziału z panelu pełnoekranowego",
       "replayHints": "Pokaż wskazówki ponownie",
       "replayHintsDone": "Wskazówki pojawią się przy następnym filmie"
+    },
+    "shelfOnFeed": "Kontynuuj oglądanie nad kanałem",
+    "toolbarButton": {
+      "library": "Biblioteka",
+      "back": "Wstecz",
+      "forward": "Dalej",
+      "home": "Ekran główny",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Prędkość odtwarzania",
+      "quality": "Jakość wideo",
+      "sleepTimer": "Wyłącznik czasowy",
+      "queue": "Kolejka",
+      "scripts": "Przypięte skrypty",
+      "moveUp": "Przenieś w górę",
+      "moveDown": "Przenieś w dół"
     }
   },
   "native": {
@@ -662,7 +680,9 @@
   },
   "queue": {
     "removed": "Usunięto z kolejki",
-    "cleared": "Kolejka wyczyszczona"
+    "cleared": "Kolejka wyczyszczona",
+    "upNextPosition": "Następny · {{index}} z {{total}}",
+    "upNextCancel": "Anuluj następny film"
   },
   "common": {
     "on": "Wł.",
@@ -696,11 +716,20 @@
     "copied": "Skopiowano",
     "controls": "Sterowanie odtwarzaczem",
     "captions": "Napisy",
-    "chapters": "Rozdziały"
+    "chapters": "Rozdziały",
+    "view": "Widok",
+    "fit": "Dopasuj",
+    "fill": "Wypełnij"
   },
   "gestures": {
     "dragScrub": "Przeciągnij, aby przewijać",
     "doubleTap": "Dwukrotne dotknięcie boku: 10 sekund",
     "holdSpeed": "Przytrzymaj, aby 2×"
+  },
+  "taskbar": {
+    "previous": "Poprzedni",
+    "play": "Odtwórz",
+    "pause": "Wstrzymaj",
+    "next": "Następny"
   }
 }

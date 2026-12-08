@@ -33,6 +33,16 @@ export const DesktopTabView: React.FC<{
   const preferH264 = useValue(settings$.preferH264)
   const clickbaitThumbnail = useValue(settings$.clickbaitThumbnail)
 
+  /* A tab only takes its agent when it loads, so a change to it -- desktop
+   * mode, the desktop-site toggle, a custom agent -- has to go through loadURL
+   * again; assigning it to the live page does nothing. */
+  const reloadForUserAgent = useCallback(() => {
+    const webview = webviewRef.current
+    if (!webview || !readyRef.current || !isActive || webview.getUserAgent() === userAgent) return
+
+    void webview.loadURL(webview.getURL(), { userAgent }).catch(() => undefined)
+  }, [isActive, userAgent])
+
   const syncUserStylesToWebview = useCallback(() => {
     if (!readyRef.current) return
     const snapshot = getUserStylesSnapshot()
@@ -102,8 +112,12 @@ export const DesktopTabView: React.FC<{
         return
       }
     } catch {}
-    webview.src = tab.url
-  }, [tab.url])
+    if (readyRef.current) {
+      void webview.loadURL(tab.url, { userAgent }).catch(() => undefined)
+    } else {
+      webview.src = tab.url
+    }
+  }, [tab.url, userAgent])
 
   useEffect(() => {
     const webview = webviewRef.current
@@ -132,6 +146,7 @@ export const DesktopTabView: React.FC<{
       syncBlocklistToWebview()
       syncSettingsToWebview()
       refreshCanGoBack()
+      reloadForUserAgent()
     }
     const onStartLoading = () => tabs$.setTabLoading(true, index)
     const onStopLoading = () => tabs$.setTabLoading(false, index)
@@ -190,11 +205,16 @@ export const DesktopTabView: React.FC<{
     isActive,
     onMessage,
     refreshCanGoBack,
+    reloadForUserAgent,
     syncBlocklistToWebview,
     syncSettingsToWebview,
     syncUserStylesToWebview,
     toggleShorts,
   ])
+
+  useEffect(() => {
+    reloadForUserAgent()
+  }, [reloadForUserAgent])
 
   useObserveEffect(settings$.hideShorts, ({ value }) => toggleShorts(value))
   useObserveEffect(settings$.sponsorBlock, () => syncSettingsToWebview())

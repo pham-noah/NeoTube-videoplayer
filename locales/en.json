@@ -140,6 +140,8 @@
     "downloadHistory": "Download History",
     "starting": "Starting...",
     "downloadComplete": "Download complete",
+    "cancelDownload": "Cancel",
+    "downloadCancelled": "Download cancelled",
     "downloadFailed": "Download failed",
     "downloadErrorBlocked": "YouTube refused this download. It requires a token yt-dlp cannot produce yet, so this video cannot be downloaded for now — most other videos still work.",
     "downloadErrorSignIn": "YouTube wants a signed-in session for this video. Turn on \"Use my cookies\" and try again.",
@@ -353,6 +355,7 @@
       "unsupported": "This language pair is unavailable on this device"
     },
     "hideShorts": "Hide shorts in timeline",
+    "hideYTMusic": "Hide YouTube Music",
     "hideShortsInNavbar": "Hide shorts in navbar",
     "hideMixPlaylist": "Hide mix playlist",
     "miniPlayer": "Mini player",
@@ -504,7 +507,7 @@
     "importTakeout": "Import from YouTube takeout",
     "exportLabel": "Export bookmarks to a CSV file",
     "importSettings": "Import settings",
-    "importSettingsDescription": "Restore settings from a NeoTube settings file",
+    "importSettingsDescription": "Restore settings from a NouTube settings file",
     "importSettingsConfirm": "This replaces your current settings, blocklist, user styles and custom scripts. Continue?",
     "importSettingsWithScriptsConfirm": "This file contains {{count}} enabled custom script(s), which can run code inside YouTube. Only continue if you trust the file. Your current settings, blocklist, user styles and custom scripts will be replaced.",
     "importSettingsDone": "Imported: {{sections}}",
@@ -517,11 +520,11 @@
     "cookieFaq": "How to inject cookies",
     "injectCookieAction": "Inject cookie",
     "groupYouTube": "YouTube",
-    "groupNouTube": "NeoTube",
+    "groupNouTube": "NouTube",
     "preferencesComments": "Comments",
     "sidebar": "Sidebar",
     "preferencesYouTubeHint": "YouTube preferences",
-    "preferencesNouTubeHint": "NeoTube preferences",
+    "preferencesNouTubeHint": "NouTube preferences",
     "accent": {
       "label": "Accent color",
       "hint": "One accent for the app and the YouTube glass theme.",
@@ -579,7 +582,8 @@
       "chaptersHint": "Jump to a chapter from the fullscreen panel",
       "replayHints": "Show the hints again",
       "replayHintsDone": "The hints will show on the next video"
-    }
+    },
+    "shelfOnFeed": "Continue watching above the feed"
   },
   "native": {
     "format_bestQuality": "Best quality",
@@ -694,7 +698,9 @@
   },
   "queue": {
     "removed": "Removed from the queue",
-    "cleared": "Queue cleared"
+    "cleared": "Queue cleared",
+    "upNextPosition": "Up next · {{index}} of {{total}}",
+    "upNextCancel": "Cancel the next video"
   },
   "common": {
     "on": "On",
@@ -761,6 +767,9 @@
     "copied": "Copied",
     "controls": "Player controls",
     "captions": "Captions",
-    "chapters": "Chapters"
+    "chapters": "Chapters",
+    "view": "View",
+    "fit": "Fit",
+    "fill": "Fill"
   }
 }

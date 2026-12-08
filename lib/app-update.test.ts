@@ -128,6 +128,14 @@ describe('formatSize', () => {
     expect(formatSize(null)).toBe('')
     expect(formatSize(0)).toBe('')
   })
+
+  /* A film-length video is past a gigabyte, and "1434 MB" is a worse answer
+   * than "1.4 GB". APKs stay in the MB branch, so the updater is unaffected. */
+  it('switches to gigabytes at 1024 MB', () => {
+    expect(formatSize(1024 * 1024 * 1024 - 1024)).toBe('1024 MB')
+    expect(formatSize(1.4 * 1024 * 1024 * 1024)).toBe('1.4 GB')
+    expect(formatSize(12.6 * 1024 * 1024 * 1024)).toBe('13 GB')
+  })
 })
 
 describe('repoSlug', () => {

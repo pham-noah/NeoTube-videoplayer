@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { clampSeek, parseChapters, parseClock, scrubTarget } from './seek'
+import { clampSeek, chapterAt, parseChapters, parseClock, scrubTarget } from './seek'
 
 describe('clampSeek', () => {
   it('steps backwards and forwards inside the clip', () => {
@@ -63,6 +63,30 @@ describe('parseChapters', () => {
   it('stops at the limit', () => {
     const text = Array.from({ length: 20 }, (_, index) => `${index}:00 Part ${index}`).join('\n') // cspell:disable-line
     expect(parseChapters(text, 3)).toHaveLength(3)
+  })
+})
+
+describe('chapterAt', () => {
+  const chapters = parseChapters('0:00 Intro\n2:00 The meadow\n5:30 Home')
+
+  it('names the chapter a position falls inside', () => {
+    expect(chapterAt(0, chapters)?.label).toBe('Intro')
+    expect(chapterAt(119, chapters)?.label).toBe('Intro')
+    expect(chapterAt(120, chapters)?.label).toBe('The meadow')
+    expect(chapterAt(9_999, chapters)?.label).toBe('Home')
+  })
+
+  it('has no answer before the first stamp', () => {
+    expect(chapterAt(-1, [])).toBeUndefined()
+    expect(chapterAt(10, parseChapters('1:00 Later'))).toBeUndefined()
+  })
+
+  /* Authors do write a recap after the intro, so the stamps are not always in
+   * playback order; the nearest one before the position is still the answer. */
+  it('takes the nearest stamp, not the last line written', () => {
+    const outOfOrder = parseChapters('0:00 Intro\n2:00 Recap\n1:00 First part')
+    expect(chapterAt(90, outOfOrder)?.label).toBe('First part')
+    expect(chapterAt(150, outOfOrder)?.label).toBe('Recap')
   })
 })
 

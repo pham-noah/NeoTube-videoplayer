@@ -1,9 +1,11 @@
 import { getFullscreenElement, getFullscreenVideo, isFullscreenNow } from '../lib/fullscreen'
-import { SEEK_STEP_SECONDS, scrubTarget } from '../lib/seek'
+import { SEEK_STEP_SECONDS, chapterAt, parseChapters, scrubTarget, type Chapter } from '../lib/seek'
 import { formatTime } from '../lib/watch-progress'
+import { beginFullscreenTransition } from './fullscreen-transition'
 import { getLevelControl, type LevelControl } from './player-levels'
 import { playerOptions } from './player-options'
 import { flashBadge, playerVideo, seekTo, seekStacked } from './seek'
+import { readVideoInfo } from './video-info'
 
 const SWIPE_THRESHOLD_PX = 56
 const PREVENT_SCROLL_THRESHOLD_PX = 4
@@ -24,9 +26,16 @@ const LEVEL_ZONE_RATIO = 0.2
 const LEVEL_SPAN_PX = 260
 
 /* The position a drag is aiming at, plus the clip's length when it is known, in
- * the same shape the double-tap badge uses. */
-const scrubNote = (to: number, duration: number) =>
-  Number.isFinite(duration) && duration > 0 ? `${formatTime(to)} / ${formatTime(duration)}` : formatTime(to)
+ * the same shape the double-tap badge uses. A drag that lands inside a chapter
+ * says which one: on a portrait watch page that is the only place chapters are
+ * ever named while the video plays, because the list itself lives behind the
+ * description. */
+const scrubNote = (to: number, duration: number, chapters: Chapter[] = []) => {
+  const clock =
+    Number.isFinite(duration) && duration > 0 ? `${formatTime(to)} / ${formatTime(duration)}` : formatTime(to)
+  const chapter = chapterAt(to, chapters)
+  return chapter?.label ? `${chapter.label} · ${clock}` : clock
+}
 
 /* A tap is only a tap while it stays put: past either of these it is a swipe, or
  * a scroll the page should have. The release has to arrive inside TAP_MAX_MS or
@@ -42,6 +51,13 @@ const DOUBLE_TAP_DISTANCE_PX = 56
 const HOLD_MS = 380
 const HOLD_MAX_MOVE_PX = 14
 const HOLD_RATE = 2
+
+/* Only the middle half of the picture arms the hold. The outer quarter of each
+ * side is where a brightness or volume drag starts in fullscreen, and a finger
+ * that settles there for 380 ms before it moves was turning into 2x and
+ * cancelling a slider drag that had only just begun. 0.25 per side leaves the
+ * level zones, which begin a fifth in, with a margin before the hold can arm. */
+const HOLD_ZONE_RATIO = 0.25
 
 /* An edge level engages at exactly the distance that ends a tap, so the two
  * decisions cannot overlap: a tap that drifts is still a tap, and one more pixel
@@ -106,6 +122,10 @@ interface GestureState {
   claimed: boolean
   mode: 'idle' | 'scrub' | 'level'
   scrubTo: number | null
+  /* Read the first time a drag actually scrubs, not when the finger lands: the
+   * description has to be read out of the page to get them, and a tap is not a
+   * scrub. */
+  chapters: Chapter[] | null
   /* value is what this drag has set so far: the control reads back from the
    * platform, which lags a move behind and still reports the saved value for
    * brightness, so the drag keeps its own number and persists that one. */
@@ -134,7 +154,11 @@ function resolvePlayer(target: Element, x: number, y: number, doc: Document): El
 }
 
 function isGesturesBlocked(doc: Document): boolean {
-  if (doc.location?.hostname === 'music.youtube.com') return true
+  // The music site is a page of its own -- queue, transport bar, its own player
+  // chrome -- and claiming its taps would take all of that away from the
+  // listener. Once the picture is fullscreen there is nothing else on the
+  // screen, which is exactly the shape the gestures were built for.
+  if (doc.location?.hostname === 'music.youtube.com') return !isFullscreenNow(doc)
   if (doc.location?.pathname !== '/watch') return true
   if (doc.documentElement?.classList.contains('_nou_native_mini')) return true
   if (doc.getElementById('_nou_lock_overlay') || doc.getElementById('_nou_fs_panel')) return true
@@ -180,6 +204,15 @@ function enterFullscreen(doc: Document, win: Window, player: Element) {
 }
 
 export function exitFullscreen(doc: Document) {
+  // The entry side is covered by the click listener in player.ts; leaving goes
+  // straight to the document, so the transition hold has to be taken here.
+  beginFullscreenTransition(doc)
+  // The same goes for the intent that lets the shell turn the window at the tap
+  // rather than after its own onHideCustomView (see NouTubeView). Guarded: the
+  // web player and the extension have no bridge, an older shell no method, and a
+  // document on its own no window at all.
+  const win = doc.defaultView
+  win?.NouTubeI?.setFullscreenExitIntent?.(win?.NouTubeToken || '')
   if (doc.fullscreenElement) {
     Promise.resolve(doc.exitFullscreen?.()).catch(() => {})
     return
@@ -402,6 +435,16 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       claimTouch(event)
     }
     const width = win.innerWidth || 1
+    // The middle of the player, not the whole of it. In fullscreen the sides
+    // belong to the brightness and volume drags, and this timer disarms only on a
+    // move past HOLD_MAX_MOVE_PX while a level locks at twelve pixels, so a finger
+    // resting at an edge used to become 2x and cancel the drag underneath it.
+    const rect = player.getBoundingClientRect()
+    const zoneLeft = rect.width > 0 ? rect.left : 0
+    const zoneWidth = rect.width > 0 ? rect.width : width
+    const inHoldZone =
+      touch.clientX >= zoneLeft + zoneWidth * HOLD_ZONE_RATIO &&
+      touch.clientX <= zoneLeft + zoneWidth * (1 - HOLD_ZONE_RATIO)
     const edgeControl =
       options.edgeLevels && inFullscreen && touch.clientX <= width * LEVEL_ZONE_RATIO
         ? getLevelControl('brightness', win)
@@ -425,17 +468,18 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       claimed,
       mode: 'idle',
       scrubTo: null,
+      chapters: null,
       level: edgeControl ? { control: edgeControl, base: edgeControl.value, value: edgeControl.value } : null,
     }
     gesture = state
 
-    // Armed for every touch on the video: it only fires if the finger is still
-    // down and still after HOLD_MS, and onTouchMove disarms it the moment the
-    // touch turns into a swipe. Switched off, no timer is armed at all. Never on
-    // a tap that belongs to a double tap: that finger is on its way up again, and
-    // a timer armed here would race its release.
+    // Armed for every touch on the middle of the picture: it only fires if the
+    // finger is still down and still after HOLD_MS, and onTouchMove disarms it the
+    // moment the touch turns into a swipe. Switched off, no timer is armed at all.
+    // Never on a tap that belongs to a double tap: that finger is on its way up
+    // again, and a timer armed here would race its release.
     clearHoldTimer()
-    if (options.holdSpeed && !claimed) {
+    if (options.holdSpeed && inHoldZone && !claimed) {
       holdTimer = win.setTimeout(() => {
         holdTimer = null
         if (gesture !== state || state.cancelled || held) return
@@ -464,6 +508,14 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
     }
   }
 
+  /* Chapters for the badge note, read once per gesture and only if a drag turns
+   * into a scrub. Off means off: the same switch that governs the fullscreen
+   * chips governs this. */
+  const chaptersFor = (state: GestureState) =>
+    (state.chapters ??= playerOptions(win).chapters
+      ? parseChapters(readVideoInfo(win, doc)?.description ?? '', 10)
+      : [])
+
   /* A drag keeps its badge alive for as long as the finger is down; re-flashing
    * it with a lifetime is what lets it fade, so the last value stays readable for
    * a moment after the release instead of vanishing under the thumb. */
@@ -474,7 +526,7 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       flashBadge(doc, {
         shape: 'pill',
         title: `${moved >= 0 ? '+' : '−'}${Math.abs(Math.round(moved))} s`,
-        note: scrubNote(to, state.duration),
+        note: scrubNote(to, state.duration, chaptersFor(state)),
       })
       return
     }
@@ -575,7 +627,7 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       flashBadge(doc, {
         shape: 'pill',
         title: `${moved >= 0 ? '+' : '−'}${Math.abs(Math.round(moved))} s`,
-        note: scrubNote(to, gesture.duration),
+        note: scrubNote(to, gesture.duration, chaptersFor(gesture)),
         ms: 0,
       })
       return
@@ -724,7 +776,15 @@ export function attachPlayerGestureListeners(doc: Document, win: Window) {
       // rebuilt around it: take the click rather than let it land on whatever the
       // fullscreen player has under the thumb.
       suppressedClicksUntil = Date.now() + 400
-      enterFullscreen(doc, win, current.player)
+      // On a phone m.youtube reads the same swipe as "go fullscreen" itself. If it
+      // got there first, clicking the player's button as well toggles straight back
+      // out, so the click is only made while the page is still laid out normally.
+      // The intent is marked either way: the shell rotates on that, and the page
+      // does not tell it.
+      win.NouTubeFsIntent = Date.now()
+      if (!getFullscreenElement(doc)) {
+        enterFullscreen(doc, win, current.player)
+      }
     } else if (current.startedFullscreen && dy >= SWIPE_THRESHOLD_PX) {
       suppressedClicksUntil = Date.now() + 400
       exitFullscreen(doc)

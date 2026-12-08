@@ -105,6 +105,8 @@
     "downloadHistory": "İndirme Geçmişi",
     "starting": "Başlatılıyor...",
     "downloadComplete": "İndirme tamamlandı",
+    "cancelDownload": "İptal",
+    "downloadCancelled": "İndirme iptal edildi",
     "downloadFailed": "İndirme başarısız oldu",
     "failedToLoadFormats": "Formatlar yüklenemedi",
     "playbackSpeed": "Oynatma hızı",
@@ -126,7 +128,13 @@
     "pinFormat": "Varsayılan biçim olarak sabitle",
     "unpinFormat": "Varsayılan biçim sabitlemesini kaldır",
     "clearQueueConfirm": "Sıra temizlensin mi?",
-    "clearQueueBody": "Sıradaki tüm videolar kaldırılacak. Bu geri alınabilir."
+    "clearQueueBody": "Sıradaki tüm videolar kaldırılacak. Bu geri alınabilir.",
+    "useDownloadsFolder": "İndirilenler klasörünü kullan",
+    "failedToSelectFolder": "Klasör seçilemedi. Lütfen tekrar deneyin.",
+    "downloadIosHint": "Mevcut olduğunda tek bir MP4 indirir. Yalnızca kaydetme izniniz olan videoları indirin.",
+    "exportDownload": "Dışa aktar",
+    "downloadErrorSignInIos": "YouTube bu video için oturum açılmasını istiyor, bu iOS'ta desteklenmiyor.",
+    "downloadErrorFormatIos": "Bu video için uyumlu bir progressive MP4 formatı mevcut değil."
   },
   "update": {
     "check": "Güncellemeleri denetle",
@@ -240,6 +248,7 @@
     "showBackButtonInHeader": "Araç çubuğunda Geri butonunu göster",
     "showForwardButtonInHeader": "Araç çubuğunda İleri butonunu göster",
     "hideShorts": "Zaman tünelinde Shorts videolarını gizle",
+    "hideYTMusic": "YouTube Music'i gizle",
     "hideShortsInNavbar": "Gezinti çubuğunda Shorts'u gizle",
     "hideMixPlaylist": "Karma (Mix) oynatma listelerini gizle",
     "miniPlayer": "Küçük oynatıcı",
@@ -290,6 +299,9 @@
         },
         "hideEndScreens": {
           "label": "Kapanış görüntülerini gizle"
+        },
+        "hideComments": {
+          "label": "Yorumları gizle"
         }
       },
       "custom": {
@@ -390,7 +402,13 @@
       "host": "Vekil sunucu ana bilgisayarı",
       "port": "Vekil sunucu bağlantı noktası",
       "hostPlaceholder": "Vekil sunucu adresi (Örneğin: 127.0.0.1 veya proxy.example.com)",
-      "portPlaceholder": "Örneğin: 1080"
+      "portPlaceholder": "Örneğin: 1080",
+      "username": "Kullanıcı adı",
+      "password": "Şifre",
+      "credentialsHint": "İsteğe bağlı. Değişiklikler yazmayı bıraktıktan kısa bir süre sonra uygulanır. Kimlik bilgileri bu cihazda kalır; yedeklemelerden ve eşitlemeden hariç tutulur. Kimlik doğrulama etkinken bu cihazdaki diğer uygulamalar yerel proxy aktarıcısını kullanabilir.",
+      "applyFailed": "Proxy ayarları uygulanamadı.",
+      "credentialsHintIos": "İsteğe bağlı. Değişiklikler yazmayı bıraktıktan kısa bir süre sonra uygulanır. Kimlik bilgileri bu cihazda kalır; yedeklemelerden ve eşitlemeden hariç tutulur.",
+      "iosRequires17": "iOS 16'da HTTP proxy yalnızca akışlar için kullanılabilir. Gezinme proxy'si, SOCKS ve kimlik doğrulama iOS 17 veya üzerini gerektirir."
     },
     "toolbar": "Araç çubuğu",
     "toolbarButtons": "Araç çubuğu düğmeleri",
@@ -512,7 +530,26 @@
       "chaptersHint": "Tam ekran panelinden bir bölüme atla",
       "replayHints": "İpuçlarını yeniden göster",
       "replayHintsDone": "İpuçları bir sonraki videoda görünecek"
-    }
+    },
+    "shelfOnFeed": "Akışın üstünde izlemeye devam et",
+    "toolbarButton": {
+      "library": "Kitaplık",
+      "back": "Geri",
+      "forward": "İleri",
+      "home": "Ana Sayfa",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Oynatma hızı",
+      "quality": "Video kalitesi",
+      "sleepTimer": "Uyku zamanlayıcısı",
+      "queue": "Sıra",
+      "scripts": "Sabitlenen betikler",
+      "moveUp": "Yukarı taşı",
+      "moveDown": "Aşağı taşı"
+    },
+    "disableAutoplay": "Otomatik oynatmayı devre dışı bırak",
+    "disableAutoplayHint": "Önerilen sonraki videoları durdurmak için YouTube'un Otomatik Oynatma anahtarını kapalı tutun. Sıralar ve oynatma listeleri oynatılmaya devam eder.",
+    "forceLandscape": "Yatay yönlendirmeye zorla",
+    "forceLandscapeDescription": "Otomatik döndürme kapalıyken bile uygulamayı telefonlarda yatay modda tutun. Android tabletlerde ve açık katlanabilir cihazlarda bu göz ardı edilebilir."
   },
   "native": {
     "format_bestQuality": "En iyi kalite",
@@ -547,7 +584,21 @@
     "expiresAt": "Yenilenir veya süresi dolar: {{value}}",
     "legalNotice": "Abonelikler, iptal edilmedikçe otomatik olarak yenilenir. Abone olarak, Kullanım Koşullarını (EULA) ve Gizlilik İlkelerini kabul etmiş olursunuz.",
     "termsOfUse": "Kullanım Koşulları (EULA)",
-    "privacyPolicy": "Gizlilik İlkeleri"
+    "privacyPolicy": "Gizlilik İlkeleri",
+    "accountChoiceTitle": "Başka bir hesaptan veriler",
+    "accountChoiceMessage": "Bu cihazdaki yer işaretleri, klasörler, ayarlar ve stiller başka bir NouTube hesabıyla eşitlenmişti. Bunlarla ne yapacağınızı seçene kadar eşitleme duraklatıldı.",
+    "accountChoiceUseAccount": "Bu hesabın verilerini kullan",
+    "accountChoiceMerge": "Bu cihazı hesapla birleştir",
+    "accountChoiceLater": "Daha sonra",
+    "accountChoiceHint": "Bu hesabın verilerini kullanmak, bu cihazdakilerin yerini alır. Birleştirmek, yalnızca bu cihazda olanları bu hesaba ekler. Her iki durumda da önce bu cihazın bir yedeği saklanır.",
+    "accountChoiceToast": "Eşitleme duraklatıldı: Bu cihazda başka bir hesaba ait veriler var. Ne yapılacağını Ayarlar › Eşitleme bölümünden seçin.",
+    "accountChoiceFailed": "Veriler bu hesaba geçirilemedi: {{message}}",
+    "exportSwitchBackup": "Geçiş öncesine ait verileri dışa aktar",
+    "exportSwitchBackupHint": "{{date}} tarihinde kaydedildi. Yer işaretlerini CSV olarak ve ayarları Ayarlar'da içe aktarmak üzere bir yedek dosyası olarak kaydeder.",
+    "mergeBackupHint": "Başka bir cihaz, bu cihazla aynı şeylerin bazılarını değiştirdi ve onun değişiklikleri korundu. Bu cihazda bulunanları geri yükleyebilirsiniz.",
+    "restoreMergeBackup": "{{date}} tarihinden {{name}} geri yükle",
+    "backupSettings": "ayarlar",
+    "backupUserStyles": "stiller ve betikler"
   },
   "bookmarks": {
     "removed": "Yer imi kaldırıldı",
@@ -629,7 +680,9 @@
   },
   "queue": {
     "removed": "Sıradan kaldırıldı",
-    "cleared": "Sıra temizlendi"
+    "cleared": "Sıra temizlendi",
+    "upNextPosition": "Sıradaki · {{index}} / {{total}}",
+    "upNextCancel": "Sonraki videoyu iptal et"
   },
   "common": {
     "on": "Açık",
@@ -648,11 +701,35 @@
     "copied": "Kopyalandı",
     "controls": "Oynatıcı kontrolleri",
     "captions": "Alt yazılar",
-    "chapters": "Bölümler"
+    "chapters": "Bölümler",
+    "view": "Görünüm",
+    "fit": "Sığdır",
+    "fill": "Doldur"
   },
   "gestures": {
     "dragScrub": "Kaydırarak atla",
     "doubleTap": "Yana çift dokun: 10 saniye",
     "holdSpeed": "2× için basılı tut"
+  },
+  "shortcuts": {
+    "title": "Klavye kısayolları",
+    "hint": "Bir metin alanına yazarken harf kısayolları yok sayılır.",
+    "newTab": "Yeni sekme",
+    "reopenClosedTab": "Kapatılan sekmeyi yeniden aç",
+    "closeTab": "Sekmeyi kapat",
+    "selectTab": "1-9 sekmesine geç",
+    "library": "Kitaplık",
+    "history": "Geçmiş",
+    "openUrl": "URL Aç",
+    "download": "İndir",
+    "settings": "Ayarlar",
+    "shortcuts": "Klavye kısayolları",
+    "closeModal": "İletişim kutusunu veya paneli kapat"
+  },
+  "taskbar": {
+    "previous": "Önceki",
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "next": "Sonraki"
   }
 }

@@ -10,6 +10,7 @@ import { useTwColor } from '@/lib/theme'
 import { useActivePageUrl } from '@/lib/hooks/useActivePageUrl'
 import { history$ } from '@/states/history'
 import { feedGate$ } from '@/states/feed-gate'
+import { settings$ } from '@/states/settings'
 import { updateUrl } from '@/states/ui'
 import { feedGateReason } from '@/lib/feed-gate'
 import { resumeUrl, unfinishedForHome } from '@/lib/watch-progress'
@@ -24,13 +25,15 @@ const SHELF_SIZE = 10
  * person stopped halfway through, ready to pick back up.
  *
  * It sits under the notice rather than over the page, so it takes the dead
- * feed's place instead of covering anything live.
+ * feed's place instead of covering anything live -- and above a feed that did
+ * arrive, where it is the shortest route back to the video that was left.
  */
 export function KeepWatchingShelf() {
   const { t } = useTranslation()
   const tw = useTwColor()
   const bookmarks = useValue(history$.bookmarks)
   const gate = useValue(feedGate$)
+  const settings = useValue(settings$)
   const activePageUrl = useActivePageUrl()
   const [hidden, setHidden] = useState(false)
 
@@ -39,16 +42,21 @@ export function KeepWatchingShelf() {
   // Only where the page is genuinely empty. The cookie sheet gets its answer
   // first; a page that still has videos does not need a shelf above them.
   const emptyFeed = reason === 'signed-out' || reason === 'history' || reason === 'empty'
+  // A feed with videos gets the shelf too, if the setting is on: the reason to
+  // open the app is usually the video left halfway through, and scrolling past
+  // forty recommendations to find it is the work this removes. Still only above
+  // a feed that arrived -- a consent sheet or a dismissed notice is not a feed.
+  const liveFeed = settings.shelfOnFeed && reason === null && !gate.empty
 
   const items = useMemo(() => {
-    if (!emptyFeed) {
+    if (!emptyFeed && !liveFeed) {
       return []
     }
     // Which home's entries belong here is filterHomeHistory's question, the one
     // the history sheet asks; see unfinishedForHome.
     return unfinishedForHome(bookmarks, home, SHELF_SIZE)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookmarks, bookmarks.length, emptyFeed, home])
+  }, [bookmarks, bookmarks.length, emptyFeed, liveFeed, home])
 
   if (hidden || items.length === 0) {
     return null

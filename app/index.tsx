@@ -1,4 +1,4 @@
-import { BackHandler } from 'react-native'
+import { ActivityIndicator, BackHandler, useColorScheme, View } from 'react-native'
 import { useEffect, useRef, useState } from 'react'
 import { useObserveEffect } from '@legendapp/state/react'
 import { ui$ } from '@/states/ui'
@@ -33,6 +33,39 @@ let lastHandledDeepLink: string | null = null
 function openDeepLink(url: string) {
   lastHandledDeepLink = url
   openSharedUrl(url)
+}
+
+/*
+ * The content bundle is 176 KB read out of the APK (copied to the cache the
+ * first time) and then turned into a string. Nothing on the page can start until
+ * it is in hand, so it is read from module evaluation rather than from the
+ * effect below: the copy and the read then overlap the native module
+ * registration, the shared-link resolution and the first layout, instead of
+ * queueing behind all of them.
+ */
+const contentJsPromise = (async () => {
+  const [{ localUri }] = await Asset.loadAsync(require('../assets/scripts/main.bjs'))
+  if (!localUri) {
+    return null
+  }
+  const res = await fetch(localUri)
+  return res.text()
+})()
+
+function BootShell() {
+  const scheme = useColorScheme()
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: scheme === 'light' ? '#ffffff' : '#000000',
+      }}
+    >
+      <ActivityIndicator />
+    </View>
+  )
 }
 
 export default function HomeScreen() {
@@ -71,14 +104,11 @@ export default function HomeScreen() {
   }, [resolvedSharedPayloads, isResolving, clearSharedPayloads])
 
   useEffect(() => {
-    ;(async () => {
-      const [{ localUri }] = await Asset.loadAsync(require('../assets/scripts/main.bjs'))
-      if (localUri) {
-        const res = await fetch(localUri)
-        const content = await res.text()
+    void contentJsPromise.then((content) => {
+      if (content) {
         setScriptOnStart(content)
       }
-    })()
+    })
 
     // @ts-expect-error
     NouTubeViewModule.addListener('log', (evt) => {
@@ -154,5 +184,7 @@ export default function HomeScreen() {
     }
   })
 
-  return nIf(scriptOnStart, <MainPage contentJs={scriptOnStart} />)
+  // The shell is drawn while the bundle is read, so a cold start shows the
+  // theme's own background and a spinner instead of an empty window.
+  return nIf(scriptOnStart, <MainPage contentJs={scriptOnStart} />) ?? <BootShell />
 }

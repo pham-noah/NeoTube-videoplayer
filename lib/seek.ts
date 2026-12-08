@@ -95,3 +95,19 @@ export function parseChapters(text: string, limit = 8): Chapter[] {
   }
   return chapters
 }
+
+/*
+ * Which chapter a position falls inside. The stamps are honoured in the order
+ * they were written, which is not always the order they play in -- authors do
+ * put a recap after the intro -- so the answer is the nearest stamp at or
+ * before the position, not the first one found.
+ */
+export function chapterAt(seconds: number, chapters: Chapter[]): Chapter | undefined {
+  let found: Chapter | undefined
+  for (const chapter of chapters) {
+    if (chapter.seconds <= seconds && (!found || chapter.seconds > found.seconds)) {
+      found = chapter
+    }
+  }
+  return found
+}

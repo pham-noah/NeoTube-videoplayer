@@ -119,6 +119,24 @@ describe('player gestures', () => {
     detach()
   })
 
+  test('leaves the player button alone when the page has already gone fullscreen', () => {
+    const { document, window, playerContainer, getFsClicks, detach } = setupDom()
+    const video = document.querySelector('video')!
+
+    // m.youtube reads the same swipe as "go fullscreen"; it gets there before the
+    // touch ends, and a click of our own would toggle that straight back off.
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 200, clientY: 200 }]))
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchmove', video, [{ clientX: 200, clientY: 120 }]))
+    Object.defineProperty(document, 'fullscreenElement', { value: playerContainer, configurable: true })
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchend', video, [], [{ clientX: 200, clientY: 120 }]))
+
+    expect(getFsClicks()).toBe(0)
+    // The shell still has to rotate, and the page never says it is in fullscreen.
+    expect(window.NouTubeFsIntent).toBeGreaterThan(0)
+    detach()
+  })
+
   test('falls back to requestFullscreen when .fullscreen-icon is absent', () => {
     const { document, getRequestFullscreenCalls, detach } = setupDom({ hasFullscreenButton: false })
     const video = document.querySelector('video')!
@@ -214,6 +232,24 @@ describe('player gestures', () => {
     swipe(edge.document, edge.document.querySelector('video')!, { x: 200, y: 10 }, { x: 200, y: 120 })
     expect(edge.getExitFullscreenCalls()).toBe(0)
     edge.detach()
+  })
+
+  /* The music site was blocked outright, which left its fullscreen picture with
+   * no gestures at all -- the one place on that site where there is nothing else
+   * on screen to conflict with. */
+  test('the music site keeps its gestures once the picture is fullscreen', () => {
+    const music = setupDom({ url: 'https://music.youtube.com/watch?v=abcdefghijk', fullscreen: true })
+    swipe(music.document, music.document.querySelector('video')!, { x: 200, y: 150 }, { x: 200, y: 260 })
+    expect(music.getExitFullscreenCalls()).toBe(1)
+    music.detach()
+
+    // And the page itself is still the page's: the same swipe outside
+    // fullscreen has to stay a scroll.
+    const page = setupDom({ url: 'https://music.youtube.com/watch?v=abcdefghijk' })
+    const scroll = swipe(page.document, page.document.querySelector('video')!, { x: 200, y: 200 }, { x: 200, y: 120 })
+    expect(scroll.move.defaultPrevented).toBe(false)
+    expect(page.getFsClicks()).toBe(0)
+    page.detach()
   })
 
   test('cancels gesture on multi-touch', () => {
@@ -439,6 +475,25 @@ describe('scrub, edge levels and stacked seeks', () => {
     expect(video.currentTime).toBe(150)
     const badge = document.getElementById('_nou_player_badge')
     expect(badge?.textContent).toContain('+90 s')
+    expect(badge?.textContent).toContain('2:30 / 10:00')
+    detach()
+  })
+
+  test('a scrub that lands inside a chapter names it', () => {
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 60, 600)
+    // Chapters are the author's own words, read out of the description the page
+    // already carries -- the same list the fullscreen chips are built from.
+    ;(window as unknown as { ytInitialPlayerResponse: unknown }).ytInitialPlayerResponse = {
+      videoDetails: { shortDescription: '0:00 Intro\n2:00 The meadow', title: 'A walk', author: 'Someone' },
+    }
+
+    swipe(document, video, { x: 50, y: 300 }, { x: 350, y: 302 })
+
+    const badge = document.getElementById('_nou_player_badge')
+    expect(badge?.textContent).toContain('The meadow')
     expect(badge?.textContent).toContain('2:30 / 10:00')
     detach()
   })
@@ -698,18 +753,42 @@ describe('scrub, edge levels and stacked seeks', () => {
    * run on the same finger, and both put something on the video. Ours takes the
    * overlay down so only one of them is visible. */
   test('a hold hides the page controls as well as drawing its own pill', async () => {
-    const { document, detach } = setupDom()
+    const { document, window, detach } = setupDom()
+    setWidth(window, 400)
     const video = document.querySelector('video')!
     setPlayback(video, 60, 600)
     const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
 
-    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 300, clientY: 300 }]))
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 200, clientY: 300 }]))
     await new Promise((resolve) => setTimeout(resolve, 430))
     expect(video.playbackRate).toBe(2)
     expect(document.documentElement.classList.contains('_nou_gesture_owns_finger')).toBe(true)
-    video.dispatchEvent(createTouchEvent(EventCtor, 'touchend', video, [], [{ clientX: 300, clientY: 300 }]))
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchend', video, [], [{ clientX: 200, clientY: 300 }]))
     expect(video.playbackRate).toBe(1)
     expect(document.documentElement.classList.contains('_nou_gesture_owns_finger')).toBe(false)
+    detach()
+  })
+
+  /* The hold used to arm anywhere on the picture. In fullscreen the sides are
+   * where a brightness or volume drag starts, and a finger that settled there
+   * before it moved spent 380 ms and turned into 2x -- cancelling the drag it had
+   * just begun. Only the middle of the player arms it now. */
+  test('a hold at either side of the player does not speed the video up', async () => {
+    const { document, window, detach } = setupDom({ fullscreen: true })
+    setWidth(window, 400)
+    const video = document.querySelector('video')!
+    setPlayback(video, 60, 600)
+    const EventCtor = (document.defaultView as unknown as { Event: typeof Event }).Event
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 20, clientY: 300 }]))
+    await new Promise((resolve) => setTimeout(resolve, 430))
+    expect(video.playbackRate).toBe(1)
+    expect(document.getElementById('_nou_player_badge')).toBeNull()
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchend', video, [], [{ clientX: 20, clientY: 300 }]))
+
+    video.dispatchEvent(createTouchEvent(EventCtor, 'touchstart', video, [{ clientX: 380, clientY: 300 }]))
+    await new Promise((resolve) => setTimeout(resolve, 430))
+    expect(video.playbackRate).toBe(1)
     detach()
   })
 

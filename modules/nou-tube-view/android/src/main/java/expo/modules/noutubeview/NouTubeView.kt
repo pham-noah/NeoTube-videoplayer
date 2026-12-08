@@ -24,6 +24,7 @@ import android.view.MotionEvent
 import android.view.OrientationEventListener
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JsResult
@@ -185,6 +186,24 @@ class NouWebView @JvmOverloads constructor(context: Context, attrs: AttributeSet
     pinnedWidth = 0
     pinnedHeight = 0
     requestLayout()
+  }
+
+  /**
+   * A slot that is neither on screen nor playing does not need to hold its
+   * renderer at important priority with the waiver off (see init below). That
+   * combination is what keeps a warm YouTube Music page -- thousands of nodes --
+   * resident and scheduled while the user is somewhere else.
+   */
+  fun setBackgroundPriority(backgrounded: Boolean) {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) {
+      return
+    }
+    // BOUND plus the waiver is the lowest the API offers: the renderer is
+    // scheduled last and may be reclaimed outright while nobody is looking.
+    setRendererPriorityPolicy(
+      if (backgrounded) RENDERER_PRIORITY_BOUND else RENDERER_PRIORITY_IMPORTANT,
+      backgrounded,
+    )
   }
 
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -369,6 +388,14 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
   // setFullscreenIntent). Taken by onShowCustomView.
   private var pendingFullscreenMode: Int? = null
   private var pendingFullscreenAt = 0L
+  // The black cover and the guard that undo a pre-rotation which never turned
+  // into a fullscreen (see beginFullscreenPreRotate).
+  private var preRotateCover: View? = null
+  private var preRotateGuard: Runnable? = null
+  // The exit leg's mirror of the pair above (see beginFullscreenExitPreRotate):
+  // nothing to cover, but the same need to hand the window back if the exit the
+  // tap asked for never happened.
+  private var exitPreRotateGuard: Runnable? = null
   // Leaving fullscreen waits for the window to be portrait again before it
   // uncovers the page (see onHideCustomView). A second fullscreen inside that
   // window has to finish the first one first, or two containers stack.
@@ -394,6 +421,24 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
     }
   }
 
+  // Scroll deltas are summed across the frame and sent once, when it is drawn.
+  // Touch delivery can hand a view several move events per frame during a fling;
+  // each one used to cost its own JSON.stringify and bridge message, and the
+  // header only ever needs to answer the frame. dy is a delta, so summing is
+  // exact; y is a position, so the latest one wins.
+  private var scrollDy = 0f
+  private var scrollY = 0
+  private var scrollFramePosted = false
+  private val emitScroll =
+    Runnable {
+      scrollFramePosted = false
+      val dy = scrollDy
+      scrollDy = 0f
+      if (NouScroll.enabled) {
+        emit("scroll", mapOf("dy" to dy, "y" to scrollY))
+      }
+    }
+
   private val gestureListener =
     object : GestureDetector.SimpleOnGestureListener() {
       override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
@@ -407,7 +452,12 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
         if (e1 != null) {
           dy = (e2.y - e1.y) / context.resources.displayMetrics.density
         }
-        emit("scroll", mapOf("dy" to dy, "y" to webView.scrollY))
+        scrollDy += dy
+        scrollY = webView.scrollY
+        if (!scrollFramePosted) {
+          scrollFramePosted = true
+          postOnAnimation(emitScroll)
+        }
         return false
       }
     }
@@ -440,6 +490,14 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
     // Fullscreen timing is invisible from the outside and was guessed at twice; each edge
     // reports what it cost so a slow transition can be read off logcat instead.
     private const val TAG = "NouTubeView"
+    // A fullscreen opens within a frame or two of the tap; anything later than
+    // this is a tap that never became one (see beginFullscreenPreRotate).
+    private const val PRE_ROTATE_GUARD_MS = 700L
+    // The exit is the slower leg: the page has a teardown of its own to run
+    // before it hands the container back, so this cap has to outlast that, or it
+    // fires mid-exit and puts the landscape lock back on a window that is on its
+    // way to portrait (see beginFullscreenExitPreRotate).
+    private const val EXIT_PRE_ROTATE_GUARD_MS = 1500L
 
     // The service is a singleton and the view has no destroy hook, so the
     // live binding is tracked per process: a remount replaces it instead of
@@ -685,6 +743,7 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
             container,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
           )
+          finishPreRotate()
           publishFullscreenActive(true)
           webView.evaluateJavascript(FULLSCREEN_MODE_JS) { result ->
             if (customView !== view) {
@@ -710,6 +769,7 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
 
         override fun onHideCustomView() {
           val hideAt = SystemClock.uptimeMillis()
+          finishPreRotate()
           val activity = currentActivity
           // Rotate back while the player still covers the window: the page
           // relayouts behind the video's last frame, instead of after the
@@ -880,6 +940,14 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
   fun setPullToRefreshEnabled(enabled: Boolean) {
     pullToRefreshEnabled = enabled
     updateSwipeRefreshEnabled()
+  }
+
+  /**
+   * Hands the slot's renderer policy over to NouWebView.setBackgroundPriority --
+   * see there for why a slot nobody is looking at may be reclaimed.
+   */
+  fun setBackgrounded(value: Boolean) {
+    webView.setBackgroundPriority(value)
   }
 
   private fun updateSwipeRefreshEnabled() {
@@ -1130,6 +1198,136 @@ class NouTubeView(context: Context, appContext: AppContext) : ExpoView(context, 
   fun setFullscreenIntent(mode: Int) {
     pendingFullscreenMode = mode
     pendingFullscreenAt = SystemClock.uptimeMillis()
+    beginFullscreenPreRotate(mode)
+  }
+
+  // The same button, tapped while a session is up, is the way out. No mode: the
+  // direction is the container, not the video's shape (the page reports both
+  // legs through it, see content/player.ts).
+  fun setFullscreenExitIntent() {
+    if (customView == null) {
+      return
+    }
+    beginFullscreenExitPreRotate()
+  }
+
+  /* The rotation used to be asked for when the container arrived, ~40 ms after
+   * the tap: the page had finished its own transition by then, and the turn came
+   * after it, so the user watched a portrait-shaped fullscreen become landscape.
+   * Asking here lets the two overlap, and the cover is what hides the window
+   * while it turns.
+   *
+   * The rotation is the part that has to be undone if the fullscreen never opens
+   * -- a tap the page swallowed, a player that refused -- so the guard below puts
+   * the window back the way it was after a beat. */
+  private fun beginFullscreenPreRotate(mode: Int) {
+    val activity = currentActivity ?: return
+    // A portrait video keeps the user's own orientation, so there is nothing to
+    // overlap; and a window sharing the screen must not be turned at all.
+    if (mode == 0 || customView != null || activity.isInMultiWindowMode) {
+      return
+    }
+    // Pinned first, for the same reason onShowCustomView pins: the turn must not
+    // resize the page, or it lays out once for the new size and again when the
+    // session ends.
+    webView.pinSize()
+    showPreRotateCover(activity.window)
+    fullscreenOrientation.onMultiWindowModeChanged(false)
+    fullscreenOrientation.enter(mode)
+    preRotateGuard?.let { (activity.window.decorView as FrameLayout).removeCallbacks(it) }
+    val guard = Runnable {
+      if (customView == null) {
+        // Nothing opened. Hand the window back rather than leave the app stranded
+        // in landscape with no player on screen.
+        fullscreenOrientation.exit()
+        activity.requestedOrientation = nouOrientationPolicy.orientationFor(baseOrientation())
+        webView.clearPinnedSize()
+        hidePreRotateCover()
+      }
+    }
+    preRotateGuard = guard
+    (activity.window.decorView as FrameLayout).postDelayed(guard, PRE_ROTATE_GUARD_MS)
+  }
+
+  /* The exit leg had the entry's shape and none of its fix: the window was only
+   * turned inside onHideCustomView, which runs after YouTube has finished tearing
+   * its own fullscreen UI down, so the page's teardown and the rotation ran one
+   * after the other. Measured from the tap, the page came back 624 ms later and
+   * the turn had not started until the page had handed the view over. Asking at
+   * the tap runs the two together, the same way the entry leg does.
+   *
+   * Nothing is covered here, deliberately. The video's own last frame is still on
+   * screen and still playing, and a black cover over it would black out the thing
+   * the user is watching; that frame rides out the turn exactly as it does inside
+   * onHideCustomView.
+   *
+   * The guard mirrors the entry one: a tap YouTube swallowed, or a page that
+   * re-entered instead of leaving, gets the session's landscape lock back rather
+   * than leaving a landscape player inside a portrait window. */
+  private fun beginFullscreenExitPreRotate() {
+    val activity = currentActivity ?: return
+    // A window sharing the screen is never turned (see fullscreenOrientationFor).
+    if (customView == null || activity.isInMultiWindowMode) {
+      return
+    }
+    val decorView = activity.window.decorView as? FrameLayout ?: return
+    // Already portrait -- a fold, or a sensor that released the lock -- so there
+    // is nothing left to overlap.
+    if (decorView.width <= decorView.height) {
+      return
+    }
+    activity.requestedOrientation = nouOrientationPolicy.orientationFor(baseOrientation())
+    exitPreRotateGuard?.let { decorView.removeCallbacks(it) }
+    val guard = Runnable {
+      exitPreRotateGuard = null
+      if (customView != null) {
+        // Still in fullscreen: the exit never came, so put the session's own
+        // orientation back instead of leaving the player in a portrait window.
+        Log.d(TAG, "fullscreen: exit tap did not leave within ${EXIT_PRE_ROTATE_GUARD_MS}ms, landscape kept")
+        fullscreenOrientation.reapply()
+      }
+    }
+    exitPreRotateGuard = guard
+    decorView.postDelayed(guard, EXIT_PRE_ROTATE_GUARD_MS)
+  }
+
+  private fun showPreRotateCover(window: Window) {
+    hidePreRotateCover()
+    val decor = window.decorView as? FrameLayout ?: return
+    val cover = View(decor.context).apply {
+      setBackgroundColor(Color.BLACK)
+      // The tap that started this is still travelling; a second one landing on
+      // the turning window should do nothing at all.
+      isClickable = true
+    }
+    decor.addView(
+      cover,
+      FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+    )
+    preRotateCover = cover
+  }
+
+  private fun hidePreRotateCover() {
+    val cover = preRotateCover ?: return
+    (cover.parent as? ViewGroup)?.removeView(cover)
+    preRotateCover = null
+  }
+
+  // Called when the container is attached: the player is on screen now, so the
+  // cover and its guard have done their job.
+  private fun finishPreRotate() {
+    val activity = currentActivity
+    if (activity != null) {
+      val decorView = activity.window.decorView as FrameLayout
+      preRotateGuard?.let { decorView.removeCallbacks(it) }
+      // Both edges call this, so the exit guard retires here as well: on the way
+      // out onHideCustomView has overtaken it, on the way in it belongs to a
+      // session that is already over.
+      exitPreRotateGuard?.let { decorView.removeCallbacks(it) }
+    }
+    preRotateGuard = null
+    exitPreRotateGuard = null
+    hidePreRotateCover()
   }
 
   private fun takeFullscreenIntent(): Int? {

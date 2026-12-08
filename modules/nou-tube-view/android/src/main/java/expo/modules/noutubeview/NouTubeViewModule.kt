@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
+import com.yausername.youtubedl_android.YoutubeDL
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
@@ -291,11 +292,12 @@ class NouTubeViewModule : Module() {
       return@Coroutine ytDlp().listFormats(url, useCookies)
     }
 
-    AsyncFunction("downloadVideo") Coroutine { url: String, formatId: String, outputDir: String, useCookies: Boolean ->
+    AsyncFunction("downloadVideo") Coroutine { url: String, formatId: String, outputDir: String, useCookies: Boolean, downloadId: String ->
       try {
-        val result = ytDlp().downloadVideo(url, formatId, outputDir, useCookies) { progress, etaInSeconds, line ->
+        val result = ytDlp().downloadVideo(url, formatId, outputDir, useCookies, downloadId) { progress, etaInSeconds, line ->
           sendEvent("downloadProgress", mapOf(
             "url" to url,
+            "downloadId" to downloadId,
             "progress" to progress,
             "eta" to etaInSeconds,
             "line" to line,
@@ -306,17 +308,33 @@ class NouTubeViewModule : Module() {
 
         sendEvent("downloadProgress", mapOf(
           "url" to url,
+          "downloadId" to downloadId,
           "progress" to 100f,
           "eta" to 0L,
           "line" to if (result.lastLine.isNotBlank()) result.lastLine else nouController.t("download_complete"),
           "done" to true,
           "error" to false,
-          "filePath" to result.savedPath
+          "filePath" to result.savedPath,
+          "sizeBytes" to result.sizeBytes
+        ))
+      } catch (e: YoutubeDL.CanceledException) {
+        // Cancel is not a failure: the temp folder is already gone and nothing
+        // landed, so the card says so and offers to start again.
+        sendEvent("downloadProgress", mapOf(
+          "url" to url,
+          "downloadId" to downloadId,
+          "progress" to 0f,
+          "eta" to 0L,
+          "line" to "",
+          "done" to true,
+          "error" to false,
+          "cancelled" to true
         ))
       } catch (e: Throwable) {
         // Errors too: without this terminal event the download stays on "Starting..." forever.
         sendEvent("downloadProgress", mapOf(
           "url" to url,
+          "downloadId" to downloadId,
           "progress" to 0f,
           "eta" to 0L,
           "line" to (e.message ?: nouController.t("download_failed")),
@@ -325,6 +343,10 @@ class NouTubeViewModule : Module() {
         ))
         throw e
       }
+    }
+
+    AsyncFunction("cancelDownload") Coroutine { downloadId: String ->
+      return@Coroutine ytDlp().cancelDownload(downloadId)
     }
 
     AsyncFunction("openFile") { path: String ->
@@ -417,6 +439,10 @@ class NouTubeViewModule : Module() {
 
       Prop("pullToRefreshEnabled") { view: NouTubeView, enabled: Boolean ->
         view.setPullToRefreshEnabled(enabled)
+      }
+
+      Prop("backgrounded") { view: NouTubeView, backgrounded: Boolean ->
+        view.setBackgrounded(backgrounded)
       }
 
       Prop("textZoom") { view: NouTubeView, zoom: Int ->

@@ -128,6 +128,8 @@
     "downloadHistory": "Historial de descargas",
     "starting": "Comezando ...",
     "downloadComplete": "Descarga completa",
+    "cancelDownload": "Cancelar",
+    "downloadCancelled": "Descarga cancelada",
     "downloadFailed": "A descarga fallou",
     "downloadErrorBlocked": "YouTube rexeitou esta descarga. Require un token que yt-dlp aínda non pode xerar, polo que, polo de agora, non é posible descargar este vídeo; a maioría dos demais vídeos seguen funcionando.",
     "downloadErrorSignIn": "YouTube require unha sesión iniciada para este vídeo. Activa a opción \"Usar as miñas cookies\" e téntao de novo.",
@@ -146,7 +148,13 @@
     "shareVideoUrl": "URL do vídeo",
     "shareIncludePosition": "Incluír a posición actual",
     "clearQueueConfirm": "Baleirar a cola?",
-    "clearQueueBody": "Retiraranse todos os vídeos da cola. Pódese desfacer."
+    "clearQueueBody": "Retiraranse todos os vídeos da cola. Pódese desfacer.",
+    "useDownloadsFolder": "Usar o cartafol Descargas",
+    "failedToSelectFolder": "Non foi posible seleccionar un cartafol. Inténtao de novo.",
+    "downloadIosHint": "Descarga un único MP4 cando estea dispoñible. Descarga só vídeos que teñas permiso para gardar.",
+    "exportDownload": "Exportar",
+    "downloadErrorSignInIos": "YouTube require iniciar sesión para este vídeo, o cal non é compatible en iOS.",
+    "downloadErrorFormatIos": "Non hai dispoñible ningún formato MP4 progresivo compatible para este vídeo."
   },
   "update": {
     "check": "Comprobe se hai actualizacións",
@@ -321,6 +329,7 @@
       "unsupported": "Esta parella de idiomas non está dispoñible neste dispositivo"
     },
     "hideShorts": "Ocultar shorts na cronoloxía",
+    "hideYTMusic": "Ocultar YouTube Music",
     "hideShortsInNavbar": "Ocultar Shorts na barra de navegación",
     "hideMixPlaylist": "Ocultar mesturar lista de reprodución",
     "miniPlayer": "Reprodutor pequeno",
@@ -382,6 +391,9 @@
         },
         "hideEndScreens": {
           "label": "Agochar pantallas finais"
+        },
+        "hideComments": {
+          "label": "Ocultar comentarios"
         }
       },
       "custom": {
@@ -529,6 +541,21 @@
       "chaptersHint": "Salta a un capítulo desde o panel de pantalla completa",
       "replayHints": "Mostrar as suxestións outra vez",
       "replayHintsDone": "As suxestións aparecerán no próximo vídeo"
+    },
+    "shelfOnFeed": "Seguir vendo sobre o feed",
+    "toolbarButton": {
+      "library": "Biblioteca",
+      "back": "Atrás",
+      "forward": "Adiante",
+      "home": "Inicio",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Velocidade de reprodución",
+      "quality": "Calidade do vídeo",
+      "sleepTimer": "Temporizador de apagado",
+      "queue": "Cola",
+      "scripts": "Scripts fixados",
+      "moveUp": "Mover cara arriba",
+      "moveDown": "Mover cara abaixo"
     }
   },
   "native": {
@@ -639,7 +666,9 @@
   },
   "queue": {
     "removed": "Retirado da cola",
-    "cleared": "Cola baleirada"
+    "cleared": "Cola baleirada",
+    "upNextPosition": "A continuación · {{index}} de {{total}}",
+    "upNextCancel": "Cancelar o vídeo seguinte"
   },
   "common": {
     "on": "Activado",
@@ -658,11 +687,35 @@
     "copied": "Copiado",
     "controls": "Controis do reprodutor",
     "captions": "Subtítulos",
-    "chapters": "Capítulos"
+    "chapters": "Capítulos",
+    "view": "Vista",
+    "fit": "Axustar",
+    "fill": "Encher"
   },
   "gestures": {
     "dragScrub": "Arrastra para avanzar",
     "doubleTap": "Dobre toque nun lado: 10 segundos",
     "holdSpeed": "Mantén premido para 2×"
+  },
+  "shortcuts": {
+    "title": "Atallos de teclado",
+    "hint": "Os atallos con letras ignóranse mentres se escribe nun campo de texto.",
+    "newTab": "Nova lapela",
+    "reopenClosedTab": "Reabrir a lapela pechada",
+    "closeTab": "Pechar lapela",
+    "selectTab": "Cambiar á lapela 1-9",
+    "library": "Biblioteca",
+    "history": "Historial",
+    "openUrl": "Abrir URL",
+    "download": "Descargar",
+    "settings": "Axustes",
+    "shortcuts": "Atallos de teclado",
+    "closeModal": "Pechar diálogo ou panel"
+  },
+  "taskbar": {
+    "previous": "Anterior",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "next": "Seguinte"
   }
 }

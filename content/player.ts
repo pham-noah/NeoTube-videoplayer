@@ -7,6 +7,7 @@ import { playbackRates } from '../lib/playback-rate'
 import { getFullscreenVideo, isFullscreenSession } from '../lib/fullscreen'
 import { applyCaptionFontScale } from './captions'
 import { applyAutoplayPolicy } from './autoplay'
+import { beginFullscreenTransition } from './fullscreen-transition'
 import { bindPlayerMedia, isPreviewPlayback, readPlayerProgress } from './player-progress'
 
 export let player: any
@@ -535,7 +536,20 @@ document.addEventListener(
     const target = event.target as Element | null
     if (target?.closest?.('.fullscreen-icon, .ytp-fullscreen-button')) {
       window.NouTubeFsIntent = Date.now()
-      reportFullscreenIntent()
+      if (isFullscreenSession(document, window)) {
+        // The same button is the way out. Leaving had no equivalent of the entry
+        // intent: the shell only turned the window once onHideCustomView ran,
+        // which is after YouTube has finished its own teardown, so the page's
+        // teardown and the rotation ran one after the other. No mode: the shell
+        // reads the direction from its own container.
+        window.NouTubeI?.setFullscreenExitIntent?.(bridgeToken())
+      } else {
+        reportFullscreenIntent()
+      }
+      // Every entry -- this button, the swipe that clicks it, YouTube's own --
+      // goes through here, so this is the one place that knows a transition is
+      // about to start (see fullscreen-transition.ts).
+      beginFullscreenTransition(document)
     }
   },
   true,

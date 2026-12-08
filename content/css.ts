@@ -280,6 +280,15 @@ const cssFullscreenPanel = css`
     color: rgba(255, 255, 255, 0.7);
   }
 
+  /* What is playing, not what was asked for: smaller than a chip, and the only
+   * line in the panel that is a readout rather than a control. */
+  #_nou_fs_panel ._nou_fs_note {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.45);
+    padding-left: 2px;
+  }
+
   /* One scrolling strip per group, never a block of wrapped rows: twelve rates
    * laid out as a grid is taller than everything else in the panel together. The
    * fade on the right edge is the only hint that there is more to scroll to. */
@@ -875,16 +884,10 @@ const cssContentAds = css`
   }
 
   /* Ads are normally dropped from the feed data, but if one still renders, hide
-   * its grid cell too, otherwise the hidden ad leaves a blank tile behind. */
-  ytd-rich-item-renderer:has(ytd-ad-slot-renderer),
-  ytd-rich-item-renderer:has(ytd-in-feed-ad-layout-renderer),
-  ytd-rich-section-renderer:has(ytd-ad-slot-renderer),
-  ytd-rich-section-renderer:has(ytd-statement-banner-renderer),
-  ytd-item-section-renderer:has(ytd-ad-slot-renderer),
-  ytm-rich-item-renderer:has(ad-slot-renderer),
-  ytm-item-section-renderer:has(ad-slot-renderer),
-  ytd-rich-item-renderer:has(ad-slot-renderer),
-  ytd-rich-item-renderer:has(.ytwFeedAdMetadataViewModelHostMetadata) {
+   * its grid cell too, otherwise the hidden ad leaves a blank tile behind. The
+   * attribute is set by content/ad-marks.ts; a :has() test here would make the
+   * style engine re-check every card every time the feed mutates. */
+  [data-nou-ad] {
     display: none !important;
   }
 `

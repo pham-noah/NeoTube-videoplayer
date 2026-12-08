@@ -67,10 +67,39 @@ export function advanceQueue(endedUrl: string, { manual = false, ytMusic = false
   // Skipping counts as finished too, or the resume point would pull every
   // later skip back to the queue video that was skipped.
   trackQueueEnded(endedUrl)
+  // The user said "not this video" on the up-next strip. A press of next is
+  // still theirs to make, so only the automatic advance is cancelled.
+  if (!manual && isUpNextCancelled(endedUrl)) {
+    clearUpNextCancellation()
+    return
+  }
   return getNextQueueUrl(endedUrl, {
     resumeUnrelated: manual || !settings$.disableAutoplay.get(),
     ...(manual && ytMusic ? { ytMusic: true } : {}),
   })
+}
+
+/*
+ * The video whose up-next strip was dismissed.
+ *
+ * Runtime only, and one video at a time: the strip says what the app will do
+ * when this video ends, and the button that hides it has to stop that from
+ * happening or it is a decoration. It is consumed by the advance it prevents,
+ * so the next video starts with the queue behaving normally again.
+ */
+let cancelledVideoId = ''
+
+export function cancelUpNext(pageUrl: string) {
+  cancelledVideoId = getVideoId(pageUrl) || ''
+}
+
+export function isUpNextCancelled(pageUrl: string) {
+  const videoId = getVideoId(pageUrl)
+  return Boolean(videoId) && videoId === cancelledVideoId
+}
+
+export function clearUpNextCancellation() {
+  cancelledVideoId = ''
 }
 
 function isYTMusicUrl(url: string) {

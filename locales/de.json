@@ -39,7 +39,8 @@
     "ytDlpUpdated": "yt-dlp ist auf dem neuesten Stand",
     "clearAll": "Alles leeren",
     "undo": "Rückgängig",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "confirm": "Bestätigen"
   },
   "library": {
     "removedCount": "{{count}} entfernt",
@@ -74,7 +75,11 @@
     "moveTo": "Verschieben nach …",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
-    "playNext": "Als Nächstes"
+    "playNext": "Als Nächstes",
+    "star": "Mit Stern markieren",
+    "unstar": "Stern entfernen",
+    "download": "Download",
+    "desktop": "Desktopversion"
   },
   "modals": {
     "editBookmark": "Lesezeichen bearbeiten",
@@ -89,6 +94,8 @@
     "downloadFailed": "Herunterladen fehlgeschlagen",
     "starting": "Wird gestartet ...",
     "downloadComplete": "Herunterladen abgeschlossen",
+    "cancelDownload": "Abbrechen",
+    "downloadCancelled": "Download abgebrochen",
     "downloadVideo": "Video herunterladen",
     "noFolder": "Kein Ordner",
     "downloadErrorUnavailable": "Dieses Video ist nicht verfügbar.",
@@ -106,7 +113,18 @@
     "downloadErrorNetwork": "YouTube konnte nicht erreicht werden. Überprüfe deine Verbindung und versuche es erneut.",
     "failedToLoadFormats": "Das Laden der Formate ist fehlgeschlagen",
     "clearQueueConfirm": "Warteschlange leeren?",
-    "clearQueueBody": "Alle Videos werden entfernt. Das lässt sich rückgängig machen."
+    "clearQueueBody": "Alle Videos werden entfernt. Das lässt sich rückgängig machen.",
+    "downloadsFolder": "Download-Ordner",
+    "useDownloadsFolder": "Download-Ordner verwenden",
+    "failedToSelectFolder": "Kein Ordner ausgewählt.\nBitte erneut versuchen.",
+    "activeDownloads": "Laufende Downloads",
+    "downloadHistory": "Download-Verlauf",
+    "downloadIosHint": "Lädt, soweit verfügbar, eine ein einzelne MP4 herunter. Lade nur Videos herunter, für die du die Erlaubnis zum Speichern hast.",
+    "exportDownload": "Exportieren",
+    "downloadErrorSignInIos": "YouTube erfordert für dieses Video eine angemeldete Sitzung, was unter iOS nicht unterstützt wird.",
+    "downloadErrorFormatIos": "Für dieses Video ist kein kompatibles progressives MP4-Format verfügbar.",
+    "pinFormat": "Als Standardformat anheften",
+    "unpinFormat": "Als Standardformat entfernen"
   },
   "settings": {
     "resetAll": "Einstellungen zurücksetzen",
@@ -135,6 +153,7 @@
     "importList": "Liste mit Links importieren",
     "exportLabel": "Lesezeichen als CSV-Datei exportieren",
     "hideShorts": "Shorts verstecken",
+    "hideYTMusic": "YouTube Music ausblenden",
     "channelsFeed": "Kanäle feed",
     "importTakeout": "Import von YouTube takeout",
     "injectCookie": "Cookie einfügen, falls die Anmeldung über die Webansicht fehlschlägt",
@@ -157,7 +176,13 @@
       "port": "Proxy-Port",
       "hostPlaceholder": "z. B. 127.0.0.1 oder proxy.example.com",
       "portPlaceholder": "z. B. 1080",
-      "label": "Proxy"
+      "label": "Proxy",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "credentialsHint": "Optional. Änderungen werden kurz nach dem Beenden der Eingabe wirksam. Anmeldedaten verbleiben auf diesem Gerät und sind von Backups und der Synchronisierung ausgeschlossen. Solange die Authentifizierung aktiviert ist, können andere Apps auf diesem Gerät das lokale Proxy-Relay nutzen.",
+      "applyFailed": "Proxy-Einstellungen konnten nicht angewendet werden.",
+      "credentialsHintIos": "Optional. Änderungen werden kurz nach dem Beenden der Eingabe wirksam. Anmeldedaten verbleiben auf diesem Gerät und sind von Backups und der Synchronisierung ausgeschlossen.",
+      "iosRequires17": "Unter iOS 16 kann ein HTTP-Proxy nur für Feeds verwendet werden. Das Weiterleiten des Browsings, SOCKS und Authentifizierung erfordern iOS 17 oder neuer."
     },
     "preferences": "Voreinstellungen",
     "preferencesDistractionFree": "Ablenkungsfrei",
@@ -183,13 +208,16 @@
       "pin": "Übersetzung anheften",
       "unpin": "Übersetzung loslösen",
       "failed": "Dieser Text konnte nicht übersetzt werden",
-      "unsupported": "Das Sprachpaar ist auf diesem Gerät nicht verfügbar"
+      "unsupported": "Das Sprachpaar ist auf diesem Gerät nicht verfügbar",
+      "hint": "Schaltfläche zum Übersetzen bei Kommentaren anzeigen, um sie auf Ihrem Gerät zu übersetzen."
     },
     "preferH264": "H.264 bevorzugen (VP9/AV1 blockieren)",
     "showOriginalVideoTitle": "Originaltitel des Videos anzeigen",
     "clickbaitThumbnail": {
       "optionDefault": "Standard",
-      "optionFrame": "Bild {{n}}"
+      "optionFrame": "Bild {{n}}",
+      "label": "Clickbait-Vorschaubilder vermeiden",
+      "hint": "Creator-Vorschaubilder durch automatisch generierte Videobilder ersetzen"
     },
     "blocklist": {
       "label": "Sperrliste",
@@ -200,7 +228,9 @@
       "keywordPlaceholder": "Schlüsselwort im Titel",
       "emptyChannels": "Noch keine gesperrten Kanäle.",
       "emptyKeywords": "Noch keine gesperrten Schlüsselwörter.",
-      "add": "Hinzufügen"
+      "add": "Hinzufügen",
+      "channelsNote": "Kanäle stimmen genau nach Name, Handle oder Kanal-ID überein.",
+      "keywordsNote": "Schlüsselwörter stimmen bei Übereinstimmung von Teilzeichenfolgen in Titeln überein."
     },
     "userStyles": {
       "label": "Benutzerstile und -skripte",
@@ -226,8 +256,50 @@
         "pinnedToHeader": "An Werkzeugleiste angeheftet",
         "validation": {
           "js": "JavaScript darf nicht leer sein"
+        },
+        "label": "Eigene Skripte",
+        "empty": "Noch keine eigenen Skripte.",
+        "importFailed": "Skript konnte nicht importiert werden",
+        "runAtStart": "Beim Dokumentstart ausführen",
+        "runAtStartHint": "Vor dem Aufbau des DOMs ausführen statt nach DOMContentLoaded.",
+        "runAtStartDesktopHint": "Auf dem Desktop noch nicht verfügbar; Skripte werden ausgeführt, sobald das DOM bereit ist.",
+        "runAtStartBadge": "Wird bei Dokumentstart ausgeführt",
+        "deleteConfirm": "Dieses benutzerdefinierte Skript entfernen?",
+        "noActiveTab": "Keine aktive Webansicht"
+      },
+      "hint": "Eigene seitenspezifische CSS und Userskripte.",
+      "builtin": {
+        "hideShortsInNavbar": {
+          "label": "Shorts in der Navigationsleiste ausblenden"
+        },
+        "hideMixPlaylist": {
+          "label": "Mix-Wiedergabeliste ausblenden"
+        },
+        "hideCommunityPosts": {
+          "label": "Community-Beiträge ausblenden"
+        },
+        "hideAskButton": {
+          "label": "„Ask Gemini“-Schaltfläche ausblenden"
+        },
+        "hideHomeFeed": {
+          "label": "Startseiten-Feed ausblenden"
+        },
+        "hideRelatedVideos": {
+          "label": "Ähnliche Videos ausblenden"
+        },
+        "hideEndScreens": {
+          "label": "Abspanne ausblenden"
+        },
+        "hideComments": {
+          "label": "Kommentare ausblenden"
         }
-      }
+      },
+      "custom": {
+        "label": "Eigene Stile",
+        "empty": "Noch keine eigenen Stile."
+      },
+      "deleteConfirm": "Diesen eigenen Stil entfernen?",
+      "importFailed": "CSS konnte nicht importiert werden"
     },
     "language": {
       "label": "Sprache",
@@ -288,20 +360,148 @@
       "chaptersHint": "Kapitel im Vollbild-Menü anspringen",
       "replayHints": "Hinweise erneut anzeigen",
       "replayHintsDone": "Die Hinweise erscheinen beim nächsten Video"
-    }
+    },
+    "shelfOnFeed": "Weiterschauen über dem Feed",
+    "hubHint": "Wiedergabe, Synchronisierung, Importe und Webview-Tools an einem Ort.",
+    "zoom": {
+      "label": "Textzoom",
+      "defaultLabel": "Textzoom",
+      "defaultHint": "Textgröße von YouTube-Webseiten anpassen."
+    },
+    "toolsHint": "Webview-Umgebung und andere Tools verwalten.",
+    "transferHint": "Lesezeichen importieren oder mitnehmen.",
+    "syncHintShort": "Konto-, Tarif- und Gerätesynchronisierung.",
+    "pullToRefresh": "Zum Aktualisieren nach unten ziehen",
+    "discord": {
+      "label": "Discord",
+      "enabled": "Aktuelle Wiedergabe auf Discord anzeigen",
+      "hint": "Meldet sich mit Ihrem Discord-Konto an und setzt das gerade abgespielte Video oder Lied als Aktivität. Dies wird von Discord nicht offiziell unterstützt.",
+      "login": "Bei Discord anmelden",
+      "logout": "Von Discord abmelden"
+    },
+    "autoHideHeader": "Symbolleiste je nach Scrollrichtung aus- und einblenden",
+    "autoHideSidebar": "Seitenleiste automatisch ausblenden und beim Darüberbewegen anzeigen",
+    "hideToolbarWhenScrolled": "Symbolleiste ausblenden, wenn die Seite nicht ganz oben ist",
+    "toolbarButton": {
+      "library": "Mediathek",
+      "back": "Zurück",
+      "forward": "Vorwärts",
+      "home": "Startseite",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Wiedergabegeschwindigkeit",
+      "quality": "Videoqualität",
+      "sleepTimer": "Schlaf-Timer",
+      "queue": "Warteschlange",
+      "scripts": "Angepinnte Skripte",
+      "moveUp": "Nach oben verschieben",
+      "moveDown": "Nach unten verschieben"
+    },
+    "showHomeButtonInHeader": "Startseiten-Schaltfläche in der Symbolleiste anzeigen",
+    "showForwardButtonInHeader": "Vorwärts-Schaltfläche in der Symbolleiste anzeigen",
+    "showReloadButtonInHeader": "Neu laden-Schaltfläche in der Symbolleiste anzeigen",
+    "showHistoryButtonInHeader": "Verlauf-Schaltfläche in der Symbolleiste anzeigen",
+    "showSleepTimerButtonInHeader": "Schlaf-Timer-Schaltfläche in der Symbolleiste anzeigen",
+    "showLibraryButtonInHeader": "Mediathek-Schaltfläche in der Symbolleiste anzeigen",
+    "showStarButtonInHeader": "Stern-Schaltfläche in der Symbolleiste anzeigen",
+    "mediaNotificationButtons": "Schaltflächen der Medienbenachrichtigung",
+    "showMediaNotificationPrevButton": "„Vorheriges“-Schaltfläche anzeigen",
+    "showMediaNotificationNextButton": "„Nächstes“-Schaltfläche anzeigen",
+    "showMediaNotificationRewindButton": "„Zurückspulen“-Schaltfläche anzeigen",
+    "showMediaNotificationForwardButton": "„Vorspulen“-Schaltfläche anzeigen",
+    "showMediaNotificationSpeedButton": "„Wiedergabegeschwindigkeit“-Schaltfläche anzeigen",
+    "showMediaNotificationCloseButton": "„Schließen“-Schaltfläche anzeigen",
+    "mediaNotificationButtonsHint": "Android zeigt maximal vier dieser Schaltflächen neben der Wiedergabe-Schaltfläche in der hier aufgeführten Reihenfolge an. Sie haben {{selected}} aktiviert.",
+    "doubleTapToToggleHeader": "Doppeltippen auf die Seite zum Aus- oder Einblenden der Symbolleiste",
+    "hideShortsInNavbar": "Shorts in der Navigationsleiste ausblenden",
+    "hideMixPlaylist": "Mix-Wiedergabeliste ausblenden",
+    "miniPlayer": "Miniplayer",
+    "miniPlayerHint": "Beim Verlassen eines Videos wird es in einer Ecke der Seite weiter abgespielt.",
+    "pictureInPicture": "Bild-in-Bild",
+    "pictureInPictureHint": "Video beim Verlassen der App in einem schwebenden Fenster weiter abspielen.",
+    "disableAutoplay": "Autoplay deaktivieren",
+    "disableAutoplayHint": "YouTubes Autoplay-Schalter deaktiviert lassen, um empfohlene Folgevideos zu stoppen. Warteschlangen und Wiedergabelisten werden weiterhin abgespielt.",
+    "showDislikes": "Dislikes anzeigen",
+    "systemCaptionStyle": {
+      "label": "System-Untertitelstil verwenden",
+      "hint": "Wendet die Untertitelfarbe, den Hintergrund und die Textgröße von Android auf YouTube-Untertitel an.",
+      "openSystemSettings": "System-Untertiteleinstellungen"
+    },
+    "blockAds": {
+      "label": "Werbung blockieren",
+      "hint": "Deaktivieren, um YouTube-Werbung zuzulassen und Creator zu unterstützen."
+    },
+    "feedNotifications": "Benachrichtigungen über neue Feed-Videos",
+    "feedNotificationsDescription": "Gespeicherte Kanäle im Hintergrund prüfen. Die Zustellung kann durch das System verzögert werden. Das Erzwingen des Beendens stoppt die Überprüfungen, bis die App erneut geöffnet wird.",
+    "feedNotificationsUnavailable": "Erlauben Sie Benachrichtigungen und Hintergrundaktivität in den Systemeinstellungen, um Feed-Benachrichtigungen zu aktivieren.",
+    "feedNotificationsError": "Feed-Benachrichtigungen konnten nicht aktiviert werden. Bitte versuchen Sie es erneut.",
+    "replaceWatchNavigation": "Zurück überspringt gesehene Videos",
+    "forceLandscape": "Querformat erzwingen",
+    "forceLandscapeDescription": "Die App auf Smartphones im Querformat halten, auch wenn die automatische Drehung deaktiviert ist. Android ignoriert dies möglicherweise auf Tablets und aufgeklappten Foldables.",
+    "dynamicColor": {
+      "label": "Dynamische Farben",
+      "hint": "Systemfarbpalette verwenden."
+    },
+    "importSettingsConfirm": "Dies ersetzt Ihre aktuellen Einstellungen, die Blockliste, Benutzerstile und benutzerdefinierten Skripte. Fortfahren?",
+    "importSettingsWithScriptsConfirm": "Diese Datei enthält {{count}} aktivierte(s) benutzerdefinierte(s) Skript(e), die Code in YouTube ausführen können. Fahren Sie nur fort, wenn Sie der Datei vertrauen. Ihre aktuellen Einstellungen, die Blockliste, Benutzerstile und benutzerdefinierten Skripte werden ersetzt.",
+    "exportSettingsDescription": "Einstellungen, Blockliste, Benutzerstile und benutzerdefinierte Skripte als JSON-Datei speichern",
+    "googleLoginCookieHint": "Die Google-Anmeldung funktioniert in der Webansicht oft nicht. Möglicherweise müssen Sie Cookies aus einem Browser injizieren, in dem Sie angemeldet sind.",
+    "cookieFaq": "So injizieren Sie Cookies",
+    "injectCookieAction": "Cookie injizieren"
   },
   "sync": {
     "label": "Synchronisieren",
     "hint": "Als Premium-Nutzer können Sie Ihre Lesezeichen auf all Ihren Smartphones und Computern synchronisieren.",
     "currentPlan": "Aktueller Plan",
-    "managePlan": "Plan verwalten"
+    "managePlan": "Plan verwalten",
+    "freePlan": "Kostenlos",
+    "deleteAccount": "Konto löschen",
+    "buy": "Im App Store abonnieren",
+    "restore": "Käufe wiederherstellen",
+    "manageIos": "Im App Store verwalten",
+    "purchaseTitle": "Abonnement verknüpfen",
+    "purchaseConfirm": "Dieses Abonnement wird mit {{email}} verknüpft und schaltet die Synchronisierung überall frei, wo Sie sich bei diesem NouTube-Konto anmelden.",
+    "priceLoading": "App Store-Preis wird geladen ...",
+    "purchasePending": "Kauf wartet auf Genehmigung. Die Synchronisierung wird freigeschaltet, sobald er genehmigt wurde.",
+    "productUnavailable": "Das App Store-Produkt ist noch nicht verfügbar.",
+    "noPurchaseToRestore": "Kein NouTube Sync-Kauf zum Wiederherstellen gefunden.",
+    "activeViaIos": "Aktiv über App Store",
+    "signOutSwitch": "Abmelden und Konto wechseln",
+    "expiresAt": "Verlängert sich oder läuft ab: {{value}}",
+    "legalNotice": "Abonnements verlängern sich automatisch, sofern sie nicht gekündigt werden. Mit dem Abschluss eines Abonnements stimmen Sie den Nutzungsbedingungen (EULA) und der Datenschutzerklärung zu.",
+    "termsOfUse": "Nutzungsbedingungen (EULA)",
+    "privacyPolicy": "Datenschutzerklärung",
+    "accountChoiceTitle": "Daten von einem anderen Konto",
+    "accountChoiceMessage": "Die Lesezeichen, Ordner, Einstellungen und Stile auf diesem Gerät wurden mit einem anderen NouTube-Konto synchronisiert. Die Synchronisierung ist pausiert, bis Sie entscheiden, was damit geschehen soll.",
+    "accountChoiceUseAccount": "Daten dieses Kontos verwenden",
+    "accountChoiceMerge": "Dieses Gerät mit dem Konto zusammenführen",
+    "accountChoiceLater": "Später",
+    "accountChoiceHint": "Die Verwendung der Daten dieses Kontos ersetzt die Daten auf diesem Gerät. Beim Zusammenführen werden Daten, die nur auf diesem Gerät vorhanden sind, diesem Konto hinzugefügt. In beiden Fällen wird zuvor ein Backup dieses Geräts erstellt.",
+    "accountChoiceToast": "Synchronisierung pausiert: Dieses Gerät hat Daten von einem anderen Konto. Wählen Sie in Einstellungen › Sync, was damit geschehen soll.",
+    "accountChoiceFailed": "Daten konnten nicht auf dieses Konto umgestellt werden: {{message}}",
+    "exportSwitchBackup": "Daten von vor dem Wechsel exportieren",
+    "exportSwitchBackupHint": "Gespeichert am {{date}}. Speichert die Lesezeichen als CSV und die Einstellungen als Backup-Datei zum Importieren unter Einstellungen.",
+    "mergeBackupHint": "Ein anderes Gerät hat dieselben Elemente wie dieses Gerät geändert, und dessen Änderungen wurden beibehalten. Sie können den vorherigen Zustand dieses Geräts wiederherstellen.",
+    "restoreMergeBackup": "{{name}} vom {{date}} wiederherstellen",
+    "backupSettings": "Einstellungen",
+    "backupUserStyles": "Stile und Skripte"
   },
   "sleepTimer": {
     "off": "Aus",
     "endsIn": "Endet in {{value}}",
     "preset": "{{value}} min",
     "customPlaceholder": "Benutzerdefinierte Minuten",
-    "replace": "Ersetzen"
+    "replace": "Ersetzen",
+    "label": "Schlaf-Timer",
+    "hint": "Wiedergabe nach voreingestellter Zeit oder eigener minütlichen Vorgabe pausieren.",
+    "activeHint": "Wiedergabe wird nach Ende dieses Countdown pausiert.",
+    "set": "Timer stellen",
+    "cancel": "Timer abbrechen",
+    "validation": {
+      "minutes": "Geben Sie eine ganze Zahl von 1 bis 1440 Minuten ein"
+    },
+    "setToast": "Sleep Timer auf {{value}} Minuten eingestellt",
+    "cancelToast": "Sleep Timer abgebrochen",
+    "expiredToast": "Sleep Timer abgelaufen"
   },
   "changelog": {
     "label": "Änderungsprotokoll",
@@ -310,7 +510,8 @@
     "retry": "Erneut versuchen",
     "empty": "Keine Versionshinweise gefunden.",
     "noNotes": "Für diese Version wurden keine Versionshinweise bereitgestellt.",
-    "hint": "Kürzliche Veröffentlichungen und Fehlerbehebungen von GitHub."
+    "hint": "Kürzliche Veröffentlichungen und Fehlerbehebungen von GitHub.",
+    "error": "Versionshinweise konnten nicht geladen werden."
   },
   "update": {
     "check": "Auf Aktualisierungen prüfen",
@@ -354,7 +555,26 @@
     "fetchToastRunning": "Auffrischen läuft bereits",
     "emptyActionAllFolders": "Alles anzeigen",
     "removeTitle": "{{title}} entfernen?",
-    "communityPost": "Community-Beitrag"
+    "communityPost": "Community-Beitrag",
+    "notificationTitle": "Neue Videos in deinem Feed",
+    "notificationSummary_one": "{{count}} neue Videos von {{channels}} Kanälen",
+    "notificationSummary_other": "{{count}} neue Videos von {{channels}} Kanälen",
+    "notificationBody_one": "{{count}} neues Video von {{channel}}",
+    "notificationBody_other": "{{count}} neue Videos von {{channel}}",
+    "editFeed": "Bearbeite Feed",
+    "manageEmpty": "Noch keine gespeicherten Feeds.",
+    "manageNoResults": "Keine Feeds entsprechen den aktuellen Filtern.",
+    "updatesEmpty": "Keine Feed-Videos entsprechen dem aktuellen Ordnerfilter.",
+    "filterDropdownEmpty": "Keine Übereinstimmung  mit einem Verzeichnis oder Kanal.",
+    "emptyTitleNoChannels": "Keine favorisierten Kanäle",
+    "emptyBodyNoChannels": "Aktualisierungen von mit Stern markierten YouTube-Kanälen werden hier angezeigt.",
+    "emptyBodyFiltered": "Hier gibt es derzeit keine aktuellen Videos. Schauen Sie später wieder vorbei oder wechseln Sie zu „Alle“.",
+    "fetchToastSuccess": "Feed aktualisiert",
+    "fetchToastNotFound": "Dieser Kanal konnte nicht aktualisiert werden. Feed gab 404 zurück.",
+    "fetchToastError": "Dieser Kanal konnte nicht aktualisiert werden",
+    "emptyTitleWaiting": "Warten auf Feed-Aktualisierungen",
+    "emptyBodyWaiting": "Ihre gespeicherten Kanäle sind bereit. Lassen Sie die App kurz geöffnet oder öffnen Sie sie später erneut – kürzliche Uploads werden hier angezeigt.",
+    "removeMessage": "Dadurch wird der Kanal aus der Mediathek entfernt und seine Feed-Videos werden gelöscht."
   },
   "bookmarks": {
     "removed": "Lesezeichen entfernt",
@@ -373,7 +593,9 @@
     "format_audioOnly": "Nur Audio",
     "format_audio": "Audio ({{ext}})",
     "download_complete": "Herunterladen abgeschlossen",
-    "download_failed": "Herunterladen fehlgeschlagen"
+    "download_failed": "Herunterladen fehlgeschlagen",
+    "format_audioStreamDesc": "Bester Audiostream",
+    "format_audioMp3Desc": "Bestes Audio, nach MP3 transkodiert"
   },
   "a11y": {
     "dragToReorder": "Zum Sortieren ziehen",
@@ -418,11 +640,14 @@
     "resume": "Fortsetzen",
     "markedFinished": "Als gesehen markiert",
     "markFinished": "Als gesehen markieren",
-    "finished": "Gesehen"
+    "finished": "Gesehen",
+    "cleared": "Verlauf bereinigt"
   },
   "queue": {
     "removed": "Aus der Warteschlange entfernt",
-    "cleared": "Warteschlange geleert"
+    "cleared": "Warteschlange geleert",
+    "upNextPosition": "Als Nächstes · {{index}} von {{total}}",
+    "upNextCancel": "Nächstes Video abbrechen"
   },
   "common": {
     "on": "An",
@@ -441,11 +666,58 @@
     "copied": "Kopiert",
     "controls": "Player-Steuerung",
     "captions": "Untertitel",
-    "chapters": "Kapitel"
+    "chapters": "Kapitel",
+    "view": "Ansicht",
+    "fit": "Einpassen",
+    "fill": "Ausfüllen"
   },
   "gestures": {
     "dragScrub": "Zum Spulen ziehen",
     "doubleTap": "Doppeltippen an der Seite: 10 Sekunden",
     "holdSpeed": "Gedrückt halten für 2×"
+  },
+  "pageLoadError": {
+    "title": "Diese Seite kann nicht geladen werden",
+    "description": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  },
+  "extension": {
+    "openOptions": "Blockliste & Benutzerstile",
+    "reloadTabs": "YouTube-Tabs neu laden",
+    "applyHint": "Einige Optionen werden erst beim nächsten Laden der Seite wirksam.",
+    "userScriptsUnavailable": "Benutzerskripte erfordern die Berechtigung für Benutzerskripte im Browser. Öffnen Sie in Chrome die Detailseite der Erweiterung und erlauben Sie Benutzerskripte.",
+    "feeds": "Feeds",
+    "library": "Mediathek",
+    "signIn": "Anmelden",
+    "signedOut": "Nicht angemeldet",
+    "syncNow": "Jetzt synchronisieren",
+    "refreshFeeds": "Feeds aktualisieren",
+    "manageFeeds": "Feeds verwalten",
+    "account": "Konto & Synchronisierung",
+    "more": "Mehr",
+    "openExpanded": "In neuem Tab öffnen",
+    "openYouTube": "YouTube öffnen",
+    "openYouTubeMusic": "YouTube Music öffnen",
+    "saveCurrentPage": "Aktuelle Seite speichern"
+  },
+  "shortcuts": {
+    "title": "Tastaturkürzel",
+    "hint": "Buchstabenkürzel werden bei der Eingabe in ein Textfeld ignoriert.",
+    "newTab": "Neuer Tab",
+    "reopenClosedTab": "Geschlossenen Tab wieder öffnen",
+    "closeTab": "Tab schließen",
+    "selectTab": "Zu Tab 1–9 wechseln",
+    "library": "Mediathek",
+    "history": "Verlauf",
+    "openUrl": "URL öffnen",
+    "download": "Herunterladen",
+    "settings": "Einstellungen",
+    "shortcuts": "Tastaturkürzel",
+    "closeModal": "Dialog oder Bereich schließen"
+  },
+  "taskbar": {
+    "previous": "Zurück",
+    "play": "Wiedergabe",
+    "pause": "Pause",
+    "next": "Weiter"
   }
 }

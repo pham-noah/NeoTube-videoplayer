@@ -15,6 +15,7 @@ import { t } from 'i18next'
 import type { FormatOption } from '@/lib/main-client'
 import { findPinnedFormats, togglePinnedFormat } from '@/lib/download-format'
 import { listFormats } from '@/lib/list-formats'
+import { formatSize } from '@/lib/app-update'
 import { isAndroid, isIos, nIf } from '@/lib/utils'
 import { File } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
@@ -64,7 +65,9 @@ const DownloadRow = memo(function DownloadRow({ url }: { url: string }) {
           ? 'rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900 p-4 gap-2'
           : d.phase === 'error'
             ? 'rounded-xl border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 gap-2'
-            : 'rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/30 p-4 gap-2'
+            : d.phase === 'cancelled'
+              ? 'rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-4 gap-2'
+              : 'rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/30 p-4 gap-2'
       }
     >
       <View className="flex-row items-start justify-between gap-3">
@@ -85,6 +88,21 @@ const DownloadRow = memo(function DownloadRow({ url }: { url: string }) {
           d.phase === 'downloading',
           <ActivityIndicator size="small" color={isDark ? tw('indigo-300') : tw('indigo-600')} />,
         )}
+        {nIf(
+          d.phase === 'downloading' && !!d.downloadId,
+          /* The only way out of a download that has stalled: yt-dlp keeps going
+           * until its process is taken away. */
+          <Pressable
+            onPress={() => {
+              if (d.downloadId) mainClient.cancelDownload?.(d.downloadId)
+            }}
+            className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+          >
+            <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              {t('modals.cancelDownload')}
+            </NouText>
+          </Pressable>,
+        )}
       </View>
       {d.phase === 'downloading' && (
         <ProgressBar value={getProgressValue(d.progress) / 100} minVisible={0.02} className="h-2 rounded-full" />
@@ -101,6 +119,7 @@ const DownloadRow = memo(function DownloadRow({ url }: { url: string }) {
               <MaterialIcons name="check-circle" size={18} color={statusColor('success', isDark)} />
               <NouText className="flex-1 text-xs text-zinc-500 dark:text-zinc-400" numberOfLines={2}>
                 {isAndroid ? 'Saved to the Downloads folder' : t('modals.downloadComplete')}
+                {formatSize(d.sizeBytes) ? ` · ${formatSize(d.sizeBytes)}` : ''}
               </NouText>
             </View>
             {!!d.savedPath && (
@@ -124,6 +143,24 @@ const DownloadRow = memo(function DownloadRow({ url }: { url: string }) {
                 </NouText>
               </Pressable>,
             )}
+            <Pressable
+              onPress={() => {
+                clearDownloadEntry(url)
+              }}
+              className="bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5 rounded-lg active:bg-zinc-300 dark:active:bg-zinc-700"
+            >
+              <NouText className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('buttons.clear')}</NouText>
+            </Pressable>
+          </View>
+        </View>
+      )}
+      {d.phase === 'cancelled' && (
+        <View className="gap-2">
+          <View className="flex-row items-center gap-2">
+            <MaterialIcons name="block" size={18} color={isDark ? tw('zinc-400') : tw('zinc-500')} />
+            <NouText className="flex-1 text-sm text-zinc-600 dark:text-zinc-300">
+              {t('modals.downloadCancelled')}
+            </NouText>
             <Pressable
               onPress={() => {
                 clearDownloadEntry(url)
@@ -252,6 +289,10 @@ export const ToolsModal = () => {
     const targetUrl = isIos ? url.trim() : loadedUrl || toolsModalUrl || url
     const prevPath = downloads$[targetUrl].savedPath.peek()
     if (prevPath) deleteStagedFile(prevPath)
+    // yt-dlp has no idea what a person pressing cancel means: the id is only
+    // there so the right process can be killed later. Two formats of the same
+    // video can be running at once, so it cannot be derived from the url.
+    const downloadId = `nou-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
     downloads$[targetUrl].set({
       url: targetUrl,
       title: parsedTitle || targetUrl,
@@ -260,6 +301,8 @@ export const ToolsModal = () => {
       progressLine: '',
       errorMsg: '',
       savedPath: '',
+      downloadId,
+      sizeBytes: 0,
     })
 
     // The progress card sits above the format list, which can be long enough that the card is
@@ -271,11 +314,13 @@ export const ToolsModal = () => {
       scrollToDownloadsRef.current = true
     }
 
-    mainClient.downloadVideo(targetUrl, formatId, effectiveDownloadPath, !isIos && useCookies).catch((err) => {
-      // Setup and bridge failures can reject before any progress event arrives.
-      // Keep a more detailed error already reported by the downloader.
-      failDownload(targetUrl, err instanceof Error ? err.message : t('modals.downloadFailed'))
-    })
+    mainClient
+      .downloadVideo(targetUrl, formatId, effectiveDownloadPath, !isIos && useCookies, isIos ? '' : downloadId)
+      .catch((err) => {
+        // Setup and bridge failures can reject before any progress event arrives.
+        // Keep a more detailed error already reported by the downloader.
+        failDownload(targetUrl, err instanceof Error ? err.message : t('modals.downloadFailed'))
+      })
   }
 
   const scrollToDownloads = () => {

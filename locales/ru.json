@@ -94,6 +94,8 @@
     "activeDownloads": "Активные загрузки",
     "starting": "Запускаем...",
     "downloadComplete": "Загрузка завершена",
+    "cancelDownload": "Отмена",
+    "downloadCancelled": "Загрузка отменена",
     "downloadFailed": "Ошибка загрузки",
     "failedToLoadFormats": "Не удалось загрузить форматы",
     "playbackSpeed": "Скорость воспроизведения",
@@ -133,6 +135,7 @@
     "general": "Общие",
     "restoreOnStart": "Восстанавливать последнюю сессию при запуске",
     "hideShorts": "Скрыть Shorts в ленте",
+    "hideYTMusic": "Скрыть YouTube Music",
     "channelsFeed": "Лента каналов",
     "watchHistory": "История просмотра",
     "theme": {
@@ -440,6 +443,21 @@
       "chaptersHint": "Перейти к главе из панели полноэкранного режима",
       "replayHints": "Показать подсказки снова",
       "replayHintsDone": "Подсказки появятся на следующем видео"
+    },
+    "shelfOnFeed": "Продолжить просмотр над лентой",
+    "toolbarButton": {
+      "library": "Библиотека",
+      "back": "Назад",
+      "forward": "Вперед",
+      "home": "Главная",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Скорость воспроизведения",
+      "quality": "Качество видео",
+      "sleepTimer": "Таймер сна",
+      "queue": "Очередь",
+      "scripts": "Закреплённые скрипты",
+      "moveUp": "Переместить вверх",
+      "moveDown": "Переместить вниз"
     }
   },
   "sync": {
@@ -662,7 +680,9 @@
   },
   "queue": {
     "removed": "Удалено из очереди",
-    "cleared": "Очередь очищена"
+    "cleared": "Очередь очищена",
+    "upNextPosition": "Далее · {{index}} из {{total}}",
+    "upNextCancel": "Отменить следующее видео"
   },
   "common": {
     "on": "Вкл.",
@@ -696,11 +716,20 @@
     "copied": "Скопировано",
     "controls": "Управление плеером",
     "captions": "Субтитры",
-    "chapters": "Главы"
+    "chapters": "Главы",
+    "view": "Вид",
+    "fit": "Вписать",
+    "fill": "Заполнить"
   },
   "gestures": {
     "dragScrub": "Проведите, чтобы перемотать",
     "doubleTap": "Двойное касание сбоку: 10 секунд",
     "holdSpeed": "Удерживайте для 2×"
+  },
+  "taskbar": {
+    "previous": "Предыдущий",
+    "play": "Воспроизвести",
+    "pause": "Пауза",
+    "next": "Следующий"
   }
 }

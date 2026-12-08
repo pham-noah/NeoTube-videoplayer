@@ -544,6 +544,8 @@ export const SettingsYouTubeContent = () => {
     defaultZoom: useValue(settings$.defaultZoom),
     disableAutoplay: useValue(settings$.disableAutoplay),
     hideShorts: useValue(settings$.hideShorts),
+    hideYTMusic: useValue(settings$.hideYTMusic),
+    shelfOnFeed: useValue(settings$.shelfOnFeed),
     language: useValue(settings$.language),
     miniPlayer: useValue(settings$.miniPlayer),
     pictureInPicture: useValue(settings$.pictureInPicture),
@@ -602,10 +604,22 @@ export const SettingsYouTubeContent = () => {
       <SettingsSection label={t('settings.preferencesDistractionFree')}>
         <View className={surfaceCls}>
           <SettingsToggleRow
+            label={t('settings.hideYTMusic')}
+            icon="library-music"
+            value={settings.hideYTMusic}
+            onPress={() => settings$.hideYTMusic.set(!settings.hideYTMusic)}
+          />
+          <SettingsToggleRow
             label={t('settings.hideShorts')}
             icon="movie-filter"
             value={settings.hideShorts}
             onPress={() => settings$.hideShorts.set(!settings.hideShorts)}
+          />
+          <SettingsToggleRow
+            label={t('settings.shelfOnFeed')}
+            icon="history"
+            value={settings.shelfOnFeed}
+            onPress={() => settings$.shelfOnFeed.set(!settings.shelfOnFeed)}
           />
           {distractionFreeStyleDefinitions.map((definition, index) => (
             <SettingsToggleRow

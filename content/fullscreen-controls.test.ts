@@ -62,6 +62,7 @@ if (!('MutationObserver' in host)) {
 }
 
 const { installFullscreenControls } = await import('./fullscreen-controls')
+const { nouStorage } = await import('./utils')
 
 const video = document.querySelector('video')!
 // linkedom has no HTMLVideoElement global, and the panel's `instanceof` guard wants
@@ -90,6 +91,7 @@ function openPanel() {
 
 describe('the fullscreen panel rows', () => {
   beforeEach(() => {
+    nouStorage.setItem('nou:fsFill', 'fit')
     document.getElementById('_nou_fs_panel')?.remove()
     document.getElementById('_nou_desc_panel')?.remove()
     document.getElementById('_nou_desc_scrim')?.remove()
@@ -146,6 +148,59 @@ describe('the fullscreen panel rows', () => {
     // left exactly as it was rather than flipped on a guess.
     expect(captions!.getAttribute('aria-pressed')).toBe(before)
     expect(document.getElementById('_nou_fs_panel')).not.toBeNull()
+  })
+
+  /* Fill is the answer to a 4:3 upload on a 20:9 phone: contain leaves two bars,
+   * and YouTube's own aspect buttons are in a menu the fullscreen shell does not
+   * draw. It only ever touches the video element, so nothing the gestures own
+   * changes shape. */
+  test('the view row offers Fit and Fill, and Fit is the one drawn as chosen', () => {
+    const panel = openPanel()
+    const chips = [...panel.querySelectorAll<HTMLButtonElement>('button[data-group="view"]')]
+    expect(chips.map((chip) => chip.dataset.value)).toEqual(['fit', 'fill'])
+    expect(chips[0].classList.contains('active')).toBe(true)
+    expect(chips[1].classList.contains('active')).toBe(false)
+  })
+
+  test('choosing Fill crops the video and Fit gives the bars back', () => {
+    Object.defineProperty(playerContainer, 'clientWidth', { value: 412, configurable: true })
+    Object.defineProperty(playerContainer, 'clientHeight', { value: 915, configurable: true })
+    Object.defineProperty(video, 'getBoundingClientRect', {
+      value: () => ({ width: 412, height: 232, top: 0, left: 0, right: 412, bottom: 232 }),
+      configurable: true,
+    })
+    const panel = openPanel()
+
+    panel.querySelector<HTMLButtonElement>('button[data-group="view"][data-value="fill"]')!.click()
+
+    expect(nouStorage.getItem('nou:fsFill')).toBe('fill')
+    expect(video.style.objectFit).toBe('cover')
+    expect(video.style.transform.startsWith('scale(')).toBe(true)
+    // 402 / 232 is the whole point: the picture has to grow by that much to
+    // cover a portrait window.
+    expect(Number(video.style.transform.replace(/[^0-9.]/g, ''))).toBeGreaterThan(3.9)
+
+    panel.querySelector<HTMLButtonElement>('button[data-group="view"][data-value="fit"]')!.click()
+
+    expect(nouStorage.getItem('nou:fsFill')).toBe('fit')
+    expect(video.style.objectFit).toBe('')
+    expect(video.style.transform).toBe('')
+  })
+
+  /* The chip is the level the user asked for; on auto that is not the level the
+   * stream is playing, so the panel says the numbers it is actually getting. */
+  test('the panel reports the stream it is playing, not the level asked for', () => {
+    const player = document.getElementById('movie_player') as unknown as Record<string, unknown>
+    Object.defineProperty(video, 'videoWidth', { value: 1920, configurable: true })
+    Object.defineProperty(video, 'videoHeight', { value: 1080, configurable: true })
+    player.getVideoStats = () => JSON.stringify({ fps: 59.94, bitrate: 4234567 })
+
+    const note = openPanel().querySelector('._nou_fs_note')
+
+    expect(note?.textContent).toContain('1920×1080')
+    expect(note?.textContent).toContain('60 fps')
+    expect(note?.textContent).toContain('4.23 Mbps')
+    delete player.getVideoStats
   })
 })
 

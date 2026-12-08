@@ -7,6 +7,7 @@ import { settings$ } from './settings'
 import { mainClient } from '@/lib/main-client'
 import { tabs$ } from './tabs'
 import { homeOfUrl, takeWarm } from './browse-swap'
+import { navigationUrl } from '@/lib/yt-music'
 
 // Number of BaseModal sheets currently open. Toasts have to know this: sheets
 // render in their own native window, so the app-level toast host is both
@@ -151,6 +152,7 @@ export const ui$ = observable<Store>({
  * there is nothing to wait for.
  */
 export function switchHome(url: string) {
+  url = navigationUrl(url)
   const home = homeOfUrl(url)
   if (isWeb || !home) {
     updateUrl(url)
@@ -171,6 +173,9 @@ export function switchHome(url: string) {
 }
 
 export function updateUrl(url: string, options: { newTab?: boolean } = {}) {
+  // With YouTube Music switched off this is where a music link becomes a video
+  // site one, before anything is loaded or any tab is touched.
+  url = navigationUrl(url)
   // The old page stays on screen until the new one commits -- a several-second
   // wait when the destination is Youtube Music. Flag it here so the browse view
   // can dim instead of looking like the tap was ignored; the first onLoad for

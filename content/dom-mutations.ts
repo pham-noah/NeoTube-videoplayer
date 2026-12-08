@@ -21,8 +21,23 @@ let observer: MutationObserver | null = null
 let pending: MutationRecord[] = []
 let frame = 0
 
+/* A fullscreen transition repaints the whole page twice -- YouTube's own
+ * transition, then the shell's forced rotation -- and every consumer below would
+ * otherwise run its scan against a document halfway through changing, on the
+ * frames where the transition is trying to hit its deadline. While a hold is in
+ * place the batches are dropped rather than queued: each consumer scans the live
+ * document, so it does not need the records, only the prompt to look again. */
+let holds = 0
+let missedWhileHeld = false
+
 function flush() {
   frame = 0
+  if (holds) {
+    // Keep what is queued: those records predate the hold and are still real.
+    // The release re-arms the frame (see releaseDomMutations).
+    missedWhileHeld = true
+    return
+  }
   const records = pending
   pending = []
   for (const handler of handlers) {
@@ -37,12 +52,42 @@ function flush() {
 }
 
 function schedule(records: MutationRecord[]) {
+  if (holds) {
+    missedWhileHeld = true
+    return
+  }
   pending = pending.length ? pending.concat(records) : records
   if (frame) {
     return
   }
   frame = requestAnimationFrame(flush)
 }
+
+/**
+ * Stop delivering mutation batches. Nested calls are counted, so two callers
+ * holding at once cannot release each other's hold.
+ */
+export function holdDomMutations() {
+  holds += 1
+}
+
+/**
+ * Release one hold. The last release answers everything dropped with a single
+ * empty batch, which is what makes each consumer re-read the document once it
+ * has settled.
+ */
+export function releaseDomMutations() {
+  if (holds === 0) {
+    return
+  }
+  holds -= 1
+  if (holds || !missedWhileHeld) {
+    return
+  }
+  missedWhileHeld = false
+  schedule([])
+}
+
 
 /**
  * Run `handler` with the mutations collected since the last frame. Returns a

@@ -107,6 +107,12 @@ export const formatSize = (bytes: number | null): string => {
   if (!bytes || bytes <= 0) {
     return ''
   }
+  // Downloads are videos, and a long one is comfortably past a gigabyte; APKs
+  // never get here, so the MB branch reads exactly as it always did.
+  const gigabytes = bytes / (1024 * 1024 * 1024)
+  if (gigabytes >= 1) {
+    return `${gigabytes >= 10 ? Math.round(gigabytes) : gigabytes.toFixed(1)} GB`
+  }
   const megabytes = bytes / (1024 * 1024)
   return `${megabytes >= 10 ? Math.round(megabytes) : megabytes.toFixed(1)} MB`
 }

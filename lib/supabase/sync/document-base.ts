@@ -25,6 +25,8 @@ export abstract class DocumentSyncer<T> {
   abstract NAME: string
   abstract TABLE_NAME: string
   abstract pushWhenRemoteMissing: boolean
+  /** How long a change made here waits for further ones before it is written. */
+  delayMs = syncDelayMs
 
   abstract isPersistLoaded(): Promise<boolean>
   abstract getValue(): T
@@ -40,6 +42,9 @@ export abstract class DocumentSyncer<T> {
   private inFlight: Promise<void> | null = null
   private rerunRequested = false
   private timer: ReturnType<typeof setTimeout> | undefined
+  // Set when the server says the table itself is not there: retrying every few
+  // seconds would only fill the log, and nothing here can create it.
+  private unavailable: string | null = null
   // Counts the changes made here, to tell one made while a request was out.
   private revision = 0
 
@@ -85,7 +90,7 @@ export abstract class DocumentSyncer<T> {
       void this.syncNow().catch((error) => {
         errorLogger.child(this.NAME).error('sync failed', error)
       })
-    }, syncDelayMs)
+    }, this.delayMs)
 
     this.log('scheduled', { delayMs: syncDelayMs })
   }
@@ -144,6 +149,7 @@ export abstract class DocumentSyncer<T> {
   }
 
   private async performSync() {
+    if (this.unavailable) return
     let session: SyncSession | null = null
     try {
       await this.isPersistLoaded()
@@ -283,6 +289,13 @@ export abstract class DocumentSyncer<T> {
     if (error) {
       if (error.code === 'PGRST116') {
         this.log('remote row missing')
+        return null
+      }
+      // The table is not on the server yet. Nothing here can create it, and the
+      // error would repeat on every run.
+      if (error.code === 'PGRST205' || error.code === '42P01') {
+        this.unavailable = this.TABLE_NAME
+        this.log('table missing on the server', { table: this.TABLE_NAME, code: error.code })
         return null
       }
       throw error

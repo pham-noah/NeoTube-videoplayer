@@ -161,6 +161,12 @@ if (isWeb) {
   })
 } else {
   syncObservable(history$, {
+    // One write covers the whole store up to its LIMIT, and opening a video
+    // writes it several times in a row (the entry, its duration, then the first
+    // progress tick). Serialising a thousand rows through the observable on each
+    // of those is the app's only per-tick disk write; a second of debounce folds
+    // the burst into one without putting a tick at risk.
+    debounceSet: 1000,
     persist: {
       name: 'history',
       plugin: ObservablePersistMMKV,

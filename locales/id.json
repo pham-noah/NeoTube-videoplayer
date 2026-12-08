@@ -95,6 +95,8 @@
     "downloadHistory": "Riwayat Unduhan",
     "starting": "Memulai...",
     "downloadComplete": "Unduhan selesai",
+    "cancelDownload": "Batal",
+    "downloadCancelled": "Unduhan dibatalkan",
     "downloadFailed": "Unduhan gagal",
     "failedToLoadFormats": "Gagal memuat format",
     "playbackSpeed": "Kecepatan pemutaran",
@@ -116,7 +118,13 @@
     "shareVideoUrl": "URL Video",
     "shareIncludePosition": "Sertakan posisi saat ini",
     "clearQueueConfirm": "Kosongkan antrean?",
-    "clearQueueBody": "Semua video di antrean akan dihapus. Ini bisa dibatalkan."
+    "clearQueueBody": "Semua video di antrean akan dihapus. Ini bisa dibatalkan.",
+    "useDownloadsFolder": "Gunakan folder Unduhan",
+    "failedToSelectFolder": "Gagal memilih folder. Silakan coba lagi.",
+    "downloadIosHint": "Mengunduh satu file MP4 jika tersedia. Hanya unduh video yang Anda miliki izin untuk menyimpannya.",
+    "exportDownload": "Ekspor",
+    "downloadErrorSignInIos": "YouTube memerlukan sesi masuk untuk video ini, yang tidak didukung di iOS.",
+    "downloadErrorFormatIos": "Tidak ada format progressive MP4 yang kompatibel untuk video ini."
   },
   "settings": {
     "resetAll": "Setel ulang pengaturan",
@@ -127,6 +135,7 @@
     "general": "Umum",
     "restoreOnStart": "Pulihkan sesi terakhir saat memulai",
     "hideShorts": "Sembunyikan Shorts di linimasa",
+    "hideYTMusic": "Sembunyikan YouTube Music",
     "channelsFeed": "Feed channel",
     "watchHistory": "Riwayat tontonan",
     "theme": {
@@ -202,6 +211,9 @@
         },
         "hideEndScreens": {
           "label": "Sembunyikan layar akhir"
+        },
+        "hideComments": {
+          "label": "Sembunyikan komentar"
         }
       },
       "custom": {
@@ -293,7 +305,13 @@
       "host": "Host proksi",
       "port": "Port proksi",
       "hostPlaceholder": "mis. 127.0.0.1 atau proxy.example.com",
-      "portPlaceholder": "mis. 1080"
+      "portPlaceholder": "mis. 1080",
+      "username": "Nama pengguna",
+      "password": "Kata sandi",
+      "credentialsHint": "Opsional. Perubahan diterapkan sesaat setelah Anda berhenti mengetik. Kredensial tetap berada di perangkat ini dan dikecualikan dari pencadangan serta sinkronisasi. Saat autentikasi diaktifkan, aplikasi lain di perangkat ini dapat menggunakan relai proksi lokal.",
+      "applyFailed": "Gagal menerapkan pengaturan proksi.",
+      "credentialsHintIos": "Opsional. Perubahan diterapkan sesaat setelah Anda berhenti mengetik. Kredensial tetap berada di perangkat ini dan dikecualikan dari pencadangan serta sinkronisasi.",
+      "iosRequires17": "Di iOS 16, proksi HTTP hanya dapat digunakan untuk feed. Proksi penjelajahan, SOCKS, dan autentikasi memerlukan iOS 17 atau versi lebih baru."
     },
     "preferencesDistractionFree": "Bebas gangguan",
     "toolbar": "Bilah alat",
@@ -401,7 +419,40 @@
       "chaptersHint": "Lompat ke bab dari panel layar penuh",
       "replayHints": "Tampilkan petunjuk lagi",
       "replayHintsDone": "Petunjuk akan muncul di video berikutnya"
-    }
+    },
+    "shelfOnFeed": "Lanjutkan menonton di atas feed",
+    "discord": {
+      "label": "Discord",
+      "enabled": "Tampilkan yang sedang diputar di Discord",
+      "hint": "Masuk dengan akun Discord Anda dan menyetel video atau lagu yang sedang Anda putar sebagai aktivitas Anda. Discord tidak mendukung ini secara resmi.",
+      "login": "Masuk ke Discord",
+      "logout": "Keluar dari Discord"
+    },
+    "toolbarButton": {
+      "library": "Koleksi",
+      "back": "Kembali",
+      "forward": "Maju",
+      "home": "Beranda",
+      "switchHome": "YouTube / YouTube Music",
+      "speed": "Kecepatan pemutaran",
+      "quality": "Kualitas video",
+      "sleepTimer": "Pengatur waktu tidur",
+      "queue": "Antrean",
+      "scripts": "Skrip yang disematkan",
+      "moveUp": "Pindah ke atas",
+      "moveDown": "Pindah ke bawah"
+    },
+    "disableAutoplay": "Nonaktifkan putar otomatis",
+    "disableAutoplayHint": "Biarkan tombol Putar Otomatis YouTube nonaktif untuk menghentikan rekomendasi video berikutnya. Antrean dan playlist akan terus diputar.",
+    "feedNotifications": "Notifikasi video baru di feed",
+    "feedNotificationsDescription": "Periksa channel yang disimpan di latar belakang. Pengiriman mungkin tertunda oleh sistem. Menutup paksa aplikasi akan menghentikan pemeriksaan hingga Anda membukanya kembali.",
+    "feedNotificationsUnavailable": "Izinkan notifikasi dan aktivitas latar belakang di pengaturan sistem untuk mengaktifkan peringatan feed.",
+    "feedNotificationsError": "Gagal mengaktifkan notifikasi feed. Silakan coba lagi.",
+    "forceLandscape": "Paksa orientasi lanskap",
+    "forceLandscapeDescription": "Pertahankan aplikasi dalam mode lanskap di ponsel, bahkan saat putar otomatis nonaktif. Android mungkin mengabaikan ini pada tablet dan perangkat lipat yang terbuka.",
+    "googleLoginCookieHint": "Login Google sering kali tidak berfungsi di webview. Anda mungkin perlu memasukkan cookie dari browser tempat Anda sudah masuk.",
+    "cookieFaq": "Cara memasukkan cookie",
+    "injectCookieAction": "Masukkan cookie"
   },
   "sync": {
     "label": "Sinkronisasi",
@@ -424,7 +475,21 @@
     "expiresAt": "Diperpanjang atau berakhir: {{value}}",
     "legalNotice": "Langganan diperpanjang secara otomatis kecuali dibatalkan. Dengan berlangganan, Anda menyetujui Ketentuan Penggunaan (EULA) dan Kebijakan Privasi.",
     "termsOfUse": "Ketentuan Penggunaan (EULA)",
-    "privacyPolicy": "Kebijakan Privasi"
+    "privacyPolicy": "Kebijakan Privasi",
+    "accountChoiceTitle": "Data dari akun lain",
+    "accountChoiceMessage": "Bookmark, folder, pengaturan, dan gaya di perangkat ini disinkronkan dengan akun NouTube lain. Sinkronisasi dijeda hingga Anda memilih tindakan yang akan dilakukan.",
+    "accountChoiceUseAccount": "Gunakan data akun ini",
+    "accountChoiceMerge": "Gabungkan perangkat ini ke akun",
+    "accountChoiceLater": "Nanti",
+    "accountChoiceHint": "Menggunakan data akun ini akan menggantikan data yang ada di perangkat ini. Menggabungkan akan menambahkan apa yang hanya ada di perangkat ini ke akun. Dalam kedua opsi, cadangan perangkat ini akan disimpan terlebih dahulu.",
+    "accountChoiceToast": "Sinkronisasi dijeda: perangkat ini memiliki data dari akun lain. Pilih tindakan di Pengaturan › Sinkronisasi.",
+    "accountChoiceFailed": "Gagal mengalihkan data ke akun ini: {{message}}",
+    "exportSwitchBackup": "Ekspor data sebelum pengalihan",
+    "exportSwitchBackupHint": "Disimpan {{date}}. Menyimpan bookmark sebagai CSV dan pengaturan sebagai file cadangan, untuk diimpor di Pengaturan.",
+    "mergeBackupHint": "Perangkat lain mengubah beberapa hal yang sama seperti perangkat ini, dan perubahannya dipertahankan. Anda dapat mengembalikan apa yang dimiliki perangkat ini sebelumnya.",
+    "restoreMergeBackup": "Pulihkan {{name}} dari {{date}}",
+    "backupSettings": "pengaturan",
+    "backupUserStyles": "gaya dan skrip"
   },
   "changelog": {
     "label": "Log perubahan",
@@ -490,7 +555,12 @@
     "emptyBodyWaiting": "Channel tersimpan Anda sudah siap. Biarkan aplikasi tetap terbuka sebentar atau buka kembali nanti, dan upload terbaru akan muncul di sini.",
     "removeTitle": "Hapus {{title}}?",
     "removeMessage": "Ini akan menghapus channel dari Pustaka dan membersihkan video feed-nya.",
-    "communityPost": "Postingan komunitas"
+    "communityPost": "Postingan komunitas",
+    "notificationTitle": "Video baru di feed Anda",
+    "notificationSummary_one": "{{count}} video baru dari {{channels}} channel",
+    "notificationSummary_other": "{{count}} video baru dari {{channels}} channel",
+    "notificationBody_one": "{{count}} video baru dari {{channel}}",
+    "notificationBody_other": "{{count}} video baru dari {{channel}}"
   },
   "native": {
     "format_bestQuality": "Kualitas terbaik",
@@ -604,7 +674,9 @@
   },
   "queue": {
     "removed": "Dihapus dari antrean",
-    "cleared": "Antrean dikosongkan"
+    "cleared": "Antrean dikosongkan",
+    "upNextPosition": "Berikutnya · {{index}} dari {{total}}",
+    "upNextCancel": "Batalkan video berikutnya"
   },
   "common": {
     "on": "Aktif",
@@ -623,11 +695,35 @@
     "copied": "Disalin",
     "controls": "Kontrol pemutar",
     "captions": "Subtitle",
-    "chapters": "Bab"
+    "chapters": "Bab",
+    "view": "Tampilan",
+    "fit": "Sesuaikan",
+    "fill": "Isi"
   },
   "gestures": {
     "dragScrub": "Geser untuk menjelajah",
     "doubleTap": "Ketuk dua kali di sisi: 10 detik",
     "holdSpeed": "Tahan untuk 2×"
+  },
+  "shortcuts": {
+    "title": "Pintasan keyboard",
+    "hint": "Pintasan huruf diabaikan saat mengetik di kolom teks.",
+    "newTab": "Tab baru",
+    "reopenClosedTab": "Buka kembali tab yang ditutup",
+    "closeTab": "Tutup tab",
+    "selectTab": "Beralih ke tab 1-9",
+    "library": "Koleksi",
+    "history": "Histori",
+    "openUrl": "Buka URL",
+    "download": "Unduh",
+    "settings": "Pengaturan",
+    "shortcuts": "Pintasan keyboard",
+    "closeModal": "Tutup dialog atau panel"
+  },
+  "taskbar": {
+    "previous": "Sebelumnya",
+    "play": "Putar",
+    "pause": "Jeda",
+    "next": "Berikutnya"
   }
 }

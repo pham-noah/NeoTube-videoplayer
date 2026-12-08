@@ -5,7 +5,7 @@ import { NouTubeView } from '@/modules/nou-tube-view'
 import { resolveUserAgent } from '@/lib/useragent'
 import { settings$ } from '@/states/settings'
 import { useValue } from '@legendapp/state/react'
-import { desktopPlatform, isIos } from '@/lib/utils'
+import { isIos, isWeb } from '@/lib/utils'
 import { NouButton } from '../button/NouButton'
 
 export const EmbedVideoModal: React.FC<{
@@ -15,7 +15,7 @@ export const EmbedVideoModal: React.FC<{
   onClose: () => void
 }> = ({ videoId, scriptOnStart, userScriptsOnStart, onClose }) => {
   const customUserAgent = useValue(settings$.userAgent)
-  const userAgent = resolveUserAgent(isIos ? 'ios' : (desktopPlatform() ?? 'android'), customUserAgent)
+  const userAgent = resolveUserAgent(isIos ? 'ios' : isWeb ? 'web' : 'android', customUserAgent)
   const url = `https://www.youtube.com/embed/${videoId}`
   const ref = useRef<any>(null)
   useEffect(() => {

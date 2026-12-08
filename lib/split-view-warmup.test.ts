@@ -15,6 +15,9 @@ function browser(url: string, hasRoot = true) {
   const location = new URL(url)
   const media = { muted: false }
   const messages: { type: string; data?: { url: string } }[] = []
+  // Every listener the content script puts on the document, so a test can
+  // deliver the event a real player would fire.
+  const listeners = new Map<string, Set<(event: { target: unknown }) => void>>()
   let backCalls = 0
   let observerConnected = false
   const window = Object.assign(new EventTarget(), {
@@ -27,6 +30,18 @@ function browser(url: string, hasRoot = true) {
     location,
     documentElement: hasRoot ? {} : null,
     querySelectorAll: () => [media],
+    addEventListener(type: string, listener: (event: { target: unknown }) => void) {
+      const set = listeners.get(type) ?? new Set()
+      set.add(listener)
+      listeners.set(type, set)
+      // Forwarded so dispatchEvent() on this fake still works for the tests that
+      // drive 'DOMContentLoaded' the ordinary way.
+      EventTarget.prototype.addEventListener.call(this, type, listener as EventListener)
+    },
+    removeEventListener(type: string, listener: (event: { target: unknown }) => void) {
+      listeners.get(type)?.delete(listener)
+      EventTarget.prototype.removeEventListener.call(this, type, listener as EventListener)
+    },
   })
   const navigate = (_data: unknown, _unused: string, url?: string | URL | null) => {
     if (url) location.href = new URL(url, location.href).href
@@ -54,6 +69,13 @@ function browser(url: string, hasRoot = true) {
     history,
     media,
     messages,
+    // Deliver an event the way the document would see one dispatched at `target`.
+    emit(type: string, target: unknown) {
+      for (const listener of listeners.get(type) ?? []) listener({ target })
+    },
+    get listenerTypes() {
+      return Array.from(listeners.keys())
+    },
     get backCalls() {
       return backCalls
     },
@@ -105,7 +127,12 @@ describe('player document warmup', () => {
     await settleNavigation()
 
     expect(page.media.muted).toBe(true)
-    expect(page.observerConnected).toBe(true)
+    // A player that starts after the warmup is silenced from its own event;
+    // there is no observer over the document any more (see setMuted).
+    expect(page.listenerTypes).toContain('play')
+    page.media.muted = false
+    page.emit('volumechange', page.media)
+    expect(page.media.muted).toBe(true)
     expect(page.messages).toEqual([])
     expect(page.backCalls).toBe(0)
   })

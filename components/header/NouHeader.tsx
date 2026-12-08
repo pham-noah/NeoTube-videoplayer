@@ -54,6 +54,7 @@ import { navigateHistory } from '@/lib/history-navigation'
 import { togglePictureInPicture } from '@/lib/picture-in-picture'
 import { useTwColor } from '@/lib/theme'
 import { hapticPress } from '@/lib/haptics'
+import { useWindowControlsInsets } from '@/lib/hooks/useWindowControlsInsets'
 
 const getTabLabel = (tab: { title?: string; pageUrl?: string; url?: string }) => {
   if (tab.title) {
@@ -126,6 +127,9 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
   const desktopMode = useDesktopMode(isYTMusic)
   const normalizedActivePageUrl = activePageUrl ? normalizeUrl(activePageUrl) : ''
   const feedsEnabled = useValue(settings$.feedsEnabled)
+  // Switched off means the site is never opened, so the button that opens it
+  // has no destination and is not drawn.
+  const ytMusicHidden = useValue(settings$.hideYTMusic)
   const allStarred = useValue(library$.urls)
   const starred = activePageUrl ? allStarred.has(getBookmarkKey(activePageUrl)) : false
   const bookmark = useValue(bookmarks$.getBookmarkByUrl(normalizedActivePageUrl))
@@ -178,6 +182,7 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
   const showPictureInPictureButton = isIos && (pageType?.type === 'watch' || pageType?.type === 'shorts')
 
   const onToggleHome = () => {
+    if (ytMusicHidden) return
     let newUrl = 'https://music.youtube.com'
     if (isYTMusic) {
       newUrl = isWeb ? 'https://www.youtube.com' : 'https://m.youtube.com'
@@ -227,6 +232,14 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
     }
   }
 
+  const windowControls = useWindowControlsInsets()
+  // At the top the bar slides right of the iPadOS window controls; at the
+  // bottom the root layout pushes the page below them instead.
+  const windowControlsPadding =
+    headerPosition === 'top' && (windowControls.left > 0 || windowControls.right > 0)
+      ? { paddingLeft: 8 + windowControls.left, paddingRight: 8 + windowControls.right }
+      : null
+
   const { Root, style: animatedStyle } = useHeaderAnimation({
     autoHideHeader,
     doubleTapToToggleHeader: isAndroid && doubleTapToToggleHeader,
@@ -273,7 +286,9 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
     home: showHomeButtonInHeader ? { icon: 'home', onPress: onOpenHome } : null,
     history: showHistoryButtonInHeader ? { icon: 'history', onPress: () => ui$.historyModalOpen.set(true) } : null,
     'switch-home': showMenuButton('switch-home')
-      ? { icon: isYTMusic ? 'video-library' : 'library-music', onPress: onToggleHome }
+      ? ytMusicHidden
+        ? null
+        : { icon: isYTMusic ? 'video-library' : 'library-music', onPress: onToggleHome }
       : null,
     'desktop-mode': showMenuButton('desktop-mode')
       ? {
@@ -460,7 +475,7 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
 
   return (
     <Root
-      style={animatedStyle}
+      style={[animatedStyle, windowControlsPadding]}
       onLayout={(e) => ui$.headerHeight.set(e.nativeEvent.layout.height)}
       className={clsx(
         'bg-zinc-100 dark:bg-zinc-800 flex-row justify-between px-2 py-1',
@@ -713,18 +728,22 @@ export const NouHeader: React.FC<{ getNoutube: () => any }> = ({ getNoutube }) =
             )
           }
           items={[
-            {
-              label: isYTMusic ? 'YouTube' : 'YouTube Music',
-              icon: (
-                <MaterialIcons
-                  name={isYTMusic ? 'video-library' : 'library-music'}
-                  size={18}
-                  color={headerControlColor}
-                />
-              ),
-              systemImage: isYTMusic ? 'play.rectangle.stack' : 'music.note.house',
-              handler: onToggleHome,
-            },
+            ...(ytMusicHidden
+              ? []
+              : [
+                  {
+                    label: isYTMusic ? 'YouTube' : 'YouTube Music',
+                    icon: (
+                      <MaterialIcons
+                        name={isYTMusic ? 'video-library' : 'library-music'}
+                        size={18}
+                        color={headerControlColor}
+                      />
+                    ),
+                    systemImage: isYTMusic ? 'play.rectangle.stack' : 'music.note.house',
+                    handler: onToggleHome,
+                  },
+                ]),
             {
               label: t('modals.history'),
               icon: <MaterialIcons name="history" size={18} color={headerControlColor} />,

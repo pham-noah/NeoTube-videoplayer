@@ -36,6 +36,12 @@ export const settingsIndex: SettingsEntry[] = [
   // YouTube
   {
     page: 'content',
+    labelKey: 'settings.shelfOnFeed',
+    sectionKey: 'settings.preferencesDistractionFree',
+    keywords: ['feed', 'continue', 'shelf', 'resume'],
+  },
+  {
+    page: 'content',
     labelKey: 'settings.hideShorts',
     sectionKey: 'settings.preferencesDistractionFree',
     keywords: ['shorts'],

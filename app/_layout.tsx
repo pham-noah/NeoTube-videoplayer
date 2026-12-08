@@ -18,6 +18,7 @@ import { applyAccentVars } from '@/lib/accent-vars'
 import { syncFeedNotificationTask } from '@/lib/feed-notifications'
 import { ErrorBoundary } from '@/components/error/ErrorBoundary'
 import { WebTheme } from '@/components/web/WebTheme'
+import { useWindowControlsInsets } from '@/lib/hooks/useWindowControlsInsets'
 
 function RootLayoutContent() {
   const feedsEnabled = useValue(settings$.feedsEnabled)
@@ -68,6 +69,11 @@ function RootLayoutContent() {
   const colorScheme = useColorScheme()
   const isDark = colorScheme !== 'light'
   const pictureInPicture = useValue(ui$.pictureInPicture)
+  const headerPosition = useValue(settings$.headerPosition)
+  const windowControls = useWindowControlsInsets()
+  // With the toolbar at the top, NouHeader moves its buttons right of the
+  // iPadOS window controls; otherwise the page itself has to start below them.
+  const topInset = insets.top + (headerPosition === 'top' ? 0 : windowControls.top)
 
   return (
     <View
@@ -80,7 +86,7 @@ function RootLayoutContent() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {nIf(
         !pictureInPicture,
-        <View className={isDark ? 'bg-zinc-800' : 'bg-zinc-100'} style={{ height: insets.top, zIndex: 10 }} />,
+        <View className={isDark ? 'bg-zinc-800' : 'bg-zinc-100'} style={{ height: topInset, zIndex: 10 }} />,
       )}
       <Slot />
       {nIf(

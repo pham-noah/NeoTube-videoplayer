@@ -16,6 +16,9 @@ export type NouTubeViewProps = {
   partition?: string
   allowpopups?: string
   pullToRefreshEnabled?: boolean
+  /* Off screen and not playing: the view may let the system reclaim its
+   * renderer instead of holding it at important priority (NouTubeView.kt). */
+  backgrounded?: boolean
   textZoom?: number
   scriptOnStart?: string
   /* One entry per user script: each is injected on its own so a malformed

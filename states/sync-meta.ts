@@ -3,6 +3,8 @@ import { syncObservable } from '@legendapp/state/sync'
 import { ObservablePersistMMKV } from '@legendapp/state/persist-plugins/mmkv'
 import type { SettingsSnapshot } from './settings'
 import type { UserStylesSnapshot } from '@/lib/user-styles'
+import type { QueueDocument } from '@/lib/sync-queue'
+import type { HistoryDocument } from '@/lib/sync-history'
 import { getIndexedDBPlugin } from './indexeddb'
 import { isWeb } from '@/lib/utils'
 
@@ -49,6 +51,8 @@ interface Store {
   folders: RowSyncMeta
   settings: ResourceSyncMeta<SettingsSnapshot>
   userStyles: ResourceSyncMeta<UserStylesSnapshot>
+  queue: ResourceSyncMeta<QueueDocument>
+  history: ResourceSyncMeta<HistoryDocument>
   // The account the synced data on this device belongs to.
   ownerUserId?: string
   // What was here before the data was handed to another account.
@@ -77,6 +81,8 @@ export const syncMeta$ = observable<Store>({
   folders: emptyRowMeta(),
   settings: emptyMeta<SettingsSnapshot>(),
   userStyles: emptyMeta<UserStylesSnapshot>(),
+  queue: emptyMeta<QueueDocument>(),
+  history: emptyMeta<HistoryDocument>(),
 })
 
 export const normalizeSyncMeta = (data?: Partial<Store>): Store => ({
@@ -84,6 +90,8 @@ export const normalizeSyncMeta = (data?: Partial<Store>): Store => ({
   folders: normalizeRowMeta(data?.folders),
   settings: { ...emptyMeta<SettingsSnapshot>(), ...data?.settings },
   userStyles: { ...emptyMeta<UserStylesSnapshot>(), ...data?.userStyles },
+  queue: { ...emptyMeta<QueueDocument>(), ...data?.queue },
+  history: { ...emptyMeta<HistoryDocument>(), ...data?.history },
   ownerUserId: data?.ownerUserId,
   switchBackup: data?.switchBackup,
 })

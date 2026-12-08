@@ -271,35 +271,57 @@ export function setNativeMini(enabled: boolean) {
 /* The player owns the audio while it is loaded, so the browsing webview is
  * silenced from the app side (see syncBrowseMute). */
 let muted = false
-let muteObserver: MutationObserver | null = null
 // Only ever unmute what this muted: YouTube mutes its own feed previews, and
 // handing them the sound back would be worse than leaving them silent.
 const mutedByUs = new WeakSet<HTMLMediaElement>()
 
+/* Players are reached through their own events rather than through an observer
+ * over the whole document. A feed creates and replaces them constantly, and a
+ * document-wide { childList, subtree } observer ran this sweep for every
+ * unrelated node the page added -- every thumbnail, comment and live-chat line
+ * that scrolled into view. Everything that can make a player audible again
+ * fires on the element itself: it starts, or the page writes its volume. */
+function applyToMedia(media: HTMLMediaElement) {
+  if (muted) {
+    if (!media.muted) {
+      media.muted = true
+      mutedByUs.add(media)
+    }
+  } else if (mutedByUs.has(media)) {
+    mutedByUs.delete(media)
+    media.muted = false
+  }
+}
+
 function applyMute() {
   for (const node of Array.from(document.querySelectorAll('video, audio'))) {
-    const media = node as HTMLMediaElement
-    if (muted) {
-      if (!media.muted) {
-        media.muted = true
-        mutedByUs.add(media)
-      }
-    } else if (mutedByUs.has(media)) {
-      mutedByUs.delete(media)
-      media.muted = false
-    }
+    applyToMedia(node as HTMLMediaElement)
   }
+}
+
+// Capture, because 'volumechange' does not bubble. On the document, so a player
+// the page swaps in needs no new wiring.
+const MEDIA_EVENTS = ['play', 'volumechange', 'loadedmetadata'] as const
+
+function onMediaEvent(event: Event) {
+  const media = event.target as HTMLMediaElement | null
+  if (!media || typeof media.muted !== 'boolean') {
+    return
+  }
+  applyToMedia(media)
 }
 
 export function setMuted(next: boolean) {
   muted = Boolean(next)
+  // The sweep is for whatever is already on the page; the events cover
+  // everything that arrives or starts afterwards.
   applyMute()
-  if (muted && !muteObserver) {
-    muteObserver = new MutationObserver(() => applyMute())
-    muteObserver.observe(document.documentElement, { childList: true, subtree: true })
-  } else if (!muted && muteObserver) {
-    muteObserver.disconnect()
-    muteObserver = null
+  for (const type of MEDIA_EVENTS) {
+    if (muted) {
+      document.addEventListener(type, onMediaEvent, true)
+    } else {
+      document.removeEventListener(type, onMediaEvent, true)
+    }
   }
 }
 
@@ -437,7 +459,13 @@ function installMiniplayerGuard() {
   }
 
   const start = () => {
-    for (const element of Array.from(document.querySelectorAll('*'))) {
+    // Only the elements that can be the container ever enter `containers` --
+    // mentionsMiniplayer is the gate -- so the seed scan asks for those rather
+    // than walking every element on the page. Anything added later still comes
+    // through the observer below, so nothing is missed by narrowing this.
+    for (const element of Array.from(
+      document.querySelectorAll('[class*="iniplayer" i], ytm-miniplayer, ytd-miniplayer'),
+    )) {
       check(element)
     }
     new MutationObserver((records) => {
@@ -455,7 +483,10 @@ function installMiniplayerGuard() {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['class', 'active', 'hidden', 'style'],
+      // Not 'style': the player's own progress bar rewrites it every second and
+      // nothing here reads it. Opening a miniplayer writes `active` and its
+      // class, which is what the two remaining entries watch for.
+      attributeFilter: ['class', 'active', 'hidden'],
     })
 
     // Playback starting inside a hidden container writes no attribute and
