@@ -1,3 +1,6 @@
+> **Discontinued.** No further releases or fixes — NeoTube stops here.
+> If you want to keep working on it, fork it.
+
 # NeoTube
 
 NeoTube is a fork of [NouTube](https://github.com/nonbili/NouTube) by nonbili, licensed under AGPL-3.0 like the original. It adds a Liquid Glass look and one accent color with four themes: Aurora (default), Crimson, Purple and Cappuccino. Pick them in Settings, under Theme.
