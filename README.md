@@ -9,6 +9,10 @@ Native screens use a glass surface (`components/glass/GlassSurface.tsx`): real b
 
 Changes from upstream: app name and package id (`dev.neotube.app`), accent palettes (`lib/accent.ts`), the glass CSS injected into YouTube (`lib/glass-css.ts`), and the settings for both. The `ytm-*` selectors in the glass CSS follow YouTube's mobile markup and may need adjusting when it changes.
 
+<p align="center">
+  <a href="https://discord.gg/tz42eZyNtD"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Join the Discord"></a>
+</p>
+
 [Discord](https://discord.gg/tz42eZyNtD) — questions, bug reports and release news.
 
 ## Install
